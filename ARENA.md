@@ -38,6 +38,18 @@ Keep both iPhones on the same home network as the host. Ethernet from the BC-250
 
 The preview is designed for a trusted home LAN. Keep port 3000 off the public internet. The local connection is HTTP/WebSocket, with server-issued private seat tokens. Server restarts clear all rooms; the app then returns to Join. Disconnected rooms expire after 12 hours. App updates need internet; matches and downloaded artwork work locally.
 
+## Solo practice with Arena Demo
+
+Create a room on the TV and join it from one iPhone. With the second seat still empty, run this from the repository root on the arena host, replacing the code with the one on the TV:
+
+```sh
+npm run arena:demo -- --room ABC234
+```
+
+Arena Demo joins the second seat and marks itself ready. Tap **I'm ready to battle** on the phone. The demo chooses opening Pokémon, plays cards, attaches Energy, attacks and resolves its own prompts automatically, with a short pause between moves. It uses only its private player projection and follows the same server validation as a phone. It is a simple practice opponent for the two supported decks, not a competitive AI.
+
+Optional flags: `--deck tide` selects Tidal Club instead of Ember Club; `--server http://<BC250-LAN-IP>:3000` connects to a different host. Keep the launcher running. It reconnects to its own seat after a network interruption and readies itself for TV rematches. Stop it with Ctrl-C. To play with Taryn afterwards, create a new room so both human seats are free. This does not require an iOS update or a server restart.
+
 ## BC-250 / CachyOS container
 
 With Docker and Compose installed:

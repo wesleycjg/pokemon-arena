@@ -7,12 +7,14 @@
     "start": "node server.cjs",
     "test": "node --test test/*.test.cjs"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "express": "^5.2.1",
     "qrcode": "^1.5.4",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.4"
   },
-  "devDependencies": { "socket.io-client": "^4.8.1" },
   "license": "MIT"
 }

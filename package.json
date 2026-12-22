@@ -7,6 +7,7 @@
     "test": "npm --prefix arena test",
     "arena:build": "npm run compile -w @ptcg/common && npm run compile -w @ptcg/sets",
     "arena:start": "node arena/server.cjs",
+    "arena:demo": "node arena/demo-player.cjs",
     "arena:art": "node arena/fetch-art.cjs",
     "arena:verify": "npm run build -w @ptcg/common && npm run build -w @ptcg/sets && npm --prefix arena test"
   },
