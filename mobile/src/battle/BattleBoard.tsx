@@ -71,6 +71,11 @@ export function BattleBoard(props: Props) {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [resultHidden, setResultHidden] = useState(false);
   const feedback = useBattleFeedback(game, me.id, room.code, connected);
+  const [lastElimination, setLastElimination] = useState<string | null>(null);
+  if (feedback.cue?.kind === 'knockout' && feedback.cue.id !== lastElimination) {
+    setLastElimination(feedback.cue.id);
+    setSheet(null);
+  }
   const finished = game.phase === 'FINISHED';
   if (!finished && resultHidden) setResultHidden(false);
   const root = useRef<NativeView>(null);
@@ -83,8 +88,8 @@ export function BattleBoard(props: Props) {
   const waitingWithOpening = !opening && game.phase === 'SETUP' && !me.active.card && draft.promptId >= 0;
   const plan = draft.promptId === opening?.id || waitingWithOpening ? draft.slots : emptySetup();
   const prompt = game.prompts[0];
-  const canAct = connected && !busy && game.phase === 'PLAYER_TURN' && game.activePlayer === me.id && !game.waitingFor.length;
-  const canInteract = connected && !busy;
+  const canAct = connected && !busy && !feedback.blocksChoices && game.phase === 'PLAYER_TURN' && game.activePlayer === me.id && !game.waitingFor.length;
+  const canInteract = connected && !busy && !feedback.blocksChoices;
   const confident = !!opening || !!game.legalMoves;
   const targetsFor = (index: number) => availableSlots(game, me, index, plan);
   const layout = playmatLayout(boardSize.height);
@@ -153,6 +158,7 @@ export function BattleBoard(props: Props) {
   const winningName = game.players.find(p => p.id === game.winner)?.name;
   const status = !connected ? 'Reconnecting to your arena…' : busy ? 'Playing your move…' : opening ?
     (plan[0] === null ? 'Drag a Basic Pokémon into your Active Spot' : 'Add Pokémon to your Bench, then confirm') :
+    feedback.blocksChoices ? feedback.cue?.kind === 'knockout' ? `${feedback.cue.target?.name || 'Pokémon'} was Knocked Out…` : 'Resolving the attack…' :
     prompt ? prompt.message : game.phase === 'FINISHED' ? (game.winner === 'draw' ? 'A draw. Good game!' : `${winningName} wins!`) :
     canAct ? (confident ? 'Your turn. Drag a glowing card to play it.' : 'Your turn. Drag a card or tap to play.') : game.phase === 'SETUP' ? 'Waiting for the other trainer…' : `${rival.name} is making their move`;
   const mySlots = Array.from({length: 6}, (_, i) => displayed(i));
@@ -208,7 +214,7 @@ export function BattleBoard(props: Props) {
         {opening ? <Pressable accessibilityRole="button" disabled={!setupSelection || !canInteract} onPress={() => {
           if (setupSelection) void props.act({type: 'resolve', promptId: opening.id, result: setupSelection, revision: room.revision});
         }} style={[styles.turnButton, (!setupSelection || !canInteract) && styles.disabled]}><Text style={styles.turnButtonText}>CONFIRM</Text></Pressable> :
-          prompt ? <Pressable accessibilityRole="button" onPress={() => setHiddenPrompt(null)} style={styles.turnButton}><Text style={styles.turnButtonText}>CHOOSE</Text></Pressable> :
+          prompt ? <Pressable accessibilityRole="button" disabled={feedback.blocksChoices} onPress={() => setHiddenPrompt(null)} style={[styles.turnButton, feedback.blocksChoices && styles.disabled]}><Text style={styles.turnButtonText}>{feedback.blocksChoices ? 'RESOLVING' : 'CHOOSE'}</Text></Pressable> :
           <Pressable accessibilityRole="button" disabled={!canAct && !finished} style={[styles.turnButton, !canAct && !finished && styles.disabled]} onPress={finishTurn}><Text style={styles.turnButtonText}>{finished ? 'RESULT' : 'END TURN'}</Text></Pressable>}
       </View>
       {props.error && <Pressable onPress={props.clearError} accessibilityRole="alert" style={styles.error}><Text style={styles.errorText}>{props.error}  ×</Text></Pressable>}
@@ -221,11 +227,11 @@ export function BattleBoard(props: Props) {
       <BattleNotice cue={feedback.cue}/>
     </View>
 
-    <Modal visible={!!prompt && !opening && hiddenPrompt !== prompt.id && !sheet && feedback.cue?.kind !== 'attack' && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
+    <Modal visible={!!prompt && !opening && hiddenPrompt !== prompt.id && !sheet && !feedback.blocksChoices && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
       <View style={styles.scrim}><View style={styles.promptSheet}><SheetHeader light close={() => setHiddenPrompt(prompt?.id ?? null)}/><ScrollView contentContainerStyle={styles.promptContent}>{prompt && props.renderPrompt(prompt)}</ScrollView>
         <Pressable onPress={() => setHiddenPrompt(prompt?.id ?? null)} style={styles.inspectBoard} accessibilityRole="button"><Text style={styles.inspectBoardText}>Inspect board ↓</Text></Pressable></View><BattleNotice cue={feedback.cue}/></View>
     </Modal>
-    <Modal visible={!!sheet && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+    <Modal visible={!!sheet && !feedback.blocksChoices && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
           {!!props.error && <Pressable accessibilityRole="alert" onPress={props.clearError} style={styles.error}><Text style={styles.errorText}>{props.error}</Text></Pressable>}
@@ -283,7 +289,7 @@ export function BattleBoard(props: Props) {
         </ScrollView></View><BattleNotice cue={feedback.cue}/>
       </View>
     </Modal>
-    <MatchResult game={game} me={me.id} visible={finished && !resultHidden && feedback.cue?.kind !== 'attack'} reduceMotion={reduceMotion}
+    <MatchResult game={game} me={me.id} visible={finished && !resultHidden && !feedback.blocksChoices} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
         if (!room.canReplayFromPhone) {props.reportError('Phone Replay needs the pending arena server update. Your app is ready.'); return;}

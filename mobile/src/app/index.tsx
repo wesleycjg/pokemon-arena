@@ -7,6 +7,7 @@ import * as Updates from 'expo-updates';
 import { parseJoinLink, useArena } from '../useArena';
 import type { Card, Prompt } from '../types';
 import { BattleBoard } from '../battle/BattleBoard';
+import {PrizePicker} from '../battle/PrizePicker';
 
 const palette = { ink: '#102439', paper: '#eef3f8', cream: '#dfe8f0', gold: '#ffdb69', muted: '#60748a', fire: '#d96541', water: '#348de4' };
 const decks = [{id:'ember',name:'Ember Club',description:'Charmander, Charmeleon & Magmar',type:'Fire'}, {id:'tide',name:'Tidal Club',description:'Squirtle, Wartortle & Dewgong',type:'Water'}];
@@ -40,6 +41,7 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
     if(prompt.type==='Select'){ void resolve(prompt.options[i].value); return; }
     setSelection(old=>old.includes(i)?old.filter(v=>v!==i):old.length<prompt.max?[...old,i]:old);
   }
+  if(prompt.type==='Choose prize')return <PrizePicker prompt={prompt} disabled={disabled} choose={values=>resolve(values)}/>;
   return <View style={styles.prompt}>
     <Text style={styles.eyebrow}>YOUR MOVE</Text><Text style={styles.h2}>{prompt.message}</Text>
     {prompt.message.includes('Active and Benched')&&<Text style={styles.body}>Choose your Active Pokémon first, then your Bench. Selection order is numbered.</Text>}

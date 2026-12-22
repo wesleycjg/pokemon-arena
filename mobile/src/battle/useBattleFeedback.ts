@@ -1,17 +1,19 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {Game} from '../types';
-import {BattleFeed, type BattleCue} from './feedback';
+import {BattleFeed, battleMarker, choicesBlocked, enqueueCues, type BattleCue} from './feedback';
 
 export function useBattleFeedback(game: Game, me: number, room: string, connected: boolean) {
   const feed = useRef(new BattleFeed());
-  const [queue, setQueue] = useState<BattleCue[]>([]);
+  const marker = battleMarker(game, room);
+  const [state, setState] = useState<{marker: string; queue: BattleCue[]}>(() => ({marker, queue: []}));
   useEffect(() => {
     const cues = feed.current.observe(game, me, room, connected);
     // Consume external server events after commit; changing the history during render is unsafe.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!connected || game.phase === 'SETUP') setQueue([]);
-    else if (cues.length) setQueue(previous => [...previous.filter(cue => cue.kind === 'attack'), ...cues].slice(-4));
-  }, [game, me, room, connected]);
-  const complete = useCallback((id: string) => setQueue(previous => previous.filter(cue => cue.id !== id)), []);
-  return {cue: queue[0] || null, complete};
+    setState(previous => {
+      const queue = !connected || game.phase === 'SETUP' ? [] : enqueueCues(previous.queue, cues);
+      return previous.marker === marker && queue === previous.queue ? previous : {marker, queue};
+    });
+  }, [game, me, room, connected, marker]);
+  const complete = useCallback((id: string) => setState(previous => ({...previous, queue: previous.queue.filter(cue => cue.id !== id)})), []);
+  return {cue: state.queue[0] || null, complete, blocksChoices: connected && choicesBlocked(state.marker, marker, state.queue)};
 }

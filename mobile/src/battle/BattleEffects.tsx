@@ -26,8 +26,8 @@ export function ActiveMotion({cue, reduceMotion, children}: {cue: BattleCue | nu
 export function BattleNotice({cue}: {cue: BattleCue | null}) {
   if (!cue) return null;
   return <View pointerEvents="none" style={[styles.notice, {borderColor: cue.kind === 'attack' ? tint(cue) : colors.cyan}]}>
-    <Text style={styles.eyebrow}>{cue.kind === 'attack' ? cue.incoming ? 'INCOMING ATTACK' : 'YOUR ATTACK' : cue.title}</Text>
-    {cue.kind === 'attack' && <Text numberOfLines={2} style={styles.title}>{cue.title}</Text>}
+    <Text style={styles.eyebrow}>{cue.kind === 'attack' ? cue.incoming ? 'INCOMING ATTACK' : 'YOUR ATTACK' : cue.kind === 'knockout' ? cue.incoming ? 'YOUR POKÉMON' : 'OPPONENT’S POKÉMON' : cue.title}</Text>
+    {cue.kind !== 'move' && <Text numberOfLines={2} style={styles.title}>{cue.title}</Text>}
     <Text numberOfLines={3} style={styles.detail}>{cue.detail}</Text>
   </View>;
 }
@@ -39,11 +39,12 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(`${cue.kind === 'attack' ? cue.incoming ? 'Opponent attack. ' : 'Your attack. ' : ''}${cue.title}. ${cue.detail}`);
     progress.setValue(0);
-    const animation = Animated.timing(progress, {toValue: 1, duration: cue.kind === 'attack' ? 2100 : 1500,
+    const animation = Animated.timing(progress, {toValue: 1, duration: cue.kind === 'attack' ? 2100 : cue.kind === 'knockout' && reduceMotion ? 900 : 1500,
       easing: Easing.linear, useNativeDriver: true, isInteraction: false});
     animation.start(({finished}) => {if (finished) complete(cue.id);});
     return () => animation.stop();
   }, [cue, reduceMotion, progress, complete]);
+  if (cue.kind === 'knockout') return <Elimination cue={cue} progress={progress} width={width} activeTop={activeTop} activeHeight={activeHeight} server={server} reduceMotion={reduceMotion}/>;
   if (cue.kind !== 'attack') return null;
   const middle = activeTop + activeHeight / 2, color = tint(cue);
   const impact = progress.interpolate({inputRange: [0, 0.2, 0.24, 0.4, 0.62, 1], outputRange: [0, 0, 0.9, 0.5, 0, 0]});
@@ -61,14 +62,45 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
       width: targetWidth + 6, height: activeHeight + 6, borderWidth: 3, borderRadius: 8, borderColor: color,
       backgroundColor: `${color}33`, opacity: reduceMotion ? 0.65 : impact}}/>}
     {cue.incoming && cue.knockedOut && cue.target && <Animated.View style={{position: 'absolute', left: width / 2 - targetWidth / 2,
-      top: activeTop, width: targetWidth, height: activeHeight,
-      opacity: progress.interpolate({inputRange: [0, 0.45, 0.8, 1], outputRange: [1, 1, 0, 0]}),
-      transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 0.45, 1], outputRange: [0, 0, 50]})}]}}>
+      top: activeTop, width: targetWidth, height: activeHeight}}>
       <CardArt card={cue.target} server={server}/></Animated.View>}
     <Animated.View style={[styles.damage, {top: activeTop + activeHeight + 3, opacity: progress.interpolate({inputRange: [0, 0.2, 0.26, 0.8, 1], outputRange: [0, 0, 1, 1, 0]}),
       transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 0.2, 1], outputRange: [8, 8, -18]})}]}]}>
-      <Text style={[styles.damageText, {color}]}>{cue.knockedOut ? cue.incoming ? 'KNOCKED OUT' : 'OPPONENT KNOCKED OUT' :
+      <Text style={[styles.damageText, {color}]}>{cue.knockedOut ? 'FINISHING BLOW' :
         cue.damage ? cue.incoming ? `−${cue.damage} HP` : `DEALT ${cue.damage} DAMAGE` : 'ATTACK RESOLVED'}</Text>
+    </Animated.View>
+  </View>;
+}
+
+function Elimination({cue, progress, width, activeTop, activeHeight, server, reduceMotion}: {
+  cue: BattleCue; progress: Animated.Value; width: number; activeTop: number; activeHeight: number; server: string; reduceMotion: boolean;
+}) {
+  const height = cue.incoming ? activeHeight : Math.min(120, activeHeight), cardWidth = height / 1.4;
+  const centreX = width * (cue.incoming ? 0.5 : 0.78), centreY = activeTop + height / 2;
+  const color = cue.incoming ? colors.red : colors.gold;
+  const fade = progress.interpolate({inputRange: [0, 0.55, 0.94, 1], outputRange: [1, 1, 0, 0]});
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    {!reduceMotion && <>
+      <Animated.View style={[styles.ring, {left: centreX - 48, top: centreY - 48, borderColor: color,
+        opacity: progress.interpolate({inputRange: [0, 0.15, 0.65, 1], outputRange: [0, 0.9, 0, 0]}),
+        transform: [{scale: progress.interpolate({inputRange: [0, 1], outputRange: [0.5, 2.5]})}]}]}/>
+      {Array.from({length: 8}, (_, i) => {
+        const angle = i * Math.PI / 4;
+        return <Animated.View key={i} style={[styles.fragment, {left: centreX - 3, top: centreY - 3, backgroundColor: color,
+          opacity: progress.interpolate({inputRange: [0, 0.25, 0.75, 1], outputRange: [0, 1, 0.6, 0]}),
+          transform: [{translateX: progress.interpolate({inputRange: [0, 1], outputRange: [0, Math.cos(angle) * 85]})},
+            {translateY: progress.interpolate({inputRange: [0, 1], outputRange: [0, Math.sin(angle) * 85]})}, {rotate: `${i * 45}deg`}]}]}/>;
+      })}
+    </>}
+    {cue.target && <Animated.View style={{position: 'absolute', left: centreX - cardWidth / 2, top: activeTop, width: cardWidth, height,
+      opacity: fade, transform: [
+        {scale: reduceMotion ? 1 : progress.interpolate({inputRange: [0, 0.25, 0.9, 1], outputRange: [1, 1.06, 0.12, 0.12]})},
+        {translateX: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 0.3, 1], outputRange: [0, 0, width * 0.36]})},
+        {translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 0.3, 1], outputRange: [0, 0, height * 0.5]})},
+        {rotate: reduceMotion ? '0deg' : progress.interpolate({inputRange: [0, 0.3, 1], outputRange: ['0deg', '0deg', '22deg']})},
+      ]}}><CardArt card={cue.target} server={server}/></Animated.View>}
+    <Animated.View style={[styles.eliminated, {top: activeTop + activeHeight + 5, opacity: fade}]}>
+      <Text style={[styles.damageText, {color}]}>KNOCKED OUT</Text><Text style={styles.eliminatedName}>{cue.target?.name}</Text>
     </Animated.View>
   </View>;
 }
@@ -80,6 +112,8 @@ const styles = StyleSheet.create({
   title: {color: colors.white, fontWeight: '900', fontSize: 23}, detail: {color: '#d5e5f4', fontSize: 13, lineHeight: 18},
   projectile: {position: 'absolute', width: 24, height: 36, borderRadius: 18},
   ring: {position: 'absolute', width: 96, height: 96, borderRadius: 48, borderWidth: 4},
+  fragment: {position: 'absolute', width: 6, height: 9, borderRadius: 2},
+  eliminated: {position: 'absolute', left: 8, right: 8, alignItems: 'center', gap: 3}, eliminatedName: {color: colors.white, fontSize: 13, fontWeight: '800'},
   damage: {position: 'absolute', left: 4, right: 4, alignItems: 'center'},
   damageText: {fontSize: 21, fontWeight: '900', textAlign: 'center', textShadowColor: '#07101c', textShadowRadius: 5, textShadowOffset: {width: 1, height: 2}},
 });
