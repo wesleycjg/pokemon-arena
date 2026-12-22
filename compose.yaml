@@ -1,0 +1,16 @@
+services:
+  arena:
+    build:
+      context: .
+      dockerfile: arena/Dockerfile
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      # Set this to the BC-250's LAN IP for the TV's join QR code.
+      ARENA_ORIGIN: ${ARENA_ORIGIN:-http://pokemon-arena.local:3000}
+    volumes:
+      - arena-art:/app/arena/public/art
+volumes:
+  arena-art:

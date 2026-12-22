@@ -1,0 +1,182 @@
+const C = require('../packages/common/dist/cjs');
+const { baseSets } = require('../packages/sets/dist/cjs');
+const { randomInt } = require('node:crypto');
+const language = require('../packages/play/src/assets/i18n/en.json');
+
+const manager = C.CardManager.getInstance();
+manager.defineFormat('Arena Classics', [baseSets.setBase]);
+const expand = entries => entries.flatMap(([name, count]) => Array(count).fill(`${name} BS`));
+const trainers = [['Bill', 4], ['Professor Oak', 3], ['Switch', 3]];
+const DECKS = [
+  { id: 'ember', name: 'Ember Club', type: 'Fire', description: 'Charmander, Charmeleon & Magmar',
+    cards: expand([['Charmander', 4], ['Charmeleon', 3], ['Ponyta', 4], ['Growlithe', 3], ['Magmar', 4], ...trainers, ['Fire Energy', 32]]) },
+  { id: 'tide', name: 'Tidal Club', type: 'Water', description: 'Squirtle, Wartortle & Dewgong',
+    cards: expand([['Squirtle', 4], ['Wartortle', 3], ['Seel', 4], ['Dewgong', 3], ['Staryu', 4], ...trainers, ['Water Energy', 32]]) }
+];
+
+function explain(key, params = {}, section = 'GAME_MESSAGES') {
+  return (language[section][key] || key || '').replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name] ?? ''));
+}
+
+function cardView(card) {
+  if (!card) return null;
+  return { name: card.name, fullName: card.fullName, kind: C.SuperType[card.superType],
+    stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp,
+    types: (card.cardTypes || card.provides || []).map(t => C.CardType[t]),
+    attacks: (card.attacks || []).map(a => ({ name: a.name, damage: a.damage, text: a.text,
+      cost: a.cost.map(t => C.CardType[t]) })), text: card.text || '',
+    retreat: card.retreat?.length || 0,
+    weakness: (card.weakness || []).map(w => C.CardType[w.type]) };
+}
+
+function slotView(slot) {
+  const pokemon = slot.getPokemonCard();
+  return { card: cardView(pokemon), damage: slot.damage,
+    hp: pokemon ? Math.max(0, pokemon.hp - slot.damage) : 0,
+    energy: slot.energies.cards.map(cardView),
+    conditions: slot.specialConditions.map(s => C.SpecialCondition[s]) };
+}
+
+function optionsFor(prompt, state) {
+  const player = state.players.find(p => p.id === prompt.playerId);
+  if (prompt instanceof C.ChooseCardsPrompt) {
+    return prompt.cards.cards.flatMap((c, i) =>
+      !prompt.options.blocked.includes(i) && C.FilterUtils.match(c, prompt.filter)
+        ? [{ value: i, card: prompt.options.isSecret ? null : cardView(c), label: prompt.options.isSecret ? `Card ${i + 1}` : c.name }] : []);
+  }
+  if (prompt instanceof C.ChoosePokemonPrompt) {
+    return state.players.flatMap(p => {
+      const side = p.id === prompt.playerId ? C.PlayerType.BOTTOM_PLAYER : C.PlayerType.TOP_PLAYER;
+      if (prompt.playerType !== C.PlayerType.ANY && prompt.playerType !== side) return [];
+      return [p.active, ...p.bench].flatMap((slot, i) => {
+        const target = { player: side, slot: i === 0 ? C.SlotType.ACTIVE : C.SlotType.BENCH, index: i === 0 ? 0 : i - 1 };
+        if (!slot.getPokemonCard() || !prompt.slots.includes(target.slot) || prompt.options.blocked.some(b =>
+          b.player === side && b.slot === target.slot && b.index === target.index)) return [];
+        return [{ value: target, card: cardView(slot.getPokemonCard()), label: `${p.name} · ${i === 0 ? 'Active' : `Bench ${i}`}` }];
+      });
+    });
+  }
+  if (prompt instanceof C.ChooseEnergyPrompt) {
+    return prompt.energy.map((e, i) => ({ value: i, card: cardView(e.card), label: e.card.name }));
+  }
+  if (prompt instanceof C.ChoosePrizePrompt) {
+    return player.prizes.filter(p => p.cards.length).map((_, i) => ({ value: i, label: `Prize ${i + 1}` }));
+  }
+  if (prompt instanceof C.SelectPrompt) return prompt.values.map((v, i) => ({ value: i, label: explain(v) }));
+  return [];
+}
+
+function promptView(prompt, state) {
+  const options = optionsFor(prompt, state);
+  return { id: prompt.id, type: prompt.type, message: explain(prompt.message),
+    min: prompt.options?.count ?? prompt.options?.min ?? (prompt.cost?.length || 1),
+    max: prompt.options?.count ?? prompt.options?.max ?? (prompt.cost?.length || 1),
+    allowCancel: !!prompt.options?.allowCancel, options,
+    cards: prompt instanceof C.ShowCardsPrompt ? prompt.cards.map(cardView) : [],
+    cost: (prompt.cost || []).map(t => C.CardType[t]) };
+}
+
+class Match {
+  constructor(players, random = randomInt) {
+    this.random = random;
+    this.store = new C.Store({ onStateChange() {} });
+    this.store.state.rules = new C.Rules({ formatName: 'Arena Classics', firstTurnUseSupporter: false });
+    for (const player of players) {
+      const deck = DECKS.find(d => d.id === player.deck);
+      if (!deck || !new C.DeckAnalyser(deck.cards).isValid()) throw new Error('Invalid starter deck.');
+      this.store.dispatch(new C.AddPlayerAction(player.id, player.name, deck.cards));
+    }
+    this.settle();
+  }
+
+  get state() { return this.store.state; }
+
+  settle() {
+    for (let i = 0; i < 500; i++) {
+      const prompt = this.state.prompts.find(p => p.result === undefined &&
+        (p instanceof C.ShuffleDeckPrompt || p instanceof C.CoinFlipPrompt));
+      if (!prompt) return;
+      let result, log;
+      if (prompt instanceof C.ShuffleDeckPrompt) {
+        const player = this.state.players.find(p => p.id === prompt.playerId);
+        result = player.deck.cards.map((_, i) => i);
+        for (let j = result.length - 1; j > 0; j--) {
+          const k = this.random(j + 1);
+          [result[j], result[k]] = [result[k], result[j]];
+        }
+      } else {
+        result = this.random(2) === 0;
+        log = new C.StateLog(result ? C.GameLog.LOG_PLAYER_FLIPS_HEADS : C.GameLog.LOG_PLAYER_FLIPS_TAILS,
+          { name: this.state.players.find(p => p.id === prompt.playerId).name });
+      }
+      this.store.dispatch(new C.ResolvePromptAction(prompt.id, result, log));
+    }
+    throw new Error('The engine could not finish this move.');
+  }
+
+  resolve(playerId, id, result) {
+    const prompt = this.state.prompts.find(p => p.id === id && p.playerId === playerId && p.result === undefined);
+    if (!prompt || prompt instanceof C.ShuffleDeckPrompt || prompt instanceof C.CoinFlipPrompt) throw new Error('This choice is not yours.');
+    const options = optionsFor(prompt, this.state);
+    if (result === null) {
+      if (!prompt.options?.allowCancel) throw new Error('Please make a selection.');
+    } else if (prompt instanceof C.AlertPrompt || prompt instanceof C.ShowCardsPrompt) {
+      if (result !== true) throw new Error('Please confirm.');
+    } else if (prompt instanceof C.ConfirmPrompt) {
+      if (typeof result !== 'boolean') throw new Error('Choose yes or no.');
+    } else if (prompt instanceof C.SelectPrompt) {
+      if (!Number.isInteger(result) || !options.some(o => o.value === result)) throw new Error('Invalid selection.');
+    } else {
+      if (!Array.isArray(result) || result.length > 60) throw new Error('Invalid selection.');
+      const keys = result.map(v => JSON.stringify(v));
+      if (new Set(keys).size !== keys.length || keys.some(k => !options.some(o => JSON.stringify(o.value) === k))) {
+        throw new Error('Choose each available card only once.');
+      }
+    }
+    const decoded = prompt.decode(result, this.state);
+    if (!prompt.validate(decoded, this.state)) throw new Error('That selection does not satisfy the card.');
+    this.store.dispatch(new C.ResolvePromptAction(id, decoded));
+  }
+
+  act(playerId, input) {
+    if (this.state.phase === C.GamePhase.FINISHED) throw new Error('This match has finished.');
+    if (input.type === 'resolve') this.resolve(playerId, input.promptId, input.result);
+    else {
+      if (this.state.phase !== C.GamePhase.PLAYER_TURN || this.state.players[this.state.activePlayer]?.id !== playerId) {
+        throw new Error('Wait for your turn.');
+      }
+      if (input.type === 'play') {
+        const player = this.state.players.find(p => p.id === playerId);
+        if (!Number.isInteger(input.handIndex) || !player.hand.cards[input.handIndex]) throw new Error('Select a card in your hand.');
+        if (!Number.isInteger(input.slot) || input.slot < 0 || input.slot > 5) throw new Error('Select your Active Pokémon or a bench slot.');
+        this.store.dispatch(new C.PlayCardAction(playerId, input.handIndex,
+          { player: C.PlayerType.BOTTOM_PLAYER, slot: input.slot === 0 ? C.SlotType.ACTIVE : C.SlotType.BENCH, index: Math.max(0, input.slot - 1) }));
+      } else if (input.type === 'attack') {
+        if (typeof input.name !== 'string' || input.name.length > 100) throw new Error('Select an attack.');
+        this.store.dispatch(new C.AttackAction(playerId, input.name));
+      } else if (input.type === 'retreat') {
+        if (!Number.isInteger(input.index) || input.index < 0 || input.index > 4) throw new Error('Select a benched Pokémon.');
+        this.store.dispatch(new C.RetreatAction(playerId, input.index));
+      } else if (input.type === 'pass') this.store.dispatch(new C.PassTurnAction(playerId));
+      else throw new Error('Unknown move.');
+    }
+    this.settle();
+  }
+
+  view(playerId = null) {
+    // Explicit projection: never serialize the engine state or its cardNames lookup.
+    const s = this.state;
+    return { phase: C.GamePhase[s.phase], turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
+      winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null,
+      players: s.players.map(p => ({ id: p.id, name: p.name,
+        active: slotView(p.active), bench: p.bench.map(slotView),
+        handCount: p.hand.cards.length, deckCount: p.deck.cards.length, prizes: p.getPrizeLeft(),
+        discard: p.discard.cards.map(cardView), hand: p.id === playerId ? p.hand.cards.map(cardView) : undefined })),
+      prompts: s.prompts.filter(p => p.result === undefined && p.playerId === playerId).map(p => promptView(p, s)),
+      waitingFor: [...new Set(s.prompts.filter(p => p.result === undefined).map(p => p.playerId))],
+      logs: s.logs.filter(l => !l.client || l.client === playerId).slice(-30).map(l =>
+        ({ id: l.id, kind: l.message, text: explain(l.message, l.params, 'GAME_LOGS') })) };
+  }
+}
+
+module.exports = { Match, DECKS, C, explain, optionsFor };

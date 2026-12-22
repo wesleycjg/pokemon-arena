@@ -1,0 +1,25 @@
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY packages ./packages
+RUN npm ci --ignore-scripts --workspace=@ptcg/common --workspace=@ptcg/sets
+RUN npm run compile -w @ptcg/common && npm run compile -w @ptcg/sets
+
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
+WORKDIR /app
+COPY --from=build /app/packages/common/package.json ./packages/common/package.json
+COPY --from=build /app/packages/common/dist ./packages/common/dist
+COPY --from=build /app/packages/sets/package.json ./packages/sets/package.json
+COPY --from=build /app/packages/sets/dist ./packages/sets/dist
+COPY --from=build /app/node_modules/@progress ./node_modules/@progress
+RUN mkdir -p node_modules/@ptcg && ln -s ../../packages/common node_modules/@ptcg/common
+COPY packages/play/src/assets/i18n/en.json ./packages/play/src/assets/i18n/en.json
+COPY arena/package.json arena/package-lock.json ./arena/
+RUN npm ci --prefix arena --omit=dev --workspaces=false && npm cache clean --force
+COPY arena ./arena
+RUN mkdir -p arena/public/art && chown -R node:node arena/public/art
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+CMD ["node", "arena/server.cjs"]

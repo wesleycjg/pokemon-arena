@@ -1,0 +1,85 @@
+# Pokémon Arena
+
+A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): a React Native iPhone app for each private hand, and a shared TV arena hosted on a BC-250 running CachyOS with Steam.
+
+## What this preview implements
+
+- Two players join a six-character room. Scanning its QR code inside the iOS app fills both the local server address and room code.
+- Native React Native controls for hands, opening Pokémon, playing cards, attacks, evolution, energy payments, retreat, Trainer cards, prize choices and post-knockout promotion.
+- The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
+- Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
+- The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects.
+- Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. The host can start a rematch after the game ends.
+- Preview EAS builds and compatible OTA updates use account `wesleycjgpreview`, channel `preview`, fingerprint runtime policy and remote build numbers, following the existing PiP setup.
+
+This is a first playable preview, with a 2D TV arena. It does not yet implement 3D animated battles, arbitrary deck imports, personal card-collection management, persistent matches across server restarts, or the whole modern card pool. A card image alone does not implement its effects.
+
+## Start locally (Node 22)
+
+From the repository root:
+
+```sh
+npm ci --ignore-scripts --workspace=@ptcg/common --workspace=@ptcg/sets --workspace=@ptcg/server --workspace=@ptcg/simple-bot
+npm run arena:build
+npm ci --prefix arena --workspaces=false
+npm run arena:art
+npm run arena:start
+```
+
+The separate Arena server does not use the upstream account database or native SQLite module; ignoring upstream install scripts is intentional. The original simulator remains in `packages/`.
+
+Open `http://localhost:3000/tv` on the TV host and create a room. In the iPhone app, tap **Scan the TV’s room code**. Alternatively, enter the host's LAN address (for example `http://192.168.1.100:3000`) and the six-character code. Pick a deck on each phone and tap **I’m ready**. Each player selects their opening Active Pokémon first, then any Bench Pokémon.
+
+Keep both iPhones on the same home network as the host. Ethernet from the BC-250 to the Wi-Fi router is fine. Guest-network isolation can block the connection. Allow the app's iOS **Local Network** permission; Camera access is only needed for QR scanning. There is no Safari phone client.
+
+`PORT` and `HOST` configure the server. `ARENA_ORIGIN=http://<BC250-LAN-IP>:3000` overrides the address advertised by the TV. Use it when multiple network interfaces are present or when running in a container. A join code identifies a room on that server; it cannot locate an unknown computer by itself.
+
+The preview is designed for a trusted home LAN. Keep port 3000 off the public internet. The local connection is HTTP/WebSocket, with server-issued private seat tokens. Server restarts clear all rooms; the app then returns to Join. Disconnected rooms expire after 12 hours. App updates need internet; matches and downloaded artwork work locally.
+
+## BC-250 / CachyOS container
+
+With Docker and Compose installed:
+
+```sh
+ARENA_ORIGIN=http://<BC250-LAN-IP>:3000 docker compose up -d --build
+docker compose exec arena node arena/fetch-art.cjs
+```
+
+Downloaded artwork is kept in the `arena-art` volume. The server restarts automatically with Docker, but active matches are currently memory-only. The default `.local` address in Compose is only a placeholder: set `ARENA_ORIGIN` to your actual LAN address.
+
+For the TV, add a non-Steam game in Steam with executable `/usr/bin/bash` and launch options containing the absolute path to `arena/launch-tv.sh`. The script opens Chromium or Firefox in kiosk mode. Keep the server running separately. No BC-250 firmware changes or GPU-specific code are needed for this browser-based TV view.
+
+The container and Steam launch scripts are supplied for deployment; they still require verification on the actual BC-250.
+
+## iOS app / EAS
+
+```sh
+cd mobile
+npm ci
+npm run check
+npm run lint
+npm run export:ios
+npm run build:preview
+```
+
+App identifier: `com.wesleycjg.pokemonarena`. The EAS project is [wesleycjgpreview/pokemon-arena](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena). This is a separate app from PiP and WJD OPS.
+
+EAS internal distribution requires both phones to be included in the app's Apple provisioning profile. Use the installation link from the completed EAS build on each registered phone. An existing certificate can be reused, but this new app needs its own provisioning profile. No App Store submission is needed for this private preview.
+
+The Camera and Local Network descriptions and local HTTP permission are configured in `mobile/app.json`. Native projects are generated by Expo; do not hand-edit an `ios/` directory. Compatible OTA updates can be applied with **Check for app updates** in the app.
+
+## Verification
+
+```sh
+npm run arena:verify
+cd mobile
+npm run check
+npm run lint
+npm run export:ios
+```
+
+The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Passing these does not replace a two-iPhone/TV hardware playtest.
+
+## Credits
+
+The game engine and original card implementations are from RyuuPlay, copyright Keeshii, retained under its MIT licence in `LICENSE`. Card scans are downloaded from RyuuPlay's configured image host; Pokémon artwork is downloaded from [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Downloaded images are not committed to this fork. Pokémon names and artwork belong to their respective owners; this is an unofficial personal project.

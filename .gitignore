@@ -11,3 +11,14 @@ node_modules
 !/scans/.keep
 
 /database.sq3
+
+# Local assets are downloaded during installation, not redistributed in the fork.
+/arena/public/art/
+/mobile/.expo/
+/mobile/ios/
+/mobile/android/
+/mobile/credentials.json
+*.ipa
+*.p12
+*.mobileprovision
+.env*

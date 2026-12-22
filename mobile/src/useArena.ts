@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { io, Socket } from 'socket.io-client';
+import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
+import type { Room, Session } from './types';
+
+const SESSION_KEY = 'arena.session.v1';
+type Reply = { ok: boolean; error?: string; token?: string; code?: string };
+
+export function normaliseServer(input: string) {
+  const raw = input.trim();
+  const url = new URL(/^https?:\/\//i.test(raw) ? raw : `http://${raw}`);
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error('Enter the server address shown on the TV.');
+  return url.origin;
+}
+export function parseJoinLink(link: string) {
+  const url = new URL(link);
+  if (url.protocol !== 'pokemonarena:' || url.hostname !== 'join') throw new Error('Scan the room code shown by Pokémon Arena.');
+  const server = normaliseServer(url.searchParams.get('server') || '');
+  const code = (url.searchParams.get('room') || '').toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error('This room code is not valid.');
+  return { server, code };
+}
+
+export function useArena() {
+  const [room, setRoom] = useState<Room | null>(null);
+  const [server, setServer] = useState('');
+  const [connected, setConnected] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const roomRef = useRef<Room | null>(null);
+  const busyRef = useRef(false);
+  const pendingJoin = useRef<Record<string, string> | null>(null);
+
+  function rpc(socket: Socket, event: string, payload: object): Promise<Reply> {
+    return new Promise((resolve, reject) => {
+      socket.timeout(10000).emit(event, payload, (err: Error | null, reply: Reply) => {
+        if (err) reject(new Error('Connection interrupted. Your seat will reconnect automatically.'));
+        else if (!reply?.ok) reject(new Error(reply?.error || 'The move could not be completed.'));
+        else resolve(reply);
+      });
+    });
+  }
+  function connect(base: string) {
+    socketRef.current?.removeAllListeners();
+    socketRef.current?.disconnect();
+    setConnected(false);
+    setServer(base);
+    const socket = io(base, { transports: ['websocket'], autoConnect: false, reconnection: true });
+    socketRef.current = socket;
+    socket.on('state', (next: Room) => { roomRef.current = next; setRoom(next); });
+    socket.on('disconnect', () => setConnected(false));
+    socket.on('connect_error', () => { setConnected(false); setError('Cannot reach the arena. Check Wi-Fi, the TV address, and Local Network access in iPhone Settings.'); setBusy(false); busyRef.current = false; });
+    socket.on('connect', async () => {
+      setConnected(true);
+      setError(null);
+      try {
+        if (sessionRef.current) await rpc(socket, 'resume', sessionRef.current);
+        else if (pendingJoin.current) {
+          const result = await rpc(socket, 'join', pendingJoin.current);
+          const session = { server: base, code: result.code!, token: result.token! };
+          sessionRef.current = session;
+          pendingJoin.current = null;
+          try { await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session)); }
+          catch { setError('Your seat is connected, but could not be saved. Keep the app open for this match.'); }
+        }
+      } catch (e) {
+        setError((e as Error).message);
+        // Invalid sessions should return to Join; network timeouts retain the token.
+        if ((e as Error).message.includes('expired') || (e as Error).message.includes('Room not found')) {
+          sessionRef.current = null; setRoom(null); roomRef.current = null;
+          await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+        }
+      } finally { setBusy(false); busyRef.current = false; }
+    });
+    socket.connect();
+  }
+  useEffect(() => {
+    let alive = true;
+    SecureStore.getItemAsync(SESSION_KEY).then(saved => {
+      if (!alive || !saved) return;
+      try {
+        const session = JSON.parse(saved) as Session;
+        if (!session.token || !session.code) return;
+        session.server = normaliseServer(session.server);
+        sessionRef.current = session;
+        connect(session.server);
+      } catch { setError('Your previous room could not be restored. Join a new room.'); }
+    }).catch(() => { if (alive) setError('Could not restore your last seat. You can still join a room.'); })
+      .finally(() => { if (alive) setRestoring(false); });
+    const subscription = AppState.addEventListener('change', status => {
+      const socket = socketRef.current;
+      if (status === 'active' && socket) {
+        // Reconnect even if iOS suspended a socket without delivering its close event.
+        socket.disconnect(); socket.connect();
+      }
+    });
+    return () => { alive = false; subscription.remove(); socketRef.current?.removeAllListeners(); socketRef.current?.disconnect(); };
+    // Session restore and lifecycle registration run once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function join(address: string, code: string, name: string, deck: string) {
+    if (busyRef.current) return;
+    try {
+      const base = normaliseServer(address);
+      if (!/^[A-Z2-9]{6}$/.test(code.trim().toUpperCase())) throw new Error('Enter the six-character room code.');
+      if (!name.trim()) throw new Error('Enter your trainer name.');
+      busyRef.current = true; setBusy(true); setError(null);
+      const previous = pendingJoin.current;
+      pendingJoin.current = { code: code.trim().toUpperCase(), name: name.trim(), deck,
+        joinKey: previous?.code === code.trim().toUpperCase() && previous.name === name.trim() ? previous.joinKey : Crypto.randomUUID() };
+      sessionRef.current = null;
+      connect(base);
+    } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
+  }
+  async function command(event: 'ready' | 'move', payload: Record<string, unknown> = {}) {
+    const socket = socketRef.current;
+    if (busyRef.current || !socket?.connected) return;
+    busyRef.current = true; setBusy(true); setError(null);
+    try {
+      await rpc(socket, event, event === 'move' ? { ...payload, revision: roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
+    } catch (e) { setError((e as Error).message); }
+    finally { busyRef.current = false; setBusy(false); }
+  }
+  async function leave() {
+    socketRef.current?.removeAllListeners(); socketRef.current?.disconnect();
+    socketRef.current = null; sessionRef.current = null; pendingJoin.current = null;
+    roomRef.current = null; setRoom(null); setConnected(false); setBusy(false); busyRef.current = false;
+    await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+  }
+  return { room, server, connected, busy, restoring, error, setError, join, command, leave };
+}
