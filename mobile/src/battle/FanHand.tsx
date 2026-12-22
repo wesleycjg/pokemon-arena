@@ -61,8 +61,8 @@ function FanCard(props: HandCard & Gestures & {server: string; hidden: boolean; 
   </Animated.View>;
 }
 
-export function FanHand(props: Gestures & {cards: HandCard[]; width: number; server: string; dragging: number | null; compact: boolean; reduceMotion: boolean}) {
-  const cardWidth = Math.min(props.compact ? 110 : 146, props.width * 0.4);
+export function FanHand(props: Gestures & {cards: HandCard[]; width: number; server: string; dragging: number | null; drawing?: number | null; focusRequest?: {id: string; index: number}; compact: boolean; reduceMotion: boolean}) {
+  const cardWidth = Math.min(props.compact ? 126 : 150, props.width * 0.4);
   const layout = fanLayout(props.cards.length, props.width, cardWidth);
   const [scrollX] = useState(() => new Animated.Value(0));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -76,6 +76,10 @@ export function FanHand(props: Gestures & {cards: HandCard[]; width: number; ser
     scroll.current?.scrollTo({x: offset, animated: false});
     scrollX.setValue(offset);
   }, [props.cards.length, props.width, layout.step, scrollX]);
+  const requestedOrdinal = props.focusRequest ? props.cards.findIndex(item => item.index === props.focusRequest!.index) : -1;
+  useEffect(() => {
+    if (requestedOrdinal >= 0) scroll.current?.scrollTo({x: requestedOrdinal * layout.step, animated: !props.reduceMotion});
+  }, [props.focusRequest?.id, requestedOrdinal, layout.step, props.reduceMotion]);
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const index = focusedFanIndex(event.nativeEvent.contentOffset.x, layout.step, props.cards.length);
     setFocusState(previous => previous.index === index && previous.count === props.cards.length ? previous : {count: props.cards.length, index});
@@ -83,7 +87,7 @@ export function FanHand(props: Gestures & {cards: HandCard[]; width: number; ser
   function focus(ordinal: number) {
     scroll.current?.scrollTo({x: ordinal * layout.step, animated: !props.reduceMotion});
   }
-  const fanHeight = cardWidth * 1.4 + (props.compact ? 46 : 58);
+  const fanHeight = cardWidth * 1.4 + 36;
   const focusedCard = props.cards[focused];
   return <View style={[styles.hand, {height: fanHeight + 24}]}>
     {!props.cards.length && <Text style={styles.empty}>Your hand is empty</Text>}
@@ -93,7 +97,7 @@ export function FanHand(props: Gestures & {cards: HandCard[]; width: number; ser
       removeClippedSubviews={false} contentContainerStyle={{width: layout.width, height: fanHeight}}>
       {props.cards.map((item, i) => <FanCard key={`${item.index}-${item.card.fullName}`} {...item} left={layout.cards[i].left} width={cardWidth}
         ordinal={i} step={layout.step} scrollX={scrollX} focused={focused} focus={focus} reduceMotion={props.reduceMotion}
-        server={props.server} hidden={props.dragging === item.index} start={props.start} move={props.move} end={props.end}
+        server={props.server} hidden={props.dragging === item.index || props.drawing === item.index} start={props.start} move={props.move} end={props.end}
         cancel={props.cancel} inspect={props.inspect}/>)}
     </Animated.ScrollView>
     {!!focusedCard && <View style={styles.caption}><Text numberOfLines={1} style={styles.captionName}>{focusedCard.card.name}</Text>

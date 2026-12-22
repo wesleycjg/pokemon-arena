@@ -20,8 +20,8 @@ export function CardArt({card, server}: {card: Card; server: string}) {
 }
 
 export function CardBack({red = false}: {red?: boolean}) {
-  return <View style={[styles.back, red && {backgroundColor: '#543a50', borderColor: '#b66d80'}]}>
-    <View style={styles.backRing}><View style={styles.backBall}/></View>
+  return <View style={[styles.back, red && {borderColor: colors.red}]}>
+    <Image source={require('../../assets/card-back.jpg')} resizeMode="stretch" style={StyleSheet.absoluteFill} accessibilityLabel="Face-down Pokémon card"/>
   </View>;
 }
 
@@ -54,11 +54,9 @@ export function ActionButton({title, onPress, disabled = false, secondary = fals
 
 const styles = StyleSheet.create({
   art: {width: '100%', height: '100%', borderRadius: 5, overflow: 'hidden', backgroundColor: '#202e42'},
-  fallback: {flex: 1, padding: 5, justifyContent: 'space-between'}, fallbackName: {fontSize: 11, fontWeight: '900', color: '#fff'},
+  fallback: {flex: 1, overflow: 'hidden', padding: 5, justifyContent: 'space-between'}, fallbackName: {fontSize: 11, fontWeight: '900', color: '#fff'},
   fallbackType: {color: '#fff', fontSize: 10}, fallbackSymbol: {fontSize: 36, color: '#ffffffaa', textAlign: 'center'},
-  back: {flex: 1, backgroundColor: '#183e69', borderColor: '#6ba6cd', borderWidth: 2, borderRadius: 5, alignItems: 'center', justifyContent: 'center'},
-  backRing: {width: '65%', aspectRatio: 1, borderRadius: 100, borderWidth: 1, borderColor: '#cce7ef88', alignItems: 'center', justifyContent: 'center'},
-  backBall: {width: '60%', aspectRatio: 1, borderRadius: 50, borderWidth: 3, borderColor: '#d7e5f1aa', backgroundColor: '#ffffff11'},
+  back: {flex: 1, overflow: 'hidden', backgroundColor: '#183e69', borderColor: '#6ba6cd', borderWidth: 2, borderRadius: 5, alignItems: 'center', justifyContent: 'center'},
   energies: {flexDirection: 'row', gap: 3, flexWrap: 'wrap'}, energy: {width: 22, height: 22, borderRadius: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#ffffff66'},
   energySmall: {width: 14, height: 14, borderRadius: 7}, energyText: {color: '#fff', fontWeight: '900', fontSize: 10}, moreEnergy: {color: colors.white, fontSize: 9},
   energyBadge: {height: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 6, backgroundColor: '#0b1d30', borderWidth: 1, borderColor: '#547088'},

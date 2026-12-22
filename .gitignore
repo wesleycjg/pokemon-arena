@@ -22,3 +22,5 @@ node_modules
 *.p12
 *.mobileprovision
 .env*
+
+/mobile/assets/card-back.jpg

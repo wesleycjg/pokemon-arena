@@ -84,9 +84,9 @@ export function endTurnNotice(game: Game): string | null {
 
 export function playmatLayout(height: number) {
   const footer = 32, activeTop = 14, benchBottom = 6;
-  const benchHeight = Math.min(84, height * 0.22);
+  const benchHeight = Math.min(96, height * 0.24);
   const benchTop = height - benchHeight - footer - benchBottom;
-  const activeHeight = Math.min(178, Math.max(30, benchTop - activeTop - footer - 18));
+  const activeHeight = Math.min(230, Math.max(30, benchTop - activeTop - footer - 18));
   return {footer, activeTop, activeHeight, benchHeight, benchTop, benchBottom};
 }
 

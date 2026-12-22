@@ -1,18 +1,24 @@
-import {useRef, useState} from 'react';
+import {useRef, useState, type ComponentRef} from 'react';
 import {ActivityIndicator, Pressable, StyleSheet, Text, View} from 'react-native';
 import type {Prompt} from '../types';
+import type {Rect} from './interaction';
 import {CardBack} from './visuals';
 import {prizeChoices, prizeSelection} from './prizes';
 
-export function PrizePicker({prompt, disabled, choose}: {prompt: Prompt; disabled: boolean; choose: (values: number[]) => Promise<boolean>}) {
+export function PrizePicker({prompt, disabled, choose}: {prompt: Prompt; disabled: boolean; choose: (values: number[], source?: Rect) => Promise<boolean>}) {
   const [selected, setSelected] = useState<number[]>([]), [submitting, setSubmitting] = useState(false);
   const locked = useRef(false);
+  const nodes = useRef(new Map<number, ComponentRef<typeof View>>());
   const options = prizeChoices(prompt), single = prompt.min === 1 && prompt.max === 1;
   async function take(values: number[]) {
     const result = prizeSelection(prompt, values);
     if (disabled || locked.current || !result) return;
     locked.current = true; setSubmitting(true); setSelected(values);
-    try {if (!await choose(result)) setSelected([]);}
+    try {
+      const node = nodes.current.get(values[0]);
+      const source = node ? await new Promise<Rect>(resolve => node.measureInWindow((x, y, width, height) => resolve({x, y, width, height}))) : undefined;
+      if (!await choose(result, source)) setSelected([]);
+    }
     finally {locked.current = false; setSubmitting(false);}
   }
   function select(value: number) {
@@ -23,10 +29,10 @@ export function PrizePicker({prompt, disabled, choose}: {prompt: Prompt; disable
   }
   return <View style={styles.panel}>
     <Text style={styles.eyebrow}>YOUR PRIZES</Text><Text style={styles.title}>{single ? 'Take a prize card' : `Take ${prompt.min === prompt.max ? prompt.min : `${prompt.min}–${prompt.max}`} prize cards`}</Text>
-    <Text style={styles.hint}>{single ? 'Tap a face-down card to add it to your hand.' : 'Tap the cards you want, then take your prizes.'} {options.length} remaining.</Text>
+    <Text style={styles.hint}>{single ? 'Tap a face-down card to reveal your prize.' : 'Tap the cards you want, then take your prizes.'} {options.length} remaining.</Text>
     <View style={styles.grid}>{options.map(option => {
       const picked = selected.includes(option.value);
-      return <Pressable key={option.value} accessibilityRole="button" accessibilityLabel={option.label}
+      return <Pressable key={option.value} ref={node => {if (node) nodes.current.set(option.value, node); else nodes.current.delete(option.value);}} collapsable={false} accessibilityRole="button" accessibilityLabel={option.label}
         accessibilityHint={single ? 'Take this prize card' : 'Select this prize card'} accessibilityState={{selected: picked, disabled: disabled || submitting}}
         disabled={disabled || submitting} onPress={() => select(option.value)}
         style={({pressed}) => [styles.card, picked && styles.selected, pressed && styles.pressed]}>
@@ -38,7 +44,7 @@ export function PrizePicker({prompt, disabled, choose}: {prompt: Prompt; disable
       onPress={() => void take(selected)} style={[styles.take, (disabled || submitting || !prizeSelection(prompt, selected)) && styles.disabled]}>
       <Text style={styles.takeText}>{submitting ? 'Taking prizes…' : `Take ${selected.length} ${selected.length === 1 ? 'prize' : 'prizes'}`}</Text>
     </Pressable>}
-    {submitting && <Text accessibilityRole="alert" style={styles.hint}>Adding your prize to your hand…</Text>}
+    {submitting && <Text accessibilityRole="alert" style={styles.hint}>Turning over your prize…</Text>}
   </View>;
 }
 
