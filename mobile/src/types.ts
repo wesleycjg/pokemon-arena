@@ -15,5 +15,6 @@ export type Game = { phase: string; turn: number; activePlayer: number; winner: 
   legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean;
+  canReplayFromPhone?: boolean; replayPlayerIds?: number[];
   players: {id:number; name:string; deck:string; ready:boolean; online:boolean}[]; game: Game | null };
 export type Session = { server: string; code: string; token: string };

@@ -80,6 +80,25 @@ test('playable-card hints use isolated engine probes and remain private',()=>{
   match.act(id,{type:'play',handIndex:1,slot:1});
   assert.ok(match.view(id).legalMoves.plays.some(p=>p.handIndex===2),'Switch becomes playable with a Bench');
 });
+test('supported evolutions target matching Active and Benched Pokémon after their first turn in play',()=>{
+  for(const [basic,evolution] of [['Charmander','Charmeleon'],['Squirtle','Wartortle'],['Seel','Dewgong']]){
+    for(const target of [0,2]){
+      const match=readyMatch(8),player=match.state.players[match.state.activePlayer];
+      const card=name=>C.CardManager.getInstance().getCardByName(`${name} BS`);
+      match.state.turn=5;
+      const slots=[player.active,...player.bench];
+      slots.forEach((slot,i)=>{slot.pokemons.cards=i===0?[card('Magmar')]:[];});
+      slots[target].pokemons.cards=[card(basic)];slots[target].pokemonPlayedTurn=5;
+      player.hand.cards=[card(evolution)];
+      assert.deepEqual(match.view(player.id).legalMoves.plays,[],'same-turn evolution is blocked');
+      slots[target].pokemonPlayedTurn=3;
+      assert.deepEqual(match.view(player.id).legalMoves.plays,[{handIndex:0,slots:[target]}]);
+      match.act(player.id,{type:'play',handIndex:0,slot:target});
+      const projected=match.view(player.id).players.find(p=>p.id===player.id);
+      assert.equal([projected.active,...projected.bench][target].card.name,evolution);
+    }
+  }
+});
 test('room credentials, retries and revision checks protect each player seat',()=>{
   const rooms=new Rooms(),room=rooms.create();
   const key=randomUUID(),a=rooms.join(room,'Wesley','ember',key),b=rooms.join(room,'Taryn','tide',randomUUID());
@@ -133,4 +152,26 @@ test('complete matches run through setup, attacks, knockouts, prizes and victory
     assert.ok(match.view().winner);
   }
   assert.ok(sawAttack&&sawKO&&sawPrize);
+});
+
+test('phone replays need both votes, keep seats and cannot interrupt an unfinished match',()=>{
+  const rooms=new Rooms(),room=rooms.create();
+  const a=rooms.join(room,'Wesley','ember',randomUUID()),b=rooms.join(room,'Taryn','tide',randomUUID());
+  const pa=rooms.identify(room,a.token),pb=rooms.identify(room,b.token),host=rooms.identify(room,room.hostToken);
+  rooms.ready(room,pa);rooms.ready(room,pb);
+  assert.throws(()=>rooms.rematch(room,pa),/Finish this match/);
+  room.match.state.phase=C.GamePhase.FINISHED;
+  const previous=room.match;
+  rooms.rematch(room,pa);const revision=room.revision;
+  assert.equal(room.match,previous);assert.deepEqual(rooms.view(room,pb).replayPlayerIds,[1]);
+  rooms.rematch(room,pa);assert.equal(room.revision,revision,'a retry is idempotent');
+  rooms.rematch(room,pb);
+  assert.notEqual(room.match,previous);assert.equal(room.match.view().phase,'SETUP');
+  assert.deepEqual(room.replayPlayerIds,[]);assert.equal(rooms.identify(room,a.token).playerId,1);
+  assert.equal(rooms.identify(room,b.token).playerId,2);
+  assert.ok(rooms.view(room,pa).game.players[0].hand.length>=7);
+  assert.equal(rooms.view(room,pa).game.players[1].hand,undefined);
+  assert.throws(()=>rooms.rematch(room,pa),/Finish this match/);
+  room.match.state.phase=C.GamePhase.FINISHED;rooms.rematch(room,host);
+  assert.equal(room.match,null);assert.ok(room.players.every(player=>!player.ready));
 });

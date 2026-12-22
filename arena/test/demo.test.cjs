@@ -65,4 +65,11 @@ test('demo socket joins, readies, handles only its setup and reconnects to its s
   await waitFor(() => demo.socket.connected && demo.getState().players.find(p => p.id === 2)?.online);
   assert.equal(arena.rooms.get(hosted.code).players.length, 2);
   assert.equal(demo.getState().playerId, 2);
+  // A real demo socket accepts a human's replay vote and stays in its existing seat.
+  const room=arena.rooms.get(hosted.code);
+  room.match.state.phase=C.GamePhase.FINISHED;
+  await rpc(human,'rematch');
+  await waitFor(()=>demo.getState()?.game?.phase==='SETUP'&&room.replayPlayerIds.length===0);
+  assert.equal(room.players.length,2);
+  assert.equal(demo.getState().playerId,2);
 });

@@ -52,11 +52,10 @@ export function useArena() {
     setServer(base);
     const socket = io(base, { transports: ['websocket'], autoConnect: false, reconnection: true });
     socketRef.current = socket;
-    socket.on('state', (next: Room) => { roomRef.current = next; setRoom(next); });
+    socket.on('state', (next: Room) => { roomRef.current = next; setRoom(next); setConnected(true); });
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => { setConnected(false); setError('Cannot reach the arena. Check Wi-Fi, the TV address, and Local Network access in iPhone Settings.'); setBusy(false); busyRef.current = false; });
     socket.on('connect', async () => {
-      setConnected(true);
       setError(null);
       try {
         if (sessionRef.current) await rpc(socket, 'resume', sessionRef.current);
@@ -118,16 +117,17 @@ export function useArena() {
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
   }
-  async function command(event: 'ready' | 'move', payload: Record<string, unknown> = {}) {
+  async function command(event: 'ready' | 'move' | 'rematch', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
-    if (busyRef.current || !socket?.connected) return;
+    if (busyRef.current || !socket?.connected) return false;
     if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
-      setError('The board changed. Please try your move again.'); return;
+      setError('The board changed. Please try your move again.'); return false;
     }
     busyRef.current = true; setBusy(true); setError(null);
     try {
       await rpc(socket, event, event === 'move' ? { ...payload, revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
-    } catch (e) { setError((e as Error).message); }
+      return true;
+    } catch (e) { setError((e as Error).message); return false; }
     finally { busyRef.current = false; setBusy(false); }
   }
   async function leave() {

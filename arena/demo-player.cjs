@@ -19,8 +19,8 @@ function startDemoPlayer({server, code, deck = 'ember', name = 'Arena Demo', del
     if (timer || busy || stopped || !authorized || !socket.connected || !state || blockedRevision === state.revision) return;
     const seat = state.players.find(p => p.id === state.playerId);
     if (!seat) return;
-    if (state.game?.phase === 'FINISHED') return;
-    if (state.game && !state.game.prompts.length &&
+    if (state.game?.phase === 'FINISHED' && (!state.canReplayFromPhone || state.replayPlayerIds?.includes(state.playerId))) return;
+    if (state.game && state.game.phase !== 'FINISHED' && !state.game.prompts.length &&
       (state.game.phase !== 'PLAYER_TURN' || state.game.activePlayer !== state.playerId || state.game.waitingFor.length)) return;
     if (!state.game && seat.ready) return;
     timer = setTimeout(step, delayMs);
@@ -31,7 +31,10 @@ function startDemoPlayer({server, code, deck = 'ember', name = 'Arena Demo', del
     const revision = state.revision;
     busy = true;
     try {
-      if (!state.game) {
+      if (state.game?.phase === 'FINISHED') {
+        await rpc('rematch', {});
+        log('Demo ready for a replay. Choose Replay on your phone.');
+      } else if (!state.game) {
         await rpc('ready', {});
         log(`Demo ready in room ${code}. Waiting for your phone.`);
       } else {

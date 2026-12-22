@@ -8,11 +8,15 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 - Native React Native controls for hands, opening Pokémon, playing cards, attacks, evolution, energy payments, retreat, Trainer cards, prize choices and post-knockout promotion.
 - A personal phone playmat for your own Active Pokémon, Bench, piles and hand; the opponent's board is on the TV. The larger fanned hand spreads as you scroll, raising and straightening the centre card in front of its neighbours so its whole face is visible. The first and last cards can also be centred. Tap a side card to bring it forward, or tap the centre card to inspect it.
 - Playable cards glow; drag a Basic Pokémon into the Active Spot during setup and then onto the Bench, drag Energy onto a Pokémon, or drag an evolution onto its matching Pokémon. Trainers can be dropped onto the playmat. Inspection provides alternative play controls; tap your Active Pokémon to attack or retreat. Required rule prompts still show any cards needed to make a choice.
+- Drops infer a single legal target after a deliberate forward lift; when several targets are available, the nearest highlights as the card approaches. Failed or cancelled drags stay visible and spring back to their measured hand position. Blocked evolutions explain the missing base or timing rule.
+- Active and Bench slots reserve space for Energy count badges. A dedicated Moves panel shows readable attack names, costs and descriptions. Pop-ups have a fixed top-right close button. End Turn only warns about actions the engine currently allows.
+- Phone attacks show directional type-coloured effects, an Active-card lunge or impact, named attack banners, observed HP loss and knockout cues. Other opponent plays show short notices. Initial joins and reconnections skip old animations; attacks with Energy-payment prompts wait for resolution. Effects respect Reduce Motion.
+- Victory, defeat and draw screens offer Replay, Exit and final-board review. Both seated players must vote Replay before a fresh match starts; the demo player automatically accepts.
 - Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
 - The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects.
-- Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. The host can start a rematch after the game ends.
+- Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. Both phones can request Replay after the game ends; the TV can also reset to the lobby.
 - Preview EAS builds and compatible OTA updates use account `wesleycjgpreview`, channel `preview`, fingerprint runtime policy and remote build numbers, following the existing PiP setup.
 
 This is a first playable preview, with a 2D TV arena. It does not yet implement 3D animated battles, arbitrary deck imports, personal card-collection management, persistent matches across server restarts, or the whole modern card pool. A card image alone does not implement its effects.
@@ -49,7 +53,7 @@ npm run arena:demo -- --room ABC234
 
 Arena Demo joins the second seat and marks itself ready. Tap **I'm ready to battle** on the phone. The demo chooses opening Pokémon, plays cards, attaches Energy, attacks and resolves its own prompts automatically, with a short pause between moves. It uses only its private player projection and follows the same server validation as a phone. It is a simple practice opponent for the two supported decks, not a competitive AI.
 
-Optional flags: `--deck tide` selects Tidal Club instead of Ember Club; `--server http://<BC250-LAN-IP>:3000` connects to a different host. Keep the launcher running. It reconnects to its own seat after a network interruption and readies itself for TV rematches. Stop it with Ctrl-C. To play with Taryn afterwards, create a new room so both human seats are free. This does not require an iOS update or a server restart.
+Optional flags: `--deck tide` selects Tidal Club instead of Ember Club; `--server http://<BC250-LAN-IP>:3000` connects to a different host. Keep the launcher running. It reconnects to its own seat after a network interruption, accepts phone Replay requests after the match finishes, and readies itself for TV rematches. Stop it with Ctrl-C. To play with Taryn afterwards, create a new room so both human seats are free. This does not require an iOS update or a server restart.
 
 ## BC-250 / CachyOS container
 
@@ -76,7 +80,7 @@ npm ci
 npm run check
 npm run lint
 npm run export:ios
-node --experimental-strip-types --test test/interaction.test.mjs
+node --experimental-strip-types --test test/*.test.mjs
 npm run build:preview
 ```
 
@@ -92,9 +96,13 @@ The Camera and Local Network descriptions and local HTTP permission are configur
 
 The [initial OTA release](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/89f841eb-e943-4eee-8ea2-cd8f88056df3) was published and its delivery was verified for the build's runtime, `f04786bd85b81214ea198c062bc264f102c811d0`. Compatible JavaScript and asset changes download at launch and apply on a subsequent launch. **Check for app updates** can download and restart into an update immediately; finish your match before choosing to restart. Adding native modules, changing native permissions or otherwise changing the native runtime requires another signed build.
 
-The [interactive playmat OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/3753eddb-6d0e-465a-9a60-c10b532d329e) was published on 22 December 2026 with the same build-3 runtime. The preview endpoint was verified to serve update `01a29fdf-6038-79a0-9e76-83f78670d8e5`. It adds the fanned hand and drag-and-drop board without adding native dependencies. The server must also run the updated legal-move projection for accurate highlights. Physical-device gesture testing remains outstanding.
+The [interactive playmat OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/3753eddb-6d0e-465a-9a60-c10b532d329e) was published on 22 December 2026 with the same build-3 runtime. The preview endpoint was verified to serve update `01a29fdf-6038-79a0-9e76-83f78670d8e5`. It adds the fanned hand and drag-and-drop board without adding native dependencies. The server must also run the updated legal-move projection for accurate highlights. Wesley subsequently played with this interface and supplied feedback for the interaction updates below.
 
-The [personal playmat and expanding-hand OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/4af14834-12cd-4c18-ad7f-4323a8192fff) is the latest preview, published on 22 December 2026. Update `01a29ff1-5914-72df-b320-18bfbd9f53f3` retains the build-3 runtime and was verified at the delivery endpoint. It dedicates the phone to your own side and spreads the hand around the focused card as you scroll. Apply it from **Match menu → Check for app updates → Restart**; the saved seat reconnects to the existing match. This release requires no server changes.
+The [personal playmat and expanding-hand OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/4af14834-12cd-4c18-ad7f-4323a8192fff) was published on 22 December 2026. Update `01a29ff1-5914-72df-b320-18bfbd9f53f3` retains the build-3 runtime and was verified at the delivery endpoint. It dedicates the phone to your own side and spreads the hand around the focused card as you scroll. Apply it from **Match menu → Check for app updates → Restart**; the saved seat reconnects to the existing match. This release requires no server changes.
+
+The latest [attack feedback, match results and interaction OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/ea333da8-6464-4a9d-8707-758097007194) was published on 22 December 2026. Update `01a2a008-5ef2-7703-a41d-cbe8bca12dbb` was verified at the preview delivery endpoint with the same build-3 runtime. It includes smart drops, visible spring returns, readable Moves, Energy spacing, close buttons, attack effects and animated match results. No reinstall is required. Apply it with **Match menu → Check for app updates → Restart**.
+
+Phone-controlled Replay requires this revision of `arena/rooms.cjs` and the updated demo launcher; the app detects older servers and explains how to use TV rematches until the server is updated. Deploying that server update requires a restart, which clears current rooms. The mobile interaction fixes and attack/result animations work with the existing legal-move server without a restart.
 
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
@@ -106,7 +114,7 @@ npm ci
 EAS_NO_VCS=1 EAS_PROJECT_ROOT="$PWD" npx --yes eas-cli@28.5.0 update --channel preview --platform ios --environment preview --message 'Describe this update' --non-interactive
 ```
 
-For a native change, run `EAS_NO_VCS=1 EAS_PROJECT_ROOT="$PWD" npx --yes eas-cli@28.5.0 build --platform ios --profile preview` from that prepared directory instead. Check the published OTA runtime against the installed build; fingerprint policy intentionally prevents incompatible updates from being delivered. Device installation, update application and a two-iPhone/TV match still need a hardware playtest.
+For a native change, run `EAS_NO_VCS=1 EAS_PROJECT_ROOT="$PWD" npx --yes eas-cli@28.5.0 build --platform ios --profile preview` from that prepared directory instead. Check the published OTA runtime against the installed build; fingerprint policy intentionally prevents incompatible updates from being delivered. Wesley has installed build 3 and played against the demo. The latest gestures and animation timing still need a physical-device check, and a two-iPhone/TV playtest remains outstanding.
 
 ## Verification
 
@@ -116,10 +124,10 @@ cd mobile
 npm run check
 npm run lint
 npm run export:ios
-node --experimental-strip-types --test test/interaction.test.mjs
+node --experimental-strip-types --test test/*.test.mjs
 ```
 
-The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. Mobile interaction tests cover setup ordering, legal targets, drop hit testing, centring every card without clipping on narrow screens, and valid scroll focus after the hand shrinks or empties. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
+The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. The latest checks passed 18 mobile tests and 12 Arena tests, plus native TypeScript, lint and iOS export. Mobile tests cover setup, legal/smart drop targets, compact Energy layout, accurate End Turn notices, the expanding fan, attack deduplication, reconnect/rematch resets, delayed attack payments, knockout feedback and win/loss/draw outcomes. Two complete engine matches exercise the mobile attack feed. Socket tests verify demo Replay acceptance and preserved seats; server tests require both votes and reject rematches during play. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
 
 ## Credits
 

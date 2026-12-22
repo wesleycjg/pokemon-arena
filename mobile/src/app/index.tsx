@@ -11,7 +11,7 @@ import { BattleBoard } from '../battle/BattleBoard';
 const palette = { ink: '#102439', paper: '#eef3f8', cream: '#dfe8f0', gold: '#ffdb69', muted: '#60748a', fire: '#d96541', water: '#348de4' };
 const decks = [{id:'ember',name:'Ember Club',description:'Charmander, Charmeleon & Magmar',type:'Fire'}, {id:'tide',name:'Tidal Club',description:'Squirtle, Wartortle & Dewgong',type:'Water'}];
 const pretty = (s:string) => s.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
-type Action = (payload: Record<string,unknown>) => Promise<void>;
+type Action = (payload: Record<string,unknown>) => Promise<boolean>;
 
 function Button({title,onPress,disabled=false,secondary=false}:{title:string;onPress:()=>void;disabled?:boolean;secondary?:boolean}) {
   return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
@@ -98,7 +98,7 @@ export default function ArenaScreen() {
   const leave=()=>Alert.alert('Change room?','Your current seat stays reserved on this server. To keep playing, cancel and leave the app open.',[{text:'Cancel',style:'cancel'},{text:'Change room',style:'destructive',onPress:()=>void arena.leave()}]);
   if (room && game && me && rival) return <BattleBoard room={room} game={game} me={me} rival={rival} server={server}
     connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
-    act={act} leave={leave} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
+    act={act} leave={leave} exit={()=>void arena.leave()} replay={()=>arena.command('rematch')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <SafeAreaView style={styles.safe} edges={['top','left','right']}>
     <View style={styles.header}><Text style={styles.brand}>◉ BATTLE CLUB</Text><Text style={styles.connection}>{connected?'● CONNECTED':'○ OFFLINE'}</Text></View>

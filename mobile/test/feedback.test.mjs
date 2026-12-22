@@ -1,0 +1,92 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {BattleFeed, matchOutcome} from '../src/battle/feedback.ts';
+const require = createRequire(import.meta.url);
+const {Match, C} = require('../../arena/engine.cjs');
+const {chooseDemoMove} = require('../../arena/demo-policy.cjs');
+
+const card = (name, type='FIRE') => ({name, fullName:`${name} BS`, types:[type]});
+const slot = (name, damage=0) => ({card:card(name), damage, hp:50-damage, energy:[], conditions:[]});
+const initial = () => ({phase:'PLAYER_TURN',turn:4,activePlayer:2,winner:null,logs:[{id:10,kind:'LOG_TURN',text:'Turn 4.'}],
+  players:[{id:1,name:'Wesley',active:slot('Charmander')},{id:2,name:'Taryn',active:slot('Squirtle')}]});
+const logAttack = (game, id=11) => {game.logs.push({id,kind:'LOG_PLAYER_USES_ATTACK',text:'Taryn attacks with Bubble.'});};
+const observe = (feed,game) => feed.observe(structuredClone(game),1,'ABC234',true);
+
+test('only fresh attacks animate once, using the actual HP change and public attack name',()=>{
+  const feed=new BattleFeed(),game=initial();
+  assert.deepEqual(observe(feed,game),[]);
+  logAttack(game);game.players[0].active.damage=20;game.activePlayer=1;
+  const [cue]=observe(feed,game);
+  assert.equal(cue.kind,'attack');assert.equal(cue.title,'Bubble');assert.equal(cue.incoming,true);assert.equal(cue.damage,20);
+  assert.equal(cue.target.name,'Charmander');assert.equal(cue.pokemon.name,'Squirtle');
+  assert.deepEqual(observe(feed,game),[],'duplicate revisions / connection presence do not replay attacks');
+});
+test('initial join, reconnect, room changes and rematches never replay historical attacks',()=>{
+  const feed=new BattleFeed(),game=initial();logAttack(game);
+  assert.deepEqual(observe(feed,game),[]);
+  feed.observe(game,1,'ABC234',false);
+  logAttack(game,12);
+  assert.deepEqual(observe(feed,game),[]);
+  assert.deepEqual(feed.observe(game,1,'XYZ234',true),[]);
+  const next=initial();next.phase='SETUP';next.turn=0;
+  assert.deepEqual(feed.observe(next,1,'XYZ234',true),[]);
+});
+test('an attack with a pending Energy payment waits for its outcome without inventing printed damage',()=>{
+  const feed=new BattleFeed(),game=initial();observe(feed,game);
+  logAttack(game);game.phase='ATTACK';
+  assert.deepEqual(observe(feed,game),[]);
+  assert.deepEqual(observe(feed,game),[]);
+  game.phase='PLAYER_TURN';game.activePlayer=1;game.players[0].active.damage=30;
+  const [cue]=observe(feed,game);assert.equal(cue.damage,30);assert.equal(cue.title,'Bubble');
+  assert.deepEqual(observe(feed,game),[]);
+});
+test('knockouts remain visible after the engine clears the target, without a guessed damage total',()=>{
+  const feed=new BattleFeed(),game=initial();observe(feed,game);
+  logAttack(game);game.players[0].active.card=null;game.players[0].active.damage=0;
+  game.logs.push({id:12,kind:'LOG_POKEMON_KO',text:'Charmander is KO.'});game.phase='FINISHED';game.winner=2;
+  const [cue]=observe(feed,game);
+  assert.equal(cue.knockedOut,true);assert.equal(cue.target.name,'Charmander');assert.equal(cue.damage,undefined);
+  assert.match(cue.detail,/Knocked Out/);
+});
+test('zero-damage attacks animate, but poison/checkup damage alone does not invent an attack',()=>{
+  const feed=new BattleFeed(),game=initial();observe(feed,game);
+  game.players[0].active.damage=10;assert.deepEqual(observe(feed,game),[]);
+  logAttack(game);const [cue]=observe(feed,game);assert.equal(cue.damage,0);assert.equal(cue.kind,'attack');
+  assert.doesNotMatch(cue.detail,/\d+ damage/);
+});
+test('other opponent plays get a notice, private draws and own ordinary plays do not',()=>{
+  const feed=new BattleFeed(),game=initial();observe(feed,game);
+  game.logs.push({id:11,kind:'LOG_PLAYER_ATTACHES_CARD',text:'Taryn attaches a Water Energy to the Squirtle.'});
+  const [cue]=observe(feed,game);assert.equal(cue.kind,'move');assert.match(cue.detail,/Water Energy/);
+  game.logs.push({id:12,kind:'LOG_PLAYER_DRAWS_CARD',text:'Taryn draws a card.'});assert.deepEqual(observe(feed,game),[]);
+  game.activePlayer=1;observe(feed,game);
+  game.logs.push({id:13,kind:'LOG_PLAYER_PLAYS_ITEM',text:'Wesley plays Bill.'});assert.deepEqual(observe(feed,game),[]);
+});
+test('win, loss and draw are explicit and only appear when the engine finishes',()=>{
+  const game=initial();assert.equal(matchOutcome(game,1),null);
+  game.phase='FINISHED';game.winner=1;assert.equal(matchOutcome(game,1).kind,'win');
+  assert.equal(matchOutcome(game,2).kind,'loss');
+  game.winner='draw';assert.equal(matchOutcome(game,1).kind,'draw');
+});
+test('real supported-deck matches produce one cue per logged attack, including delayed payments and final KOs',()=>{
+  let total=0,ko=0,outgoing=0;
+  for(const decks of [['ember','tide'],['tide','ember']]){
+    let seed=31;
+    const match=new Match([{id:1,name:'A',deck:decks[0]},{id:2,name:'B',deck:decks[1]}],max=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%max;});
+    const feed=new BattleFeed();let steps=0,attacks=0;
+    feed.observe(match.view(1),1,'ABC234',true);
+    while(match.state.phase!==C.GamePhase.FINISHED&&steps++<1600){
+      const prompt=match.state.prompts.find(p=>p.result===undefined);
+      const id=prompt?.playerId||match.state.players[match.state.activePlayer].id;
+      const move=chooseDemoMove(match.view(id),id);assert.ok(move);match.act(id,move);
+      for(const cue of feed.observe(match.view(1),1,'ABC234',true))if(cue.kind==='attack'){
+        attacks++;total++;ko+=!!cue.knockedOut;outgoing+=!cue.incoming;assert.ok(cue.title);assert.ok(cue.pokemon);assert.ok(cue.target);
+      }
+    }
+    assert.equal(match.state.phase,C.GamePhase.FINISHED);
+    assert.equal(attacks,match.state.logs.filter(log=>log.message==='LOG_PLAYER_USES_ATTACK').length);
+    assert.ok(matchOutcome(match.view(1),1));
+  }
+  assert.ok(total&&ko&&outgoing);
+});

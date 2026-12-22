@@ -1,32 +1,51 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { Card } from '../types';
-import { fanLayout, focusedFanIndex } from './interaction';
+import { fanLayout, focusedFanIndex, type Rect } from './interaction';
 import { CardArt, colors } from './visuals';
 
 type HandCard = {card: Card; index: number; playable: boolean; draggable: boolean};
-type Gestures = {start: (index: number, x: number, y: number) => void; move: (x: number, y: number) => void;
+type Gestures = {start: (index: number, x: number, y: number, source: Rect) => boolean; move: (x: number, y: number) => void;
   end: (x: number, y: number) => void; cancel: () => void; inspect: (index: number) => void};
 
 function FanCard(props: HandCard & Gestures & {server: string; hidden: boolean; left: number; width: number;
   ordinal: number; step: number; scrollX: Animated.Value; focused: number; reduceMotion: boolean; focus: (ordinal: number) => void}) {
   const latest = useRef(props);
+  const node = useRef<ComponentRef<typeof View>>(null);
+  const gesture = useRef<{active: boolean; started: boolean; x: number; y: number} | null>(null);
   useEffect(() => { latest.current = props; });
   // PanResponder stores these callbacks; refs are read only when a touch event fires.
   // eslint-disable-next-line react-hooks/refs
-  const pan = useMemo(() => PanResponder.create({
+  const [pan] = useState(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, g) => latest.current.draggable && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 0.7,
-    onPanResponderGrant: (e) => latest.current.start(latest.current.index, e.nativeEvent.pageX, e.nativeEvent.pageY),
-    onPanResponderMove: (_, g) => latest.current.move(g.moveX, g.moveY),
-    onPanResponderRelease: (e) => latest.current.end(e.nativeEvent.pageX, e.nativeEvent.pageY),
-    onPanResponderTerminate: () => latest.current.cancel(),
+    onPanResponderGrant: (e) => {
+      const startX = e.nativeEvent.pageX, startY = e.nativeEvent.pageY;
+      const current = {active: true, started: false, x: startX, y: startY}; gesture.current = current;
+      node.current?.measureInWindow((x, y, width, height) => {
+        if (!current.active || gesture.current !== current) return;
+        current.started = latest.current.start(latest.current.index, startX, startY, {x, y, width, height});
+        if (current.started) latest.current.move(current.x, current.y);
+      });
+    },
+    onPanResponderMove: (_, g) => {
+      const current = gesture.current;
+      if (current) {current.x = g.moveX; current.y = g.moveY; if (current.started) latest.current.move(g.moveX, g.moveY);}
+    },
+    onPanResponderRelease: (e) => {
+      const current = gesture.current;
+      if (current) {current.active = false; if (current.started) latest.current.end(e.nativeEvent.pageX, e.nativeEvent.pageY);}
+    },
+    onPanResponderTerminate: () => {
+      const current = gesture.current;
+      if (current) {current.active = false; if (current.started) latest.current.cancel();}
+    },
     onPanResponderTerminationRequest: () => false,
-  }), []);
+  }));
   const range = [-2, -1, 0, 1, 2].map(delta => (props.ordinal + delta) * props.step);
   const interpolate = (outputRange: number[]) => props.scrollX.interpolate({inputRange: range, outputRange, extrapolate: 'clamp'});
   const spread = props.width * 0.34;
   const focused = props.focused === props.ordinal;
-  return <Animated.View {...pan.panHandlers} style={[styles.card, {left: props.left, top: 20, width: props.width,
+  return <Animated.View ref={node} collapsable={false} {...pan.panHandlers} style={[styles.card, {left: props.left, top: 20, width: props.width,
     height: props.width * 1.4, zIndex: focused ? 200 : Math.max(1, 100 - Math.abs(props.focused - props.ordinal)),
     transform: [{translateX: interpolate([spread, spread, 0, -spread, -spread])},
       {translateY: interpolate(props.reduceMotion ? [12, 12, 0, 12, 12] : [25, 12, 0, 12, 25])},

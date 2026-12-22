@@ -32,6 +32,17 @@ export function EnergyDots({types, small = false}: {types: string[]; small?: boo
   </View>)}{types.length > 8 && <Text style={styles.moreEnergy}>+{types.length - 8}</Text>}</View>;
 }
 
+export function EnergyBadge({cards}: {cards: Card[]}) {
+  if (!cards.length) return null;
+  const types = [...new Set(cards.flatMap(card => card.types))];
+  const type = types.length === 1 ? types[0] : 'COLORLESS';
+  return <View accessibilityLabel={`${cards.length} attached Energy cards: ${types.map(pretty).join(', ')}`} style={styles.energyBadge}>
+    <View style={[styles.energy, styles.energySmall, {backgroundColor: type === 'FIRE' ? '#d96541' : type === 'WATER' ? '#389de5' : '#8396a9'}]}>
+      <Text style={[styles.energyText, {fontSize: 9}]}>{type === 'COLORLESS' ? '★' : type[0]}</Text>
+    </View><Text style={styles.energyCount}>{cards.length}</Text>
+  </View>;
+}
+
 export function ActionButton({title, onPress, disabled = false, secondary = false}: {
   title: string; onPress: () => void; disabled?: boolean; secondary?: boolean;
 }) {
@@ -50,6 +61,8 @@ const styles = StyleSheet.create({
   backBall: {width: '60%', aspectRatio: 1, borderRadius: 50, borderWidth: 3, borderColor: '#d7e5f1aa', backgroundColor: '#ffffff11'},
   energies: {flexDirection: 'row', gap: 3, flexWrap: 'wrap'}, energy: {width: 22, height: 22, borderRadius: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#ffffff66'},
   energySmall: {width: 14, height: 14, borderRadius: 7}, energyText: {color: '#fff', fontWeight: '900', fontSize: 10}, moreEnergy: {color: colors.white, fontSize: 9},
+  energyBadge: {height: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 6, backgroundColor: '#0b1d30', borderWidth: 1, borderColor: '#547088'},
+  energyCount: {fontSize: 12, color: colors.white, fontWeight: '900'},
   button: {minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, padding: 14, alignItems: 'center', justifyContent: 'center'},
   secondary: {backgroundColor: '#213d56', borderWidth: 1, borderColor: colors.line}, buttonText: {color: colors.ink, fontSize: 14, fontWeight: '900'},
 });

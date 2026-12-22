@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {availableSlots, emptySetup, fanLayout, focusedFanIndex, hitTarget, setupResult} from '../src/battle/interaction.ts';
+import {availableSlots, emptySetup, endTurnNotice, fanLayout, focusedFanIndex, hitTarget, playBlockedReason, playmatLayout, setupResult, smartDropTarget} from '../src/battle/interaction.ts';
 
 const basic={name:'Charmander',kind:'POKEMON',stage:'BASIC'};
 const energy={name:'Fire Energy',kind:'ENERGY'};
@@ -64,4 +64,46 @@ test('scroll focus follows the nearest card and stays valid when the hand shrink
   assert.equal(focusedFanIndex(step*20,step,7),6);
   assert.equal(focusedFanIndex(step*6,step,3),2);
   assert.equal(focusedFanIndex(step*6,step,0),0);
+});
+test('a deliberate forward lift automatically selects the only legal evolution target',()=>{
+  const board={x:0,y:80,width:390,height:300},start={x:195,y:580};
+  const targets=[{id:3,rect:{x:250,y:270,width:50,height:90}}];
+  assert.equal(smartDropTarget({x:190,y:520},start,board,targets),3);
+  assert.equal(smartDropTarget({x:190,y:565},start,board,targets),null,'small lifts return to hand');
+  assert.equal(smartDropTarget({x:190,y:600},start,board,targets),null,'returning to hand never commits');
+  assert.equal(smartDropTarget({x:600,y:200},start,board,targets),null,'off-screen drags are not plays');
+  assert.equal(smartDropTarget({x:190,y:200},start,board,[]),null,'illegal evolutions are never inferred');
+});
+test('multiple legal targets highlight the nearest Pokémon without guessing between equal options',()=>{
+  const board={x:0,y:80,width:390,height:300},start={x:195,y:580};
+  const targets=[{id:1,rect:{x:80,y:270,width:50,height:90}},{id:2,rect:{x:220,y:270,width:50,height:90}}];
+  assert.equal(smartDropTarget({x:145,y:390},start,board,targets),1,'outside the exact card is still close enough');
+  assert.equal(smartDropTarget({x:250,y:390},start,board,targets),2);
+  assert.equal(smartDropTarget({x:175,y:390},start,board,targets),null);
+  assert.equal(smartDropTarget({x:145,y:500},start,board,targets),null,'hovering in the hand is not a target choice');
+});
+test('blocked evolution gives a timing or missing-base explanation while legal evolution stays draggable',()=>{
+  const evolution={kind:'POKEMON',stage:'STAGE_1',name:'Charmeleon',evolvesFrom:'Charmander'};
+  const me={...player,hand:[evolution]};
+  const game={phase:'PLAYER_TURN',activePlayer:1,prompts:[],waitingFor:[],legalMoves:{plays:[]}};
+  assert.match(playBlockedReason(game,me,0,emptySetup()),/first turn.*entered play/);
+  assert.match(playBlockedReason(game,{...me,active:{card:null}},0,emptySetup()),/Put Charmander in play first/);
+  const legal={...game,legalMoves:{plays:[{handIndex:0,slots:[0]}]}};
+  assert.deepEqual(availableSlots(legal,me,0,emptySetup()),[0]);
+  assert.equal(playBlockedReason(legal,me,0,emptySetup()),'');
+});
+test('end turn only warns about actions the server actually allows',()=>{
+  const game={legalMoves:{plays:[],attacks:[],retreat:[],canPass:true}};
+  assert.equal(endTurnNotice(game),null);
+  assert.match(endTurnNotice({...game,legalMoves:{...game.legalMoves,attacks:['Scratch']}}),/Scratch/);
+  const cardOnly=endTurnNotice({...game,legalMoves:{...game.legalMoves,plays:[{handIndex:0,slots:[1]}]}});
+  assert.match(cardOnly,/card/);assert.doesNotMatch(cardOnly,/attack|fight/);
+  assert.match(endTurnNotice({...game,legalMoves:{...game.legalMoves,retreat:[1]}}),/retreat/);
+});
+test('Energy badge rows remain above the Bench and inside the playmat on compact layouts',()=>{
+  for(const height of [180,200,240,300,420]){
+    const layout=playmatLayout(height);
+    assert.ok(layout.activeTop+layout.activeHeight+layout.footer<=layout.benchTop-18);
+    assert.ok(layout.benchTop+layout.benchHeight+layout.footer<=height-layout.benchBottom+0.001);
+  }
 });

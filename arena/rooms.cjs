@@ -11,7 +11,7 @@ class Rooms {
     do { code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''); }
     while (this.rooms.has(code));
     const room = { code, hostToken: randomUUID(), players: [], match: null, revision: 0,
-      updated: Date.now(), hostOnline: 0 };
+      updated: Date.now(), hostOnline: 0, replayPlayerIds: [] };
     this.rooms.set(code, room);
     return room;
   }
@@ -66,16 +66,28 @@ class Rooms {
     if (identity.player.requests.size > 200) identity.player.requests.delete(identity.player.requests.keys().next().value);
   }
   rematch(room, identity) {
-    if (identity.role !== 'host') throw new Error('Start a new match from the TV.');
     if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish this match first, or create a new room.');
-    room.match = null;
-    for (const player of room.players) { player.ready = false; player.requests.clear(); }
+    if (identity.role === 'player') {
+      if (!room.match) throw new Error('Ready up for your next match.');
+      if (room.replayPlayerIds.includes(identity.playerId)) return;
+      const votes = [...room.replayPlayerIds, identity.playerId];
+      if (room.players.length === 2 && room.players.every(player => votes.includes(player.id))) {
+        const next = new Match(room.players);
+        room.match = next;
+        room.replayPlayerIds = [];
+        for (const player of room.players) player.requests.clear();
+      } else room.replayPlayerIds = votes;
+    } else if (identity.role === 'host') {
+      room.match = null;
+      room.replayPlayerIds = [];
+      for (const player of room.players) { player.ready = false; player.requests.clear(); }
+    } else throw new Error('Join a room first.');
     room.revision++;
     room.updated = Date.now();
   }
   view(room, identity) {
     return { code: room.code, role: identity.role, playerId: identity.playerId,
-      revision: room.revision, hostOnline: room.hostOnline > 0,
+      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, replayPlayerIds: [...room.replayPlayerIds],
       players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, ready: p.ready, online: p.online > 0 })),
       game: room.match?.view(identity.playerId) || null };
   }
