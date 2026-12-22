@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {availableSlots, emptySetup, fanLayout, hitTarget, setupResult} from '../src/battle/interaction.ts';
+import {availableSlots, emptySetup, fanLayout, focusedFanIndex, hitTarget, setupResult} from '../src/battle/interaction.ts';
 
 const basic={name:'Charmander',kind:'POKEMON',stage:'BASIC'};
 const energy={name:'Fire Energy',kind:'ENERGY'};
@@ -36,14 +36,32 @@ test('drop hit testing cannot select spaces outside the available target rectang
   assert.equal(hitTarget({x:200,y:350},targets),null);
   assert.equal(hitTarget({x:140,y:240},[]),null);
 });
-test('fanned cards stay reachable on narrow screens and large hands scroll instead of collapsing',()=>{
-  for(const count of [0,1,7,20,60]){
-    const fan=fanLayout(count,320,94);
-    assert.ok(fan.width>=320);
-    fan.cards.forEach((card,i)=>{
-      assert.ok(Number.isFinite(card.left)&&Number.isFinite(card.rotation));
-      assert.ok(card.left>=0&&card.left+94<=fan.width);
-      if(i)assert.ok(card.left-fan.cards[i-1].left>=34-0.001);
-    });
+test('every hand card can be centred and fully exposed, including the first and last',()=>{
+  for(const width of [320,390,428]){
+    for(const count of [0,1,7,20,60]){
+      const cardWidth=Math.min(146,width*0.4),fan=fanLayout(count,width,cardWidth);
+      assert.ok(fan.width>=width);
+      assert.equal(fan.width-width,fan.maxOffset);
+      fan.cards.forEach((card,i)=>{
+        assert.equal(card.offset,i*fan.step);
+        assert.ok(card.offset>=0&&card.offset<=fan.maxOffset);
+        const centre=card.left-card.offset+cardWidth/2;
+        assert.ok(Math.abs(centre-width/2)<0.001);
+        // The raised, frontmost card fits without clipping at its largest scale.
+        assert.ok(centre-cardWidth*1.06/2>=0);
+        assert.ok(centre+cardWidth*1.06/2<=width);
+        if(i)assert.ok(card.left-fan.cards[i-1].left>=34-0.001);
+      });
+    }
   }
+});
+test('scroll focus follows the nearest card and stays valid when the hand shrinks or empties',()=>{
+  const step=fanLayout(7,390,146).step;
+  assert.equal(focusedFanIndex(0,step,7),0);
+  assert.equal(focusedFanIndex(step*2.4,step,7),2);
+  assert.equal(focusedFanIndex(step*2.6,step,7),3);
+  assert.equal(focusedFanIndex(-100,step,7),0);
+  assert.equal(focusedFanIndex(step*20,step,7),6);
+  assert.equal(focusedFanIndex(step*6,step,3),2);
+  assert.equal(focusedFanIndex(step*6,step,0),0);
 });

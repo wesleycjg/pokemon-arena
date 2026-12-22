@@ -12,7 +12,7 @@ type Props = {room: Room; game: Game; me: Player; rival: Player; server: string;
   act: (payload: Record<string, unknown>) => Promise<void>; leave: () => void; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
-type Sheet = Inspection | {kind: 'menu' | 'log' | 'ownDiscard' | 'rivalDiscard'} | null;
+type Sheet = Inspection | {kind: 'menu' | 'log' | 'ownDiscard'} | null;
 type Drag = {card: Card; index: number; revision: number; targets: number[]; origin: {x: number; y: number}};
 const emptySlot: Slot = {card: null, hp: 0, damage: 0, energy: [], conditions: []};
 
@@ -68,10 +68,10 @@ export function BattleBoard(props: Props) {
   const canInteract = connected && !busy;
   const confident = !!opening || !!game.legalMoves;
   const targetsFor = (index: number) => availableSlots(game, me, index, plan);
-  const activeHeight = Math.min(130, boardSize.height * 0.25);
+  const benchHeight = Math.min(84, boardSize.height * 0.24);
+  const activeHeight = Math.min(178, Math.max(50, boardSize.height - benchHeight - 74));
   const activeWidth = activeHeight / 1.4;
-  const benchHeight = Math.min(72, boardSize.height * 0.165);
-  const benchWidth = Math.min(52, benchHeight / 1.4);
+  const benchWidth = Math.min(60, benchHeight / 1.4);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
@@ -159,9 +159,9 @@ export function BattleBoard(props: Props) {
     const card = (opening || waitingWithOpening) && index !== null ? me.hand?.[index] : undefined;
     return card ? {card, hp: card.hp || 0, damage: 0, energy: [], conditions: []} : [me.active, ...me.bench][slot] || emptySlot;
   }
-  function inspectSlot(slot: number, own: boolean) {
-    const card = (own ? displayed(slot) : [rival.active, ...rival.bench][slot]).card;
-    if (card) setSheet({kind: 'card', card, slot, own, revision: room.revision});
+  function inspectSlot(slot: number) {
+    const card = displayed(slot).card;
+    if (card) setSheet({kind: 'card', card, slot, own: true, revision: room.revision});
   }
   const winningName = game.players.find(p => p.id === game.winner)?.name;
   const status = !connected ? 'Reconnecting to your arena…' : busy ? 'Playing your move…' : opening ?
@@ -182,32 +182,24 @@ export function BattleBoard(props: Props) {
       <View style={styles.topbar}><View><Text style={styles.brand}>POKÉMON <Text style={styles.brandAccent}>ARENA</Text></Text>
         <Text style={styles.room}>ROOM {room.code}   ·   {connected ? '● LIVE' : '○ CONNECTING'}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Match menu" onPress={() => setSheet({kind: 'menu'})} style={styles.menuButton}><Text style={styles.menuIcon}>☰</Text></Pressable></View>
-      <View style={styles.opponentBar}><View style={[styles.avatar, styles.rivalAvatar]}><Text style={styles.avatarText}>{rival.name[0]}</Text></View>
-        <View style={styles.flex}><Text style={styles.playerName}>{rival.name}</Text><Text style={styles.subtitle}>{rival.handCount} cards in hand</Text></View>
-        <View style={styles.hiddenHand}>{Array.from({length: Math.min(7, rival.handCount)}, (_, i) => <View key={i} style={[styles.smallBack, {transform: [{rotate: `${(i - 3) * 4}deg`}]}]}><CardBack red/></View>)}</View>
+      <View style={styles.opponentBar}><Text numberOfLines={1} style={styles.playerName}>VS {rival.name}</Text>
+        <Text style={styles.tvLabel}>{room.hostOnline ? 'OPPONENT ON TV ↗' : 'TV DISCONNECTED'}</Text>
       </View>
 
       <View collapsable={false} ref={node => register(6, node)} onLayout={e => {setBoardSize(e.nativeEvent.layout); measure();}} style={styles.playmat}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <View style={styles.redGlow}/><View style={styles.blueGlow}/><View style={styles.outerRing}/><View style={styles.innerRing}/>
+          <View style={styles.blueGlow}/><View style={styles.outerRing}/><View style={styles.innerRing}/>
           <View style={styles.centerLine}/><View style={styles.centerBall}><View style={styles.centerDot}/></View>
           <Text style={styles.matWord}>BATTLE CLUB</Text>
         </View>
-        <View style={[styles.benchRow, styles.rivalBench]}>{rival.bench.map((slot, i) => <BattleSlot key={i} server={server} slot={slot} width={benchWidth} height={benchHeight}
-          label={`Bench ${i + 1}`} own={false} glow={false} hovered={false} onPress={() => inspectSlot(i + 1, false)}/>)}</View>
-        <View style={[styles.active, {top: '22%', marginLeft: -activeWidth / 2}]}><BattleSlot server={server} slot={rival.active} width={activeWidth} height={activeHeight}
-          label="ACTIVE" own={false} glow={false} hovered={false} onPress={() => inspectSlot(0, false)}/></View>
-        <View style={[styles.active, {top: '53%', marginLeft: -activeWidth / 2}]}><BattleSlot server={server} slot={mySlots[0]} width={activeWidth} height={activeHeight}
+        <View style={[styles.active, {top: 14, marginLeft: -activeWidth / 2}]}><BattleSlot server={server} slot={mySlots[0]} width={activeWidth} height={activeHeight}
           label="ACTIVE" own glow={!!drag?.targets.includes(0)} hovered={hover === 0} attacking={canAct && !!game.legalMoves?.attacks.length}
-          register={node => register(0, node)} measure={measure} onPress={() => inspectSlot(0, true)}/></View>
+          register={node => register(0, node)} measure={measure} onPress={() => inspectSlot(0)}/></View>
         <View style={[styles.benchRow, styles.myBench]}>{mySlots.slice(1).map((slot, i) => <BattleSlot key={i} server={server} slot={slot} width={benchWidth} height={benchHeight}
           label={`BENCH ${i + 1}`} own glow={!!drag?.targets.includes(i + 1)} hovered={hover === i + 1}
-          register={node => register(i + 1, node)} measure={measure} onPress={() => inspectSlot(i + 1, true)}/>)}</View>
-        <View style={[styles.rail, styles.leftRail, {top: '24%'}]}><Pile title="PRIZES" count={rival.prizes} red/></View>
-        <View style={[styles.rail, styles.rightRail, {top: '24%'}]}><Pile title="DECK" count={rival.deckCount} red/>
-          <Pressable onPress={() => setSheet({kind: 'rivalDiscard'})} accessibilityRole="button" style={styles.discard}><Text style={styles.discardText}>↙ {rival.discard.length}</Text><Text style={styles.pileLabel}>DISCARD</Text></Pressable></View>
-        <View style={[styles.rail, styles.leftRail, {top: '57%'}]}><Pile title="PRIZES" count={me.prizes}/></View>
-        <View style={[styles.rail, styles.rightRail, {top: '57%'}]}><Pile title="DECK" count={me.deckCount}/>
+          register={node => register(i + 1, node)} measure={measure} onPress={() => inspectSlot(i + 1)}/>)}</View>
+        <View style={[styles.rail, styles.leftRail, {top: '28%'}]}><Pile title="PRIZES" count={me.prizes}/></View>
+        <View style={[styles.rail, styles.rightRail, {top: '28%'}]}><Pile title="DECK" count={me.deckCount}/>
           <Pressable onPress={() => setSheet({kind: 'ownDiscard'})} accessibilityRole="button" style={styles.discard}><Text style={styles.discardText}>↙ {me.discard.length}</Text><Text style={styles.pileLabel}>DISCARD</Text></Pressable></View>
         <View pointerEvents="none" style={styles.turnChip}><Text style={styles.turnText}>{game.phase === 'SETUP' ? 'SETUP' : game.phase === 'FINISHED' ? 'FINAL' : `TURN ${game.turn}`}</Text></View>
         {drag?.targets.includes(6) && <View pointerEvents="none" style={[styles.trainerDrop, hover === 6 && styles.hoverSlot]}><Text style={styles.trainerDropText}>RELEASE TO PLAY TRAINER</Text></View>}
@@ -228,8 +220,8 @@ export function BattleBoard(props: Props) {
       </View>
       {props.error && <Pressable onPress={props.clearError} accessibilityRole="alert" style={styles.error}><Text style={styles.errorText}>{props.error}  ×</Text></Pressable>}
       {!confident && game.phase === 'PLAYER_TURN' && <Text style={styles.oldServer}>This arena needs the server update for playable-card highlights.</Text>}
-      <View style={styles.handHeader}><Text style={styles.handTitle}>YOUR HAND <Text style={styles.handCount}> {me.handCount}</Text></Text><Text style={styles.handHint}>{opening ? 'Drag to place · tap to inspect' : 'Swipe to browse · lift to play'}</Text></View>
-      <FanHand cards={visibleHand} width={boardSize.width} server={server} dragging={drag?.index ?? null} compact={compact}
+      <View style={styles.handHeader}><Text style={styles.handTitle}>YOUR HAND <Text style={styles.handCount}> {me.handCount}</Text></Text><Text style={styles.handHint}>Slide to spread · lift to play</Text></View>
+      <FanHand cards={visibleHand} width={boardSize.width} server={server} dragging={drag?.index ?? null} compact={compact} reduceMotion={reduceMotion}
         start={startDrag} move={moveDrag} end={endDrag} cancel={cancelDrag} inspect={inspectHand}/>
 
       {drag && <Animated.View pointerEvents="none" style={[styles.dragCard, {opacity, transform: position.getTranslateTransform()}]}><CardArt card={drag.card} server={server}/></Animated.View>}
@@ -267,13 +259,13 @@ export function BattleBoard(props: Props) {
             {!currentInspection && <Text style={styles.detailText}>The board has changed. Close this card and select it again to play.</Text>}
           </> : sheet?.kind === 'menu' ? <>
             <Text style={styles.detailEyebrow}>ROOM {room.code} · CLASSICS</Text><Text style={styles.sheetTitle}>Match menu</Text>
-            <Text style={styles.detailText}>Drag glowing cards from your hand onto the highlighted board spaces. Tap any card to read it. Tap your Active Pokémon to attack or retreat.</Text>
+            <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
             <ActionButton title={props.checkingUpdate ? 'Checking…' : 'Check for app updates'} secondary disabled={props.checkingUpdate} onPress={props.checkUpdate}/>
             <ActionButton title="Change room" secondary onPress={() => {setSheet(null); props.leave();}}/>
           </> : sheet?.kind === 'log' ? <><Text style={styles.sheetTitle}>Battle log</Text>{[...game.logs].reverse().map(log => <Text key={log.id} style={styles.log}>{log.text}</Text>)}</> : sheet ? <>
-            <Text style={styles.sheetTitle}>{sheet.kind === 'ownDiscard' ? 'Your' : `${rival.name}’s`} discard pile</Text>
-            <View style={styles.discardGrid}>{(sheet.kind === 'ownDiscard' ? me : rival).discard.map((card, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={card.name}
+            <Text style={styles.sheetTitle}>Your discard pile</Text>
+            <View style={styles.discardGrid}>{me.discard.map((card, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={card.name}
               style={styles.discardCard} onPress={() => setSheet({kind: 'card', card, revision: room.revision})}><CardArt card={card} server={server}/></Pressable>)}</View>
           </> : null}
           <ActionButton title="Back to board" secondary onPress={() => setSheet(null)}/>
@@ -289,19 +281,16 @@ const styles = StyleSheet.create({
   brand: {fontSize: 15, fontWeight: '900', color: colors.white, letterSpacing: 1.5}, brandAccent: {color: colors.cyan},
   room: {color: colors.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1.3, marginTop: 4},
   menuButton: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'}, menuIcon: {fontSize: 24, color: colors.white},
-  opponentBar: {height: 43, paddingHorizontal: 18, flexDirection: 'row', gap: 9, alignItems: 'center', backgroundColor: '#2a2439', borderTopWidth: 1, borderColor: '#604254'},
-  avatar: {width: 27, height: 27, borderRadius: 8, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center'}, rivalAvatar: {backgroundColor: '#ab5366'}, avatarText: {color: '#fff', fontWeight: '900', fontSize: 14},
-  playerName: {color: colors.white, fontWeight: '800', fontSize: 12}, subtitle: {color: colors.muted, fontSize: 9, marginTop: 2},
-  hiddenHand: {flexDirection: 'row', paddingRight: 8}, smallBack: {width: 20, height: 27, marginRight: -8},
-  playmat: {flex: 1, minHeight: 200, backgroundColor: '#172f46', overflow: 'hidden', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#5b6a7f'},
-  redGlow: {position: 'absolute', top: '-35%', left: '-20%', width: '140%', height: '80%', borderRadius: 300, backgroundColor: '#49344f44'},
+  opponentBar: {height: 34, paddingHorizontal: 18, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#102236', borderTopWidth: 1, borderColor: '#274059'},
+  playerName: {flexShrink: 1, color: colors.white, fontWeight: '800', fontSize: 10}, tvLabel: {color: colors.muted, fontSize: 8, fontWeight: '800', letterSpacing: 0.8},
+  playmat: {flex: 1, minHeight: 150, backgroundColor: '#172f46', overflow: 'hidden', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#5b6a7f'},
   blueGlow: {position: 'absolute', bottom: '-35%', left: '-20%', width: '140%', height: '80%', borderRadius: 300, backgroundColor: '#198dc82e'},
   outerRing: {position: 'absolute', left: '8%', top: '9%', width: '84%', height: '82%', borderRadius: 250, borderWidth: 2, borderColor: '#6bb2bf35'},
   innerRing: {position: 'absolute', left: '13%', top: '13%', width: '74%', height: '74%', borderRadius: 250, borderWidth: 1, borderColor: '#97b7cd18'},
   centerLine: {position: 'absolute', left: 0, right: 0, top: '50%', height: 2, backgroundColor: '#8ab6c433', transform: [{rotate: '-14deg'}]},
   centerBall: {position: 'absolute', left: '50%', top: '50%', marginLeft: -23, marginTop: -23, width: 46, height: 46, borderRadius: 23, backgroundColor: '#172f46', borderWidth: 2, borderColor: '#8ab6c44d', alignItems: 'center', justifyContent: 'center'},
-  centerDot: {width: 26, height: 26, borderWidth: 1, borderColor: '#8ab6c44d', borderRadius: 13}, matWord: {position: 'absolute', top: '49%', right: 17, color: '#afd9e244', fontSize: 9, fontWeight: '900', letterSpacing: 1.5},
-  benchRow: {position: 'absolute', left: '13%', right: '13%', flexDirection: 'row', justifyContent: 'space-between'}, rivalBench: {top: '2%'}, myBench: {bottom: 0},
+  centerDot: {width: 26, height: 26, borderWidth: 1, borderColor: '#8ab6c44d', borderRadius: 13}, matWord: {position: 'absolute', top: 15, right: 17, color: '#afd9e244', fontSize: 9, fontWeight: '900', letterSpacing: 1.5},
+  benchRow: {position: 'absolute', left: '8%', right: '8%', flexDirection: 'row', justifyContent: 'space-between'}, myBench: {bottom: 4},
   active: {position: 'absolute', left: '50%'}, slot: {borderWidth: 1.5, borderRadius: 6, padding: 1, backgroundColor: '#0c213a55'},
   emptySlot: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3}, emptySymbol: {fontSize: 20, color: '#8ca6bd77'}, slotLabel: {fontSize: 6, color: '#b4cbdf88', fontWeight: '800', letterSpacing: 0.6},
   attackable: {borderColor: colors.gold, shadowColor: colors.gold, shadowOpacity: 0.7, shadowRadius: 9, shadowOffset: {width: 0, height: 0}},
@@ -313,7 +302,7 @@ const styles = StyleSheet.create({
   pileBack: {width: 32, height: 43}, pileUnder: {position: 'absolute', left: -3, right: 3, top: 3, bottom: -3, borderRadius: 4, borderWidth: 1, borderColor: '#8eacbd'},
   pileCount: {position: 'absolute', bottom: -3, right: -5, backgroundColor: colors.white, paddingHorizontal: 4, borderRadius: 3}, pileNumber: {color: colors.ink, fontSize: 10, fontWeight: '900'},
   pileLabel: {color: '#bdcce0', fontSize: 6, fontWeight: '800', letterSpacing: 0.8}, discard: {alignItems: 'center', marginTop: 5, minHeight: 30, justifyContent: 'center'}, discardText: {color: colors.muted, fontSize: 10, fontWeight: '800'},
-  turnChip: {position: 'absolute', left: 12, top: '48%', backgroundColor: '#0d2034', borderWidth: 1, borderColor: '#476278', paddingVertical: 4, paddingHorizontal: 6, borderRadius: 5},
+  turnChip: {position: 'absolute', left: 12, top: 14, backgroundColor: '#0d2034', borderWidth: 1, borderColor: '#476278', paddingVertical: 4, paddingHorizontal: 6, borderRadius: 5},
   turnText: {fontSize: 8, color: colors.white, fontWeight: '900', letterSpacing: 1}, trainerDrop: {position: 'absolute', top: '40%', left: '20%', right: '20%', height: '20%', borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cyan, backgroundColor: '#15364ef0', alignItems: 'center', justifyContent: 'center'},
   trainerDropText: {color: colors.cyan, fontSize: 10, fontWeight: '900'}, commandBar: {minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#112a42'},
   yourName: {color: colors.white, fontSize: 10, fontWeight: '900', letterSpacing: 1}, turnLabel: {color: colors.cyan}, instruction: {color: '#bdcfe0', fontSize: 11, lineHeight: 15, marginTop: 3},

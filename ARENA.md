@@ -6,7 +6,8 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 
 - Two players join a six-character room. Scanning its QR code inside the iOS app fills both the local server address and room code.
 - Native React Native controls for hands, opening Pokémon, playing cards, attacks, evolution, energy payments, retreat, Trainer cards, prize choices and post-knockout promotion.
-- A full-screen phone playmat with a fanned, horizontally browsable hand. Playable cards glow; drag a Basic Pokémon into the Active Spot during setup and then onto the Bench, drag Energy onto a Pokémon, or drag an evolution onto its matching Pokémon. Trainers can be dropped onto the playmat. Tapping cards provides inspection and alternative play controls; tap your Active Pokémon to attack or retreat.
+- A personal phone playmat for your own Active Pokémon, Bench, piles and hand; the opponent's board is on the TV. The larger fanned hand spreads as you scroll, raising and straightening the centre card in front of its neighbours so its whole face is visible. The first and last cards can also be centred. Tap a side card to bring it forward, or tap the centre card to inspect it.
+- Playable cards glow; drag a Basic Pokémon into the Active Spot during setup and then onto the Bench, drag Energy onto a Pokémon, or drag an evolution onto its matching Pokémon. Trainers can be dropped onto the playmat. Inspection provides alternative play controls; tap your Active Pokémon to attack or retreat. Required rule prompts still show any cards needed to make a choice.
 - Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
@@ -93,6 +94,8 @@ The [initial OTA release](https://expo.dev/accounts/wesleycjgpreview/projects/po
 
 The [interactive playmat OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/3753eddb-6d0e-465a-9a60-c10b532d329e) was published on 22 December 2026 with the same build-3 runtime. The preview endpoint was verified to serve update `01a29fdf-6038-79a0-9e76-83f78670d8e5`. It adds the fanned hand and drag-and-drop board without adding native dependencies. The server must also run the updated legal-move projection for accurate highlights. Physical-device gesture testing remains outstanding.
 
+The [personal playmat and expanding-hand OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/4af14834-12cd-4c18-ad7f-4323a8192fff) is the latest preview, published on 22 December 2026. Update `01a29ff1-5914-72df-b320-18bfbd9f53f3` retains the build-3 runtime and was verified at the delivery endpoint. It dedicates the phone to your own side and spreads the hand around the focused card as you scroll. Apply it from **Match menu → Check for app updates → Restart**; the saved seat reconnects to the existing match. This release requires no server changes.
+
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
 ```sh
@@ -116,7 +119,7 @@ npm run export:ios
 node --experimental-strip-types --test test/interaction.test.mjs
 ```
 
-The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. Mobile interaction tests cover setup ordering, legal targets, drop hit testing and large fanned hands on narrow screens. Passing these does not replace a two-iPhone/TV hardware playtest; the new drag gestures still require physical-device verification.
+The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. Mobile interaction tests cover setup ordering, legal targets, drop hit testing, centring every card without clipping on narrow screens, and valid scroll focus after the hand shrinks or empties. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
 
 ## Credits
 

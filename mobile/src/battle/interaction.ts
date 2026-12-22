@@ -44,11 +44,14 @@ export function setupResult(setup: Setup, prompt: Prompt): number[] | null {
 }
 
 export function fanLayout(count: number, width: number, cardWidth: number) {
-  const step = count < 2 ? 0 : Math.min(cardWidth * 0.68, Math.max(34, (width - cardWidth - 28) / (count - 1)));
-  const contentWidth = Math.max(width, step * Math.max(0, count - 1) + cardWidth + 28);
-  const start = (contentWidth - (step * Math.max(0, count - 1) + cardWidth)) / 2;
-  return { width: contentWidth, cards: Array.from({length: count}, (_, i) => {
-    const relative = count < 2 ? 0 : (i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
-    return { left: start + i * step, top: 8 + Math.abs(relative) * 13, rotation: relative * Math.min(8, count * 1.2) };
-  }) };
+  const step = Math.max(34, Math.round(cardWidth * 0.68));
+  const maxOffset = step * Math.max(0, count - 1);
+  // Equal end padding lets even the first and last card sit fully in the centre.
+  const start = (width - cardWidth) / 2;
+  return {width: width + maxOffset, step, maxOffset, cards: Array.from({length: count}, (_, i) =>
+    ({left: start + i * step, offset: i * step}))};
+}
+
+export function focusedFanIndex(offset: number, step: number, count: number) {
+  return Math.max(0, Math.min(Math.max(0, count - 1), Math.round(offset / step)));
 }
