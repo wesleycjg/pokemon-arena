@@ -1,3 +1,13 @@
+# Pokémon Arena
+
+A couch-play fork for Wesley and Taryn: **native React Native iPhone controllers**, a shared TV arena, and a local TCG rules server for a **BC-250 running CachyOS**.
+
+Start with [the Arena setup guide](ARENA.md). The iPhone app lives in `mobile/` and uses the `wesleycjgpreview` EAS account; the TV and local multiplayer server live in `arena/`. This preview includes two classic practice decks and reuses the RyuuPlay engine below.
+
+The original upstream documentation follows.
+
+---
+
 # RyuuPlay
 
 ![logo](packages/cordova/res/mipmap-xxxhdpi/ic_launcher_round.png)
