@@ -95,10 +95,18 @@ export default function ArenaScreen() {
     }catch{Alert.alert('Could not check','An internet connection is needed to download app updates.');}
     finally{setCheckingUpdate(false);}
   }
-  const leave=()=>Alert.alert('Change room?','Your current seat stays reserved on this server. To keep playing, cancel and leave the app open.',[{text:'Cancel',style:'cancel'},{text:'Change room',style:'destructive',onPress:()=>void arena.leave()}]);
+  const activeMatch=!!game&&game.phase!=='FINISHED';
+  const leave=()=>Alert.alert('Leave this room?',activeMatch?'Leaving concedes this match to your opponent and frees your seat.':'Your seat will be freed. You can join again from your phone.',[
+    {text:'Cancel',style:'cancel'},{text:activeMatch?'Concede and leave':'Leave room',style:'destructive',onPress:()=>{
+      void (async()=>{if(activeMatch&&!await arena.command('concede'))return;await arena.leave();})();
+    }}]);
+  const lobby=()=>{
+    if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
+    void arena.command('lobby');
+  };
   if (room && game && me && rival) return <BattleBoard room={room} game={game} me={me} rival={rival} server={server}
     connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
-    act={act} leave={leave} exit={()=>void arena.leave()} replay={()=>arena.command('rematch')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
+    act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <SafeAreaView style={styles.safe} edges={['top','left','right']}>
     <View style={styles.header}><Text style={styles.brand}>◉ BATTLE CLUB</Text><Text style={styles.connection}>{connected?'● CONNECTED':'○ OFFLINE'}</Text></View>
@@ -122,7 +130,17 @@ export default function ArenaScreen() {
         <Text style={styles.eyebrow}>ROOM {room.code}</Text><Text style={styles.title}>You’re in,{ '\n' }<Text style={styles.italic}>{seat?.name}.</Text></Text>
         <Text style={styles.body}>Your private hand and playmat will appear here. The TV follows every move.</Text>
         {[0,1].map(i=><View key={i} style={styles.seat}><Text style={styles.seatNumber}>0{i+1}</Text><View style={styles.flex}><Text style={styles.h2}>{room.players[i]?.name||'Waiting for a trainer'}</Text><Text style={styles.hint}>{room.players[i]?`${decks.find(d=>d.id===room.players[i].deck)?.name} · ${room.players[i].ready?'Ready':'Not ready yet'}`:'Join with the other iPhone'}</Text></View><Text>{room.players[i]?.online?'●':'○'}</Text></View>)}
+        {room.phoneControls&&<>
+          <Text style={styles.label}>YOUR DECK</Text>
+          <View style={styles.nameChoices}>{decks.map(d=><Pressable key={d.id} accessibilityRole="radio" accessibilityState={{checked:seat?.deck===d.id,disabled:busy||!connected}}
+            disabled={busy||!connected} onPress={()=>void arena.command('configure',{deck:d.id})} style={[styles.nameChoice,seat?.deck===d.id&&styles.deckSelected]}>
+            <Text style={styles.cardTitle}>{d.name}</Text><Text style={styles.hint}>{d.type}</Text></Pressable>)}</View>
+          {(room.players.length===1||room.players.some(p=>p.isDemo))&&<Button
+            title={room.players.some(p=>p.isDemo)?'Remove demo · play with Taryn':'Add a demo opponent'} secondary disabled={busy||!connected}
+            onPress={()=>void arena.command('demo',{enabled:!room.players.some(p=>p.isDemo),deck:seat?.deck||'ember'})}/>}
+        </>}
         <Button title={seat?.ready?'Ready! Waiting for your opponent…':'I’m ready to battle →'} disabled={busy||!connected||seat?.ready} onPress={()=>void arena.command('ready')}/>
+        <Text style={styles.hint}>Start, replay and change decks here. The TV follows automatically.</Text>
         <Text style={styles.hint}>{room.hostOnline?'TV arena connected':'TV disconnected — your room is still here.'}</Text>
       </>:null}
       <View style={styles.footer}>{room&&<Button title="Change room" secondary onPress={leave}/>}<Button title={checkingUpdate?'Checking…':'Check for app updates'} secondary disabled={checkingUpdate} onPress={()=>void checkUpdate()}/><Text style={styles.hint}>POKÉMON ARENA · CLASSICS PREVIEW 0.1</Text></View>

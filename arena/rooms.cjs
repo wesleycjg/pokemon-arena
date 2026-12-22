@@ -40,7 +40,7 @@ class Rooms {
     if (room.players.length >= 2 || room.match) throw new Error('Both seats are taken. Use your original phone tab to reconnect.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 24) throw new Error('Enter a name of 1–24 characters.');
     if (!DECKS.some(d => d.id === deck)) throw new Error('Choose a starter deck.');
-    const player = { id: room.players.length + 1, name: name.trim(), deck, joinKey, token: randomUUID(),
+    const player = { id: [1, 2].find(id => !room.players.some(p => p.id === id)), name: name.trim(), deck, joinKey, token: randomUUID(),
       ready: false, online: 0, requests: new Map() };
     room.players.push(player);
     room.updated = Date.now();
@@ -85,10 +85,56 @@ class Rooms {
     room.revision++;
     room.updated = Date.now();
   }
+  requirePlayer(identity) {
+    if (identity.role !== 'player') throw new Error('Use the phone app to manage this room.');
+  }
+  requireLobby(room) {
+    if (room.match) throw new Error('Return to the lobby before changing players or decks.');
+  }
+  changed(room) { room.revision++; room.updated = Date.now(); }
+  lobby(room, identity) {
+    this.requirePlayer(identity);
+    if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish or concede this match first.');
+    room.match = null; room.replayPlayerIds = [];
+    for (const player of room.players) {player.ready = false; player.requests.clear();}
+    this.changed(room);
+  }
+  configure(room, identity, input) {
+    this.requirePlayer(identity); this.requireLobby(room);
+    if (!DECKS.some(deck => deck.id === input.deck)) throw new Error('Choose a starter deck.');
+    identity.player.deck = input.deck; identity.player.ready = false;
+    this.changed(room);
+  }
+  demo(room, identity, input) {
+    this.requirePlayer(identity); this.requireLobby(room);
+    if (typeof input.enabled !== 'boolean') throw new Error('Choose whether to play the demo.');
+    const demo = room.players.find(player => player.isDemo);
+    if (input.enabled) {
+      if (demo) return;
+      if (room.players.length >= 2) throw new Error('The other seat belongs to a trainer.');
+      const player = this.join(room, 'Arena Demo', input.deck || 'ember', randomUUID());
+      player.isDemo = true; player.online = 1;
+    } else if (demo) room.players = room.players.filter(player => player !== demo);
+    for (const player of room.players) player.ready = false;
+    this.changed(room);
+  }
+  concede(room, identity) {
+    this.requirePlayer(identity);
+    if (!room.match) throw new Error('There is no match to concede.');
+    room.match.concede(identity.playerId);
+    this.changed(room);
+  }
+  leave(room, identity) {
+    this.requirePlayer(identity);
+    if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish or concede your match before leaving.');
+    this.lobby(room, identity);
+    room.players = room.players.filter(player => player.id !== identity.playerId);
+    if (room.players.every(player => player.isDemo)) room.players = [];
+  }
   view(room, identity) {
     return { code: room.code, role: identity.role, playerId: identity.playerId,
-      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, replayPlayerIds: [...room.replayPlayerIds],
-      players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, ready: p.ready, online: p.online > 0 })),
+      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, replayPlayerIds: [...room.replayPlayerIds],
+      players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };
   }
 }

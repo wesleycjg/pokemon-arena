@@ -13,7 +13,7 @@ import { ActionButton, CardArt, CardBack, colors, EnergyBadge, EnergyDots, prett
 type NativeView = ComponentRef<typeof View>;
 type Props = {room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
   error: string | null; clearError: () => void; reportError: (message: string) => void;
-  act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
+  act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
 type Sheet = Inspection | {kind: 'moves'; revision: number} | {kind: 'menu' | 'log' | 'ownDiscard'} | null;
@@ -267,6 +267,11 @@ export function BattleBoard(props: Props) {
             <Text style={styles.detailEyebrow}>ROOM {room.code} · CLASSICS</Text><Text style={styles.sheetTitle}>Match menu</Text>
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
+            {finished ? <ActionButton title="Return to lobby" secondary onPress={props.exit}/> : room.phoneControls &&
+              <ActionButton title="Concede match" secondary disabled={!connected || busy} onPress={()=>Alert.alert('Concede this match?',
+                'Your opponent wins this round. You can replay or return to the lobby afterwards.',[
+                  {text:'Keep playing',style:'cancel'},{text:'Concede',style:'destructive',onPress:()=>{void props.concede().then(accepted=>{if(accepted)setSheet(null);});}},
+                ])}/>}
             <ActionButton title={props.checkingUpdate ? 'Checking…' : 'Check for app updates'} secondary disabled={props.checkingUpdate} onPress={props.checkUpdate}/>
             <ActionButton title="Change room" secondary onPress={() => {setSheet(null); props.leave();}}/>
           </> : sheet?.kind === 'log' ? <><Text style={styles.sheetTitle}>Battle log</Text>{[...game.logs].reverse().map(log => <Text key={log.id} style={styles.log}>{log.text}</Text>)}</> : sheet ? <>
@@ -281,7 +286,7 @@ export function BattleBoard(props: Props) {
     <MatchResult game={game} me={me.id} visible={finished && !resultHidden && feedback.cue?.kind !== 'attack'} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
-        if (!room.canReplayFromPhone) {props.reportError('This arena server needs the Replay update. For now, start a rematch on the TV.'); return;}
+        if (!room.canReplayFromPhone) {props.reportError('Phone Replay needs the pending arena server update. Your app is ready.'); return;}
         void props.replay();
       }}/>
   </SafeAreaView>;

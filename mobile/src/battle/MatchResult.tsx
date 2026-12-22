@@ -53,7 +53,7 @@ export function MatchResult({game, me, visible, reduceMotion, waiting, disabled,
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
           <ActionButton title={waiting ? 'Waiting for your opponent…' : 'Replay'} disabled={disabled || waiting} onPress={replay}/>
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
-          <ActionButton title="Exit to home" secondary onPress={exit}/>
+          <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>
         </View>
       </ScrollView>

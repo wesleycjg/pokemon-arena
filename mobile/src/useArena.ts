@@ -45,6 +45,12 @@ export function useArena() {
       });
     });
   }
+  async function forgetSeat() {
+    socketRef.current?.removeAllListeners(); socketRef.current?.disconnect();
+    socketRef.current = null; sessionRef.current = null; pendingJoin.current = null;
+    roomRef.current = null; setRoom(null); setConnected(false); setBusy(false); busyRef.current = false;
+    await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+  }
   function connect(base: string) {
     socketRef.current?.removeAllListeners();
     socketRef.current?.disconnect();
@@ -53,6 +59,7 @@ export function useArena() {
     const socket = io(base, { transports: ['websocket'], autoConnect: false, reconnection: true });
     socketRef.current = socket;
     socket.on('state', (next: Room) => { roomRef.current = next; setRoom(next); setConnected(true); });
+    socket.on('seat-ended', () => {void forgetSeat();});
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => { setConnected(false); setError('Cannot reach the arena. Check Wi-Fi, the TV address, and Local Network access in iPhone Settings.'); setBusy(false); busyRef.current = false; });
     socket.on('connect', async () => {
@@ -117,7 +124,7 @@ export function useArena() {
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
   }
-  async function command(event: 'ready' | 'move' | 'rematch', payload: Record<string, unknown> = {}) {
+  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return false;
     if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
@@ -131,10 +138,8 @@ export function useArena() {
     finally { busyRef.current = false; setBusy(false); }
   }
   async function leave() {
-    socketRef.current?.removeAllListeners(); socketRef.current?.disconnect();
-    socketRef.current = null; sessionRef.current = null; pendingJoin.current = null;
-    roomRef.current = null; setRoom(null); setConnected(false); setBusy(false); busyRef.current = false;
-    await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+    if (roomRef.current?.phoneControls && !await command('leave')) return;
+    await forgetSeat();
   }
   return { room, server, connected, busy, restoring, error, setError, join, command, leave };
 }

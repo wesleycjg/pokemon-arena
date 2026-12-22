@@ -6,8 +6,9 @@ const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 const { Rooms } = require('./rooms.cjs');
 const { DECKS, explain } = require('./engine.cjs');
+const { createRoomDemo } = require('./room-demo.cjs');
 
-function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0' } = {}) {
+function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900 } = {}) {
   const app = express();
   const http = createServer(app);
   const rooms = new Rooms();
@@ -45,11 +46,13 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   });
   app.use(express.static(path.join(__dirname, 'public')));
   app.get('/tv', (_req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+  const demo = createRoomDemo(rooms, broadcast, demoDelayMs);
 
   function broadcast(room) {
     for (const socket of io.sockets.sockets.values()) {
       if (socket.data.room === room) socket.emit('state', rooms.view(room, socket.data.identity));
     }
+    demo.schedule(room);
   }
   function detach(socket) {
     const { room, identity } = socket.data;
@@ -103,10 +106,23 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       attach(socket, room, rooms.identify(room, payload.token));
       return {};
     });
-    for (const event of ['ready', 'move', 'rematch']) on(event, payload => {
+    for (const event of ['ready', 'move', 'rematch', 'lobby', 'configure', 'demo', 'concede']) on(event, payload => {
       const { room, identity } = socket.data;
       if (!room || !identity) throw new Error('Join a room first.');
       rooms[event](room, identity, payload);
+      broadcast(room);
+      return {};
+    });
+    on('leave', () => {
+      const {room, identity} = socket.data;
+      if (!room || !identity) throw new Error('Join a room first.');
+      rooms.leave(room, identity);
+      for (const client of io.sockets.sockets.values()) {
+        if (client.data.room === room && client.data.identity?.role === 'player' && client.data.identity.playerId === identity.playerId) {
+          client.data.room = null; client.data.identity = null;
+          if (client !== socket) client.emit('seat-ended');
+        }
+      }
       broadcast(room);
       return {};
     });
@@ -119,7 +135,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       http.once('error', reject);
       http.listen(port, host, () => { http.removeListener('error', reject); resolve(http.address()); });
     }),
-    close: () => new Promise(resolve => { clearInterval(cleanup); io.close(() => http.close(() => resolve())); }) };
+    close: () => new Promise(resolve => { clearInterval(cleanup); demo.stop(); io.close(() => http.close(() => resolve())); }) };
 }
 
 if (require.main === module) {

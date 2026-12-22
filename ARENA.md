@@ -11,12 +11,13 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 - Drops infer a single legal target after a deliberate forward lift; when several targets are available, the nearest highlights as the card approaches. Failed or cancelled drags stay visible and spring back to their measured hand position. Blocked evolutions explain the missing base or timing rule.
 - Active and Bench slots reserve space for Energy count badges. A dedicated Moves panel shows readable attack names, costs and descriptions. Pop-ups have a fixed top-right close button. End Turn only warns about actions the engine currently allows.
 - Phone attacks show directional type-coloured effects, an Active-card lunge or impact, named attack banners, observed HP loss and knockout cues. Other opponent plays show short notices. Initial joins and reconnections skip old animations; attacks with Energy-payment prompts wait for resolution. Effects respect Reduce Motion.
-- Victory, defeat and draw screens offer Replay, Exit and final-board review. Both seated players must vote Replay before a fresh match starts; the demo player automatically accepts.
+- Victory, defeat and draw screens offer Replay, Exit to lobby and final-board review. Both seated players must vote Replay before a fresh match starts; the demo player automatically accepts.
 - Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
-- The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects.
-- Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. Both phones can request Replay after the game ends; the TV can also reset to the lobby.
+- The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects. It opens or restores its room automatically; all match controls are on the phone.
+- The phone lobby changes decks, adds/removes a built-in demo opponent, and readies each trainer. The match menu can concede with confirmation. Exit to lobby keeps the room and saved seat; leaving a room frees that seat for another trainer. Replay needs both votes and never requires a TV click.
+- Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. Both phones can request Replay after the game ends or return to the same lobby.
 - Preview EAS builds and compatible OTA updates use account `wesleycjgpreview`, channel `preview`, fingerprint runtime policy and remote build numbers, following the existing PiP setup.
 
 This is a first playable preview, with a 2D TV arena. It does not yet implement 3D animated battles, arbitrary deck imports, personal card-collection management, persistent matches across server restarts, or the whole modern card pool. A card image alone does not implement its effects.
@@ -35,7 +36,7 @@ npm run arena:start
 
 The separate Arena server does not use the upstream account database or native SQLite module; ignoring upstream install scripts is intentional. The original simulator remains in `packages/`.
 
-Open `http://localhost:3000/tv` on the TV host and create a room. In the iPhone app, tap **Scan the TV’s room code**. Alternatively, enter the host's LAN address (for example `http://192.168.1.100:3000`) and the six-character code. Pick a deck on each phone and tap **I’m ready**. Each player selects their opening Active Pokémon first, then any Bench Pokémon.
+Open `http://localhost:3000/tv` on the TV host. It automatically opens a room or restores its previous room; no TV button is required. In the iPhone app, tap **Scan the TV’s room code**. Alternatively, enter the host's LAN address (for example `http://192.168.1.100:3000`) and the six-character code. Pick a deck on each phone and tap **I’m ready**. Each player selects their opening Active Pokémon first, then any Bench Pokémon.
 
 Keep both iPhones on the same home network as the host. Ethernet from the BC-250 to the Wi-Fi router is fine. Guest-network isolation can block the connection. Allow the app's iOS **Local Network** permission; Camera access is only needed for QR scanning. There is no Safari phone client.
 
@@ -45,15 +46,17 @@ The preview is designed for a trusted home LAN. Keep port 3000 off the public in
 
 ## Solo practice with Arena Demo
 
-Create a room on the TV and join it from one iPhone. With the second seat still empty, run this from the repository root on the arena host, replacing the code with the one on the TV:
+Open the TV arena and join its code from one iPhone. In the phone lobby, tap **Add a demo opponent**, then **I’m ready to battle**. The demo uses the same starter-deck type as your selection when added, avoiding an automatic Fire/Water disadvantage. It chooses opening Pokémon, plays cards, attaches Energy, attacks and resolves its prompts, with a short pause between moves. After a match, **Replay** starts another game because the demo automatically accepts. **Exit to lobby** lets you change decks or **Remove demo · play with Taryn** so the other iPhone can join the same room.
+
+The built-in demo uses only its private projection and the same command validation as a phone. It pauses while no human is online. It is a simple practice opponent for the supported decks, not a competitive AI. No terminal command is needed for routine solo play.
+
+The optional standalone client remains available for development:
 
 ```sh
 npm run arena:demo -- --room ABC234
 ```
 
-Arena Demo joins the second seat and marks itself ready. Tap **I'm ready to battle** on the phone. The demo chooses opening Pokémon, plays cards, attaches Energy, attacks and resolves its own prompts automatically, with a short pause between moves. It uses only its private player projection and follows the same server validation as a phone. It is a simple practice opponent for the two supported decks, not a competitive AI.
-
-Optional flags: `--deck tide` selects Tidal Club instead of Ember Club; `--server http://<BC250-LAN-IP>:3000` connects to a different host. Keep the launcher running. It reconnects to its own seat after a network interruption, accepts phone Replay requests after the match finishes, and readies itself for TV rematches. Stop it with Ctrl-C. To play with Taryn afterwards, create a new room so both human seats are free. This does not require an iOS update or a server restart.
+Optional flags: `--deck tide` and `--server http://<BC250-LAN-IP>:3000`. This external client occupies an ordinary player seat; use the built-in phone toggle for a demo that can be removed from the app.
 
 ## BC-250 / CachyOS container
 
@@ -100,9 +103,9 @@ The [interactive playmat OTA](https://expo.dev/accounts/wesleycjgpreview/project
 
 The [personal playmat and expanding-hand OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/4af14834-12cd-4c18-ad7f-4323a8192fff) was published on 22 December 2026. Update `01a29ff1-5914-72df-b320-18bfbd9f53f3` retains the build-3 runtime and was verified at the delivery endpoint. It dedicates the phone to your own side and spreads the hand around the focused card as you scroll. Apply it from **Match menu → Check for app updates → Restart**; the saved seat reconnects to the existing match. This release requires no server changes.
 
-The latest [attack feedback, match results and interaction OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/ea333da8-6464-4a9d-8707-758097007194) was published on 22 December 2026. Update `01a2a008-5ef2-7703-a41d-cbe8bca12dbb` was verified at the preview delivery endpoint with the same build-3 runtime. It includes smart drops, visible spring returns, readable Moves, Energy spacing, close buttons, attack effects and animated match results. No reinstall is required. Apply it with **Match menu → Check for app updates → Restart**.
+The [attack feedback, match results and interaction OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/ea333da8-6464-4a9d-8707-758097007194) was published on 22 December 2026. Update `01a2a008-5ef2-7703-a41d-cbe8bca12dbb` was verified at the preview delivery endpoint with the same build-3 runtime. It includes smart drops, visible spring returns, readable Moves, Energy spacing, close buttons, attack effects and animated match results. No reinstall is required. Apply it with **Match menu → Check for app updates → Restart**.
 
-Phone-controlled Replay requires this revision of `arena/rooms.cjs` and the updated demo launcher; the app detects older servers and explains how to use TV rematches until the server is updated. Deploying that server update requires a restart, which clears current rooms. The mobile interaction fixes and attack/result animations work with the existing legal-move server without a restart.
+The latest [phone-control OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/6fa2d390-9014-42c2-bbed-de66039c7830) adds the phone lobby, deck selection, built-in demo toggle, concession and Exit to lobby. Update `01a2a012-f5ea-71e6-8628-02840a056031` was verified at the preview delivery endpoint with the same build-3 runtime. The Mac server was restarted with these controls on 22 December 2026, replacing the previous test room. Live Socket.IO/HTTP checks confirmed phone controls, phone Replay and the automatic TV-room code are active. Refresh an already-open TV page once to load this deployment, then join its new code. Subsequent games and rematches are managed entirely from the app. The old standalone demo process was stopped; use **Add a demo opponent** in the lobby.
 
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
@@ -127,7 +130,7 @@ npm run export:ios
 node --experimental-strip-types --test test/*.test.mjs
 ```
 
-The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. The latest checks passed 18 mobile tests and 12 Arena tests, plus native TypeScript, lint and iOS export. Mobile tests cover setup, legal/smart drop targets, compact Energy layout, accurate End Turn notices, the expanding fan, attack deduplication, reconnect/rematch resets, delayed attack payments, knockout feedback and win/loss/draw outcomes. Two complete engine matches exercise the mobile attack feed. Socket tests verify demo Replay acceptance and preserved seats; server tests require both votes and reject rematches during play. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
+The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. The attack/interaction release passed 18 mobile tests and 12 Arena tests. The phone-control release passed all 15 Arena tests, native TypeScript, lint and iOS export. Mobile tests cover setup, legal/smart drop targets, compact Energy layout, accurate End Turn notices, the expanding fan, attack deduplication, reconnect/rematch resets, delayed attack payments, knockout feedback and win/loss/draw outcomes. Two complete engine matches exercise the mobile attack feed. Socket tests verify demo Replay acceptance and preserved seats; server tests require both votes and reject rematches during play. Additional real-socket coverage runs the entire phone-only solo flow: add demo, start, concede, replay, lobby, deck change, remove demo, human join, leave and rejoin. TV tests verify automatic hosting, resume and expired-room recovery without clicks. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
 
 ## Credits
 

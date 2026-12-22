@@ -1,4 +1,4 @@
-/* The browser only receives a projection for its own seat, never the full match. */
+/* The TV only receives the public projection; all match controls live in the phone app. */
 const app = document.querySelector('#app');
 const connection = document.querySelector('#connection');
 const socket = io({ autoConnect: false });
@@ -59,7 +59,7 @@ function home() {
 }
 function entry() {
   if (location.pathname === '/') { home(); return; }
-  app.innerHTML = `<section class="welcome"><div><p class="eyebrow">WELCOME TO BATTLE CLUB</p><h1>Tonight’s<br><em>main event.</em></h1><p class="intro">Open a room, grab your iPhones, and settle in.</p><button class="primary" data-action="host">Create a room →</button><p class="small">Keep this screen on the TV. Join with the Pokémon Arena app.</p></div>${hero()}</section>`;
+  app.innerHTML = `<section class="welcome"><div><p class="eyebrow">WELCOME TO BATTLE CLUB</p><h1>Tonight’s<br><em>main event.</em></h1><p class="intro">Opening your arena…</p><p class="small">Manage your games in the Pokémon Arena phone app.</p></div>${hero()}</section>`;
 }
 function joiningAddress() {
   return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)
@@ -74,7 +74,7 @@ function seats() {
 function lobby() {
   if (state.role === 'host') {
     const origin = joiningAddress();
-    app.innerHTML = `<div class="room-tools"><button class="light" data-action="new-room">New room</button></div><section class="lobby-layout"><div><p class="eyebrow">THE ARENA IS OPEN</p><h1>Bring your<br><em>best hand.</em></h1><p class="intro">Open Pokémon Arena on both iPhones.<br>Scan this code, choose a deck, and get ready.</p>${seats()}</div><aside class="join-ticket"><p class="eyebrow">YOUR ROOM CODE</p><div class="room-code">${state.code}</div><img class="qr" src="/join-qr?code=${state.code}&origin=${encodeURIComponent(origin)}" alt="Scan to join this room"><p>Scan inside the Pokémon Arena app</p><span class="ticket-rule"></span><small>Or enter this server address in the app</small><strong class="join-address">${escape(origin)}</strong>${info.addresses.length > 1 ? `<details><summary>Other network addresses</summary>${info.addresses.map(a=>`<p>${escape(a)}</p>`).join('')}</details>` : ''}</aside></section>`;
+    app.innerHTML = `<section class="lobby-layout"><div><p class="eyebrow">THE ARENA IS OPEN</p><h1>Bring your<br><em>best hand.</em></h1><p class="intro">Open Pokémon Arena on both iPhones.<br>Scan this code, choose a deck, and get ready.</p>${seats()}</div><aside class="join-ticket"><p class="eyebrow">YOUR ROOM CODE</p><div class="room-code">${state.code}</div><img class="qr" src="/join-qr?code=${state.code}&origin=${encodeURIComponent(origin)}" alt="Scan to join this room"><p>Scan inside the Pokémon Arena app</p><span class="ticket-rule"></span><small>Or enter this server address in the app</small><strong class="join-address">${escape(origin)}</strong>${info.addresses.length > 1 ? `<details><summary>Other network addresses</summary>${info.addresses.map(a=>`<p>${escape(a)}</p>`).join('')}</details>` : ''}</aside></section>`;
   }
 }
 function gameStatus() {
@@ -94,7 +94,7 @@ function fighter(p, side) {
 }
 function television() {
   const g = state.game;
-  app.innerHTML = `<div class="room-tools"><button class="light" data-action="new-room">New room</button></div><section class="arena"><div class="match-heading"><p class="eyebrow">CLASSICS EXHIBITION <span>ROOM ${state.code}</span></p><div class="turn-pill">${g.phase === 'SETUP' ? 'SETUP' : `TURN ${g.turn}`}</div></div><div class="battle-field">${fighter(g.players[0],'left')}<div class="versus">VS<span>PLAY YOUR<br>CARDS RIGHT</span></div>${fighter(g.players[1],'right')}</div><div class="match-status" role="status"><span class="live-dot"></span>${escape(gameStatus())}${g.phase === 'FINISHED' ? '<button class="primary" data-action="rematch">Play again →</button>' : ''}</div><div class="match-feed">${g.logs.slice(-3).reverse().map(l=>`<p>${escape(l.text)}</p>`).join('') || '<p>A new rivalry is about to begin.</p>'}</div></section>`;
+  app.innerHTML = `<section class="arena"><div class="match-heading"><p class="eyebrow">CLASSICS EXHIBITION <span>ROOM ${state.code}</span></p><div class="turn-pill">${g.phase === 'SETUP' ? 'SETUP' : `TURN ${g.turn}`}</div></div><div class="battle-field">${fighter(g.players[0],'left')}<div class="versus">VS<span>PLAY YOUR<br>CARDS RIGHT</span></div>${fighter(g.players[1],'right')}</div><div class="match-status" role="status"><span class="live-dot"></span>${escape(gameStatus())}${g.phase === 'FINISHED' ? '<span class="small">Replay or return to the lobby from your phone.</span>' : ''}</div><div class="match-feed">${g.logs.slice(-3).reverse().map(l=>`<p>${escape(l.text)}</p>`).join('') || '<p>A new rivalry is about to begin.</p>'}</div></section>`;
   const newest = g.logs.filter(l=>l.kind === 'LOG_PLAYER_USES_ATTACK').at(-1);
   if (newest && newest.id > lastLog) {
     app.querySelector('.battle-field').classList.add('attack-flash');
@@ -109,12 +109,6 @@ function render() {
   fixImages();
 }
 
-app.addEventListener('click', event => {
-  const button = event.target.closest('[data-action]');
-  if (!button || button.disabled || busy) return;
-  if (button.dataset.action === 'new-room' && confirm('Create a new room? Both phones will need to join the new room.')) { perform('host'); return; }
-  if (['host', 'rematch'].includes(button.dataset.action)) perform(button.dataset.action);
-});
 socket.on('state', next => {
   const newPromptId = next.game?.prompts[0]?.id ?? null;
   if (newPromptId !== promptId) { promptSelections = []; promptId = newPromptId; }
@@ -127,6 +121,7 @@ socket.on('connect', async () => {
     try { await rpc('resume',session); }
     catch (error) { session = null; state = null; localStorage.removeItem(storageKey); notify(error.message); render(); }
   }
+  if (!session && location.pathname === '/tv') await perform('host');
 });
 socket.on('disconnect', () => { connection.textContent = '○ Reconnecting…'; connection.classList.remove('connected'); });
 socket.on('connect_error', () => { connection.textContent = '○ Trying to connect…'; });
