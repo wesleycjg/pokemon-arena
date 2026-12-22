@@ -54,6 +54,32 @@ test('out-of-turn moves and double energy attachments are rejected',()=>{
   assert.throws(()=>match.act(id,{type:'play',handIndex:index,slot:0}),error=>error.message==='ENERGY_ALREADY_ATTACHED');
   assert.equal(JSON.stringify(match.view(id)),before);
 });
+test('playable-card hints use isolated engine probes and remain private',()=>{
+  const match=readyMatch(8),id=match.state.players[match.state.activePlayer].id;
+  const player=match.state.players.find(p=>p.id===id);
+  const card=name=>C.CardManager.getInstance().getCardByName(`${name} BS`);
+  player.active.pokemons.cards=[card('Charmander')];
+  player.active.pokemonPlayedTurn=match.state.turn;
+  player.active.energies.cards=[];
+  player.bench.forEach(slot=>{slot.pokemons.cards=[];slot.energies.cards=[];});
+  player.hand.cards=[card('Fire Energy'),card('Fire Energy'),card('Ponyta'),card('Charmeleon'),card('Switch'),card('Bill')];
+  const before=JSON.stringify(match.state);
+  const hints=match.view(id).legalMoves;
+  assert.equal(JSON.stringify(match.state),before,'probing must not draw, discard, log or mutate cards');
+  assert.deepEqual(hints.plays.find(p=>p.handIndex===0).slots,[0]);
+  assert.deepEqual(hints.plays.find(p=>p.handIndex===2).slots,[1,2,3,4,5]);
+  assert.ok(!hints.plays.some(p=>p.handIndex===3),'cannot evolve a Pokémon played this turn');
+  assert.ok(!hints.plays.some(p=>p.handIndex===4),'Switch needs a benched Pokémon');
+  assert.ok(hints.plays.some(p=>p.handIndex===5),'Bill is playable when the deck has cards');
+  assert.deepEqual(match.view(id===1?2:1).legalMoves.plays,[]);
+  assert.equal(match.view().legalMoves,undefined,'TV must not receive hand indices');
+  match.act(id,{type:'play',handIndex:0,slot:0});
+  const afterEnergy=match.view(id).legalMoves;
+  assert.ok(!afterEnergy.plays.some(p=>p.handIndex===0),'remaining Energy is no longer highlighted');
+  assert.ok(afterEnergy.attacks.includes('Scratch'));
+  match.act(id,{type:'play',handIndex:1,slot:1});
+  assert.ok(match.view(id).legalMoves.plays.some(p=>p.handIndex===2),'Switch becomes playable with a Bench');
+});
 test('room credentials, retries and revision checks protect each player seat',()=>{
   const rooms=new Rooms(),room=rooms.create();
   const key=randomUUID(),a=rooms.join(room,'Wesley','ember',key),b=rooms.join(room,'Taryn','tide',randomUUID());

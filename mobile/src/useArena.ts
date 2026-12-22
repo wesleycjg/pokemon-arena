@@ -121,9 +121,12 @@ export function useArena() {
   async function command(event: 'ready' | 'move', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return;
+    if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
+      setError('The board changed. Please try your move again.'); return;
+    }
     busyRef.current = true; setBusy(true); setError(null);
     try {
-      await rpc(socket, event, event === 'move' ? { ...payload, revision: roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
+      await rpc(socket, event, event === 'move' ? { ...payload, revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
     } catch (e) { setError((e as Error).message); }
     finally { busyRef.current = false; setBusy(false); }
   }

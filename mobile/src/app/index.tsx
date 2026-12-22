@@ -5,9 +5,10 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { parseJoinLink, useArena } from '../useArena';
-import type { Card, Game, Player, Prompt, Slot } from '../types';
+import type { Card, Prompt } from '../types';
+import { BattleBoard } from '../battle/BattleBoard';
 
-const palette = { ink: '#17372f', paper: '#f7f3e8', cream: '#e8e4d7', gold: '#f4cd6b', muted: '#66746d', fire: '#c96947', water: '#3b8d9d' };
+const palette = { ink: '#102439', paper: '#eef3f8', cream: '#dfe8f0', gold: '#ffdb69', muted: '#60748a', fire: '#d96541', water: '#348de4' };
 const decks = [{id:'ember',name:'Ember Club',description:'Charmander, Charmeleon & Magmar',type:'Fire'}, {id:'tide',name:'Tidal Club',description:'Squirtle, Wartortle & Dewgong',type:'Water'}];
 const pretty = (s:string) => s.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
 type Action = (payload: Record<string,unknown>) => Promise<void>;
@@ -52,25 +53,6 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
     {prompt.type==='Confirm'?<Button title="No" secondary disabled={disabled} onPress={()=>void resolve(false)}/>:prompt.allowCancel&&<Button title="Skip / cancel" secondary disabled={disabled} onPress={()=>void resolve(null)}/>}
   </View>;
 }
-function slotLabel(slot:Slot,i:number) { return `${i===0?'Active':`Bench ${i}`} · ${slot.card?.name||'Empty'}`; }
-function CardDetail({card,player,canAct,play,close}:{card:Card;player:Player;canAct:boolean;play:(slot:number)=>void;close:()=>void}) {
-  return <View style={styles.sheet}><ScrollView contentContainerStyle={styles.sheetContent}>
-    <Text style={styles.eyebrow}>{card.evolvesFrom?`EVOLVES FROM ${card.evolvesFrom.toUpperCase()}`:card.stage==='BASIC'?'BASIC POKÉMON':card.kind}</Text>
-    <Text style={styles.title}>{card.name}</Text>{!!card.hp&&<Text style={styles.h2}>{card.hp} HP</Text>}
-    {card.attacks.map(a=><View key={a.name} style={styles.attack}><Text style={styles.h2}>{a.name} · {a.damage||'—'}</Text><Energy types={a.cost}/>{!!a.text&&<Text style={styles.body}>{a.text}</Text>}</View>)}
-    {!!card.text&&<Text style={styles.body}>{card.text}</Text>}
-    {card.kind==='POKEMON'&&<Text style={styles.hint}>Retreat: {card.retreat} energy · Weakness: {card.weakness.map(pretty).join(', ')||'None'}</Text>}
-    {canAct?<><Text style={styles.h2}>{card.kind==='TRAINER'?'Ready to play?':'Choose where to play it'}</Text>{card.kind==='TRAINER'?<Button title="Play Trainer →" onPress={()=>play(0)}/>: [player.active,...player.bench].map((slot,i)=><Button key={i} title={slotLabel(slot,i)} secondary onPress={()=>play(i)}/>)}</>:<Text style={styles.body}>You can play cards on your turn, after completing any pending choices.</Text>}
-    <Button title="Close card" secondary onPress={close}/>
-  </ScrollView></View>;
-}
-function status(game:Game) {
-  if(game.phase==='FINISHED')return game.winner==='draw'?'An even match.':`${game.players.find(p=>p.id===game.winner)?.name||'Nobody'} wins!`;
-  if(game.phase==='SETUP')return 'Choose your starting Pokémon';
-  if(game.waitingFor.length)return `${game.waitingFor.map(id=>game.players.find(p=>p.id===id)?.name).join(' & ')}: make your choice`;
-  return `${game.players.find(p=>p.id===game.activePlayer)?.name}’s turn`;
-}
-
 export default function ArenaScreen() {
   const arena=useArena();
   const {room,server,connected,busy,restoring,error}=arena;
@@ -81,8 +63,6 @@ export default function ArenaScreen() {
   const [deck,setDeck]=useState('ember');
   const [scanning,setScanning]=useState(false);
   const [permission,requestPermission]=useCameraPermissions();
-  const [selected,setSelected]=useState<{index:number;revision:number}|null>(null);
-  const [showBoard,setShowBoard]=useState(false);
   const [checkingUpdate,setCheckingUpdate]=useState(false);
   const incomingLink = `${params.server || ''}|${params.room || ''}`;
   const [lastLink,setLastLink] = useState(incomingLink);
@@ -95,10 +75,7 @@ export default function ArenaScreen() {
   const me=game?.players.find(p=>p.id===room?.playerId);
   const rival=game?.players.find(p=>p.id!==room?.playerId);
   const seat=room?.players.find(p=>p.id===room.playerId);
-  const canAct=!!game&&game.phase==='PLAYER_TURN'&&game.activePlayer===room?.playerId&&!game.waitingFor.length&&connected&&!busy;
   const act:Action=payload=>arena.command('move',payload);
-  const selectedIndex=selected?.revision===room?.revision?selected?.index:undefined;
-  const selectedCard=selectedIndex===undefined?undefined:me?.hand?.[selectedIndex];
   async function scan() {
     const p=permission?.granted?permission:await requestPermission();
     if(p.granted)setScanning(true);else arena.setError('Allow Camera access in Settings to scan, or enter the address and room code below.');
@@ -119,6 +96,10 @@ export default function ArenaScreen() {
     finally{setCheckingUpdate(false);}
   }
   const leave=()=>Alert.alert('Change room?','Your current seat stays reserved on this server. To keep playing, cancel and leave the app open.',[{text:'Cancel',style:'cancel'},{text:'Change room',style:'destructive',onPress:()=>void arena.leave()}]);
+  if (room && game && me && rival) return <BattleBoard room={room} game={game} me={me} rival={rival} server={server}
+    connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
+    act={act} leave={leave} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
+    renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <SafeAreaView style={styles.safe} edges={['top','left','right']}>
     <View style={styles.header}><Text style={styles.brand}>◉ BATTLE CLUB</Text><Text style={styles.connection}>{connected?'● CONNECTED':'○ OFFLINE'}</Text></View>
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
@@ -139,31 +120,14 @@ export default function ArenaScreen() {
         <Text style={styles.hint}>Connect both iPhones to the same home Wi-Fi as the BC-250. Allow Local Network access when asked.</Text>
       </>:!game?<>
         <Text style={styles.eyebrow}>ROOM {room.code}</Text><Text style={styles.title}>You’re in,{ '\n' }<Text style={styles.italic}>{seat?.name}.</Text></Text>
-        <Text style={styles.body}>Your cards will appear here. The battle belongs on the big screen.</Text>
+        <Text style={styles.body}>Your private hand and playmat will appear here. The TV follows every move.</Text>
         {[0,1].map(i=><View key={i} style={styles.seat}><Text style={styles.seatNumber}>0{i+1}</Text><View style={styles.flex}><Text style={styles.h2}>{room.players[i]?.name||'Waiting for a trainer'}</Text><Text style={styles.hint}>{room.players[i]?`${decks.find(d=>d.id===room.players[i].deck)?.name} · ${room.players[i].ready?'Ready':'Not ready yet'}`:'Join with the other iPhone'}</Text></View><Text>{room.players[i]?.online?'●':'○'}</Text></View>)}
         <Button title={seat?.ready?'Ready! Waiting for your opponent…':'I’m ready to battle →'} disabled={busy||!connected||seat?.ready} onPress={()=>void arena.command('ready')}/>
         <Text style={styles.hint}>{room.hostOnline?'TV arena connected':'TV disconnected — your room is still here.'}</Text>
-      </>:me&&rival?<>
-        <Text style={styles.eyebrow}>{me.name.toUpperCase()} · ROOM {room.code}</Text><Text style={styles.h2}>{status(game)}</Text>
-        <View style={styles.counts}><Text style={styles.count}>{me.prizes} prizes left</Text><Text style={styles.count}>Deck {me.deckCount}</Text><Text style={styles.count}>Turn {game.turn}</Text></View>
-        {game.prompts[0]&&<PromptPanel key={game.prompts[0].id} prompt={game.prompts[0]} server={server} disabled={busy||!connected} act={act}/>}
-        <View style={styles.miniMatch}>{[me,rival].map((p,i)=><View key={p.id} style={styles.miniSide}><Text style={styles.eyebrow}>{i===0?'YOUR ACTIVE':p.name.toUpperCase()}</Text><Text style={styles.cardTitle}>{p.active.card?.name||'Choosing…'}</Text><Text style={styles.body}>{p.active.hp} HP</Text><Energy types={p.active.energy.flatMap(e=>e.types)}/>{!!p.active.conditions.length&&<Text style={styles.condition}>{p.active.conditions.map(pretty).join(' · ')}</Text>}</View>)}</View>
-        {game.phase==='FINISHED'&&<View style={styles.prompt}><Text style={styles.h2}>Good game.</Text><Text style={styles.body}>Start a rematch from the TV.</Text></View>}
-        <View style={styles.sectionHeading}><Text style={styles.h2}>Your hand</Text><Text style={styles.hint}>{me.hand?.length} private cards</Text></View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>{me.hand?.map((c,i)=><CardTile key={`${room.revision}-${i}`} card={c} server={server} onPress={()=>setSelected({index:i,revision:room.revision})}/>)}</ScrollView>
-        <Text style={styles.hint}>Tap a card to read it or play it.</Text>
-        <Text style={styles.h2}>Your Active Pokémon</Text>{me.active.card?.attacks.map(a=><Pressable key={a.name} disabled={!canAct} onPress={()=>void act({type:'attack',name:a.name})} style={[styles.attack,!canAct&&styles.disabled]} accessibilityRole="button"><View style={styles.sectionHeading}><Text style={styles.cardTitle}>{a.name}</Text><Text style={styles.h2}>{a.damage||'—'}</Text></View><Energy types={a.cost}/>{!!a.text&&<Text style={styles.hint}>{a.text}</Text>}</Pressable>)}
-        <Text style={styles.label}>RETREAT · {me.active.card?.retreat||0} ENERGY</Text>
-        <ScrollView horizontal contentContainerStyle={styles.cardsRow}>{me.bench.map((s,i)=>s.card&&<Button key={i} title={`${s.card.name} · ${s.hp} HP`} secondary disabled={!canAct} onPress={()=>void act({type:'retreat',index:i})}/>)}</ScrollView>
-        <Button title="End my turn →" disabled={!canAct} onPress={()=>void act({type:'pass'})}/>
-        <Button title={showBoard?'Hide board & discard piles':'Board & discard piles'} secondary onPress={()=>setShowBoard(!showBoard)}/>
-        {showBoard&&game.players.map(p=><View key={p.id}><Text style={styles.h2}>{p.name}’s Bench</Text>{p.bench.map((s,i)=><Text key={i} style={styles.body}>{i+1}. {s.card?`${s.card.name} · ${s.hp} HP · ${s.energy.length} energy${s.conditions.length?` · ${s.conditions.map(pretty).join(', ')}`:''}`:'Empty'}</Text>)}<Text style={styles.label}>DISCARD · {p.discard.length}</Text><ScrollView horizontal contentContainerStyle={styles.cardsRow}>{p.discard.map((c,i)=><CardTile key={i} card={c} server={server}/>)}</ScrollView></View>)}
-        <Text style={styles.label}>BATTLE LOG</Text>{game.logs.slice(-8).reverse().map(l=><Text key={l.id} style={styles.log}>{l.text}</Text>)}
       </>:null}
       <View style={styles.footer}>{room&&<Button title="Change room" secondary onPress={leave}/>}<Button title={checkingUpdate?'Checking…':'Check for app updates'} secondary disabled={checkingUpdate} onPress={()=>void checkUpdate()}/><Text style={styles.hint}>POKÉMON ARENA · CLASSICS PREVIEW 0.1</Text></View>
     </ScrollView></KeyboardAvoidingView>
     <Modal visible={scanning} animationType="slide" onRequestClose={()=>setScanning(false)}><SafeAreaView style={styles.scanner}><Text style={styles.scannerTitle}>Scan your TV’s room code</Text>{scanning&&<CameraView style={styles.flex} facing="back" barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>scanned(data)}/>}<Button title="Enter the code instead" onPress={()=>setScanning(false)}/></SafeAreaView></Modal>
-    <Modal visible={!!selectedCard} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setSelected(null)}>{selectedCard&&me&&<CardDetail card={selectedCard} player={me} canAct={canAct} close={()=>setSelected(null)} play={slot=>{void act({type:'play',handIndex:selectedIndex,slot});setSelected(null);}}/>}</Modal>
   </SafeAreaView>;
 }
 

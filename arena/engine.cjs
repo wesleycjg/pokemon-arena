@@ -163,6 +163,43 @@ class Match {
     this.settle();
   }
 
+  legalMoves(playerId) {
+    const s = this.state, player = s.players[s.activePlayer];
+    const result = { plays: [], attacks: [], retreat: [], canPass: false };
+    if (s.phase !== C.GamePhase.PLAYER_TURN || player?.id !== playerId ||
+      s.prompts.some(p => p.result === undefined)) return result;
+    // Probe isolated copies through the same reducers that accept real actions.
+    // Never settle random prompts or mutate the live state/card objects here.
+    const accepts = action => {
+      const probe = new C.Store({ onStateChange() {} });
+      probe.state = C.deepClone(s);
+      try { probe.dispatch(action); return true; } catch { return false; }
+    };
+    const slots = [player.active, ...player.bench];
+    const byCard = new Map();
+    player.hand.cards.forEach((card, handIndex) => {
+      let targets = byCard.get(card.fullName);
+      if (!targets) {
+        const candidates = card.superType === C.SuperType.TRAINER ? [0] : slots.flatMap((slot, i) => {
+          const pokemon = slot.getPokemonCard();
+          if (card.superType === C.SuperType.ENERGY) return pokemon ? [i] : [];
+          return card.stage === C.Stage.BASIC ? (!pokemon && i > 0 ? [i] : []) :
+            pokemon?.name === card.evolvesFrom ? [i] : [];
+        });
+        targets = candidates.filter(slot => accepts(new C.PlayCardAction(playerId, handIndex,
+          { player: C.PlayerType.BOTTOM_PLAYER, slot: slot === 0 ? C.SlotType.ACTIVE : C.SlotType.BENCH, index: Math.max(0, slot - 1) })));
+        byCard.set(card.fullName, targets);
+      }
+      if (targets.length) result.plays.push({ handIndex, slots: targets });
+    });
+    result.attacks = (player.active.getPokemonCard()?.attacks || []).filter(a =>
+      accepts(new C.AttackAction(playerId, a.name))).map(a => a.name);
+    result.retreat = player.bench.flatMap((slot, index) => slot.getPokemonCard() &&
+      accepts(new C.RetreatAction(playerId, index)) ? [index] : []);
+    result.canPass = accepts(new C.PassTurnAction(playerId));
+    return result;
+  }
+
   view(playerId = null) {
     // Explicit projection: never serialize the engine state or its cardNames lookup.
     const s = this.state;
@@ -172,6 +209,7 @@ class Match {
         active: slotView(p.active), bench: p.bench.map(slotView),
         handCount: p.hand.cards.length, deckCount: p.deck.cards.length, prizes: p.getPrizeLeft(),
         discard: p.discard.cards.map(cardView), hand: p.id === playerId ? p.hand.cards.map(cardView) : undefined })),
+      legalMoves: playerId === null ? undefined : this.legalMoves(playerId),
       prompts: s.prompts.filter(p => p.result === undefined && p.playerId === playerId).map(p => promptView(p, s)),
       waitingFor: [...new Set(s.prompts.filter(p => p.result === undefined).map(p => p.playerId))],
       logs: s.logs.filter(l => !l.client || l.client === playerId).slice(-30).map(l =>

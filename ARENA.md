@@ -6,6 +6,8 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 
 - Two players join a six-character room. Scanning its QR code inside the iOS app fills both the local server address and room code.
 - Native React Native controls for hands, opening Pokémon, playing cards, attacks, evolution, energy payments, retreat, Trainer cards, prize choices and post-knockout promotion.
+- A full-screen phone playmat with a fanned, horizontally browsable hand. Playable cards glow; drag a Basic Pokémon into the Active Spot during setup and then onto the Bench, drag Energy onto a Pokémon, or drag an evolution onto its matching Pokémon. Trainers can be dropped onto the playmat. Tapping cards provides inspection and alternative play controls; tap your Active Pokémon to attack or retreat.
+- Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
 - The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects.
@@ -51,6 +53,8 @@ For the TV, add a non-Steam game in Steam with executable `/usr/bin/bash` and la
 
 The container and Steam launch scripts are supplied for deployment; they still require verification on the actual BC-250.
 
+The interactive phone board needs the updated Arena server for playable-card highlights. Older servers still accept tap/drag actions with normal server validation, but the app shows an update notice and does not claim those cards are playable. Restarting the memory-only server clears existing rooms; create a new room from the TV afterwards.
+
 ## iOS app / EAS
 
 ```sh
@@ -59,6 +63,7 @@ npm ci
 npm run check
 npm run lint
 npm run export:ios
+node --experimental-strip-types --test test/interaction.test.mjs
 npm run build:preview
 ```
 
@@ -72,7 +77,9 @@ The Camera and Local Network descriptions and local HTTP permission are configur
 
 [Install iOS preview 0.1.0, build 3](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/builds/3f242996-c08b-43b1-bf7e-2edd604a6be4) on each registered iPhone. The signed build completed on 22 December 2026. Its embedded configuration was inspected: updates are enabled, launch checks are `ALWAYS`, and the channel is `preview`.
 
-The [initial OTA release](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/89f841eb-e943-4eee-8ea2-cd8f88056df3) is published and the update endpoint serves it for the build's runtime, `f04786bd85b81214ea198c062bc264f102c811d0`. Compatible JavaScript and asset changes download at launch and apply on a subsequent launch. **Check for app updates** can download and restart into an update immediately; finish your match before choosing to restart. Adding native modules, changing native permissions or otherwise changing the native runtime requires another signed build.
+The [initial OTA release](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/89f841eb-e943-4eee-8ea2-cd8f88056df3) was published and its delivery was verified for the build's runtime, `f04786bd85b81214ea198c062bc264f102c811d0`. Compatible JavaScript and asset changes download at launch and apply on a subsequent launch. **Check for app updates** can download and restart into an update immediately; finish your match before choosing to restart. Adding native modules, changing native permissions or otherwise changing the native runtime requires another signed build.
+
+The [interactive playmat OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/3753eddb-6d0e-465a-9a60-c10b532d329e) was published on 22 December 2026 with the same build-3 runtime. The preview endpoint was verified to serve update `01a29fdf-6038-79a0-9e76-83f78670d8e5`. It adds the fanned hand and drag-and-drop board without adding native dependencies. The server must also run the updated legal-move projection for accurate highlights. Physical-device gesture testing remains outstanding.
 
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
@@ -94,9 +101,10 @@ cd mobile
 npm run check
 npm run lint
 npm run export:ios
+node --experimental-strip-types --test test/interaction.test.mjs
 ```
 
-The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Passing these does not replace a two-iPhone/TV hardware playtest.
+The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. Mobile interaction tests cover setup ordering, legal targets, drop hit testing and large fanned hands on narrow screens. Passing these does not replace a two-iPhone/TV hardware playtest; the new drag gestures still require physical-device verification.
 
 ## Credits
 

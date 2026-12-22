@@ -12,6 +12,7 @@ export type Choice = { value: number | Target; label: string; card?: Card | null
 export type Prompt = { id: number; type: string; message: string; min: number; max: number;
   allowCancel: boolean; options: Choice[]; cards: Card[]; cost: string[] };
 export type Game = { phase: string; turn: number; activePlayer: number; winner: number | 'draw' | null;
+  legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean;
   players: {id:number; name:string; deck:string; ready:boolean; online:boolean}[]; game: Game | null };
