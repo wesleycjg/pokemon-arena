@@ -109,6 +109,16 @@ func play_cue(cue: Dictionary):
 			sound(str(profile.get("sound","impact")),float(profile.get("pitch",1)))
 			await get_tree().create_timer(minf(0.75,float(cue.duration)/2000)).timeout
 			if token==generation and str(profile.get("family","")) not in ["status","heal","drain"]: sound("impact",0.8)
+			# Use the defender from the pre-hit board, including a Pokémon that
+			# has already been removed from the latest state by a knockout.
+			await get_tree().create_timer(0.18).timeout
+			var damage = cue.get("damage")
+			var hurt = cue.get("knockedOut",false) or ((damage is float or damage is int) and damage>0)
+			if token==generation and hurt:
+				for defender in cue.get("before",{}).get("players",[]):
+					if int(defender.id)==int(cue.get("target",-1)):
+						var card = defender.get("active",{}).get("card")
+						if card: cry(str(card.name))
 		"trainer": sound("card",0.85)
 		"draw":
 			for n in range(int(cue.get("count",1))):

@@ -37,6 +37,7 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
   const [selection,setSelection]=useState<number[]>([]);
   const choose=['Choose cards','Choose pokemon','Choose energy','Choose prize','Order cards','Choose attack','Attach energy','Move energy','Move damage'].includes(prompt.type);
   const transfer=['Attach energy','Move energy','Move damage','Choose attack'].includes(prompt.type);
+  const mulligan=prompt.type==='Alert'&&prompt.message==='You have no Basic Pokémon in the hand.';
   const resolve=(result:unknown)=>act({type:'resolve',promptId:prompt.id,result});
   function toggle(i:number) {
     if(disabled)return;
@@ -45,7 +46,8 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
   }
   if(prompt.type==='Choose prize')return <PrizePicker prompt={prompt} disabled={disabled} choose={values=>resolve(values)}/>;
   return <View style={styles.prompt}>
-    <Text style={styles.eyebrow}>YOUR MOVE</Text><Text style={styles.h2}>{prompt.message}</Text>
+    <Text style={styles.eyebrow}>{mulligan?'OPENING HAND':'YOUR MOVE'}</Text><Text style={styles.h2}>{mulligan?'Let’s draw a fresh hand':prompt.message}</Text>
+    {mulligan&&<Text style={styles.body}>This draw has no Basic Pokémon. Reshuffle and draw seven new cards to begin.</Text>}
     {prompt.message.includes('Active and Benched')&&<Text style={styles.body}>Choose your Active Pokémon first, then your Bench. Selection order is numbered.</Text>}
     {prompt.type==='Order cards'&&<Text style={styles.body}>Tap cards in their new order. Card 1 goes on top.</Text>}
     {!!prompt.cost.length&&<Energy types={prompt.cost}/>}
@@ -54,7 +56,7 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
       {prompt.options.map((option,i)=><View key={i}>{option.card&&!transfer?<CardTile card={option.card} server={server} selected={selection.includes(i)} order={selection.includes(i)?selection.indexOf(i)+1:undefined} onPress={()=>toggle(i)}/>:<Pressable disabled={disabled} onPress={()=>toggle(i)} style={[styles.choice,selection.includes(i)&&styles.choiceSelected]}><Text style={styles.cardTitle}>{option.label}</Text></Pressable>}{prompt.type==='Choose pokemon'&&<Text style={styles.hint}>{option.label}</Text>}</View>)}
       {prompt.cards.map((card,i)=><CardTile key={i} card={card} server={server}/>)}
     </ScrollView>
-    {choose?<Button title="Confirm selection →" disabled={disabled||selection.length<prompt.min||selection.length>prompt.max} onPress={()=>void resolve(prompt.type==='Choose attack'?prompt.options[selection[0]].value:selection.map(i=>prompt.options[i].value))}/>:prompt.type!=='Select'&&<Button title={prompt.type==='Confirm'?'Yes':'Continue →'} disabled={disabled} onPress={()=>void resolve(true)}/>}
+    {choose?<Button title="Confirm selection →" disabled={disabled||selection.length<prompt.min||selection.length>prompt.max} onPress={()=>void resolve(prompt.type==='Choose attack'?prompt.options[selection[0]].value:selection.map(i=>prompt.options[i].value))}/>:prompt.type!=='Select'&&<Button title={mulligan?'Reshuffle hand':prompt.type==='Confirm'?'Yes':'Continue →'} disabled={disabled} onPress={()=>void resolve(true)}/>}
     {prompt.type==='Confirm'?<Button title="No" secondary disabled={disabled} onPress={()=>void resolve(false)}/>:prompt.allowCancel&&<Button title="Skip / cancel" secondary disabled={disabled} onPress={()=>void resolve(null)}/>}
   </View>;
 }
@@ -110,7 +112,7 @@ export default function ArenaScreen() {
     if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
     void arena.command('lobby');
   };
-  if (room && game && me && rival) return <BattleBoard room={room} game={game} me={me} rival={rival} server={server}
+  if (room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server}
     connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
     act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;

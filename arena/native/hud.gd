@@ -14,11 +14,17 @@ var gold = Color("ffdb8c")
 var pale = Color("ecf3fa")
 var muted = Color("9cb6cb")
 var back: Texture2D
+var venue_name = "Pallet Town"
+var venue_caption = "KANTO TOUR"
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/card-back.jpg"): back = load("res://assets/card-back.jpg")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if ResourceLoader.exists("res://assets/card-back.jpg"):
+		var image = load("res://assets/card-back.jpg").get_image()
+		image.generate_mipmaps()
+		back = ImageTexture.create_from_image(image)
 
 func texture(card):
 	if not card: return null
@@ -27,6 +33,7 @@ func texture(card):
 	var file = asset_root.path_join("art").path_join(key + ".jpg")
 	var image = Image.load_from_file(file)
 	if image.is_empty(): return null
+	image.generate_mipmaps()
 	var result = ImageTexture.create_from_image(image)
 	textures[key] = result
 	return result
@@ -73,8 +80,8 @@ func _process(_delta):
 func _draw():
 	draw_rect(Rect2(0,0,1920,145), Color("06101bd9"))
 	draw_rect(Rect2(0,800,1920,280), Color("06101bd9"))
-	text("BATTLE CLUB", Vector2(65,65),32,gold)
-	text("POKÉMON ARENA",Vector2(65,99),15,muted)
+	text(venue_name.to_upper(), Vector2(65,65),30,gold)
+	text(venue_caption,Vector2(65,99),13,muted)
 	text("● LIVE" if connected else "RECONNECTING…",Vector2(1660,1040),18,Color("9be0b9") if connected else gold)
 	if room.is_empty():
 		centered("Opening your stadium…",500,42)
@@ -142,6 +149,7 @@ func battle():
 
 func player_panel(p: Dictionary, side: int):
 	var x = 65.0 if side == 0 else 1335.0
+	panel(Rect2(x-10,163,530,151),Color("102439db"))
 	text("HOME TRAINER" if side == 0 else "AWAY TRAINER",Vector2(x,195),16,muted)
 	text(p.name,Vector2(x,243),43,gold if int(p.id)==int(game.activePlayer) else pale)
 	for n in range(6):

@@ -80,7 +80,7 @@ export function OpeningDeal({cards, server, width, height, reduceMotion, complet
     if (index + 1 >= hand.length) done.current();
     else setIndex(index + 1);
   }, [index, hand.length]);
-  return <View style={styles.overlay} accessibilityViewIsModal>
+  return <View style={styles.overlay} accessibilityViewIsModal onStartShouldSetResponder={() => true}>
     {index < 0 ? <>
       <View style={styles.heading}><Text style={styles.eyebrow}>A NEW BATTLE</Text><Text style={styles.title}>Shuffling your deck</Text></View>
       <View style={{position: 'absolute', top: height * 0.32, left: width / 2 - 65, width: 130, height: 182}}>

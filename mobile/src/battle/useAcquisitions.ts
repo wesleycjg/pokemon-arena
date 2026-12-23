@@ -1,23 +1,23 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useState} from 'react';
 import type {Game} from '../types';
-import {AcquisitionFeed, acquisitionMarker, type Arrival} from './acquisitions';
+import {arrivalCues, pendingHandIndices, type Arrival} from './acquisitions';
+
+type State = {game: Game; room: string; connected: boolean; queue: Arrival[]; focus: Arrival | null};
 
 export function useAcquisitions(game: Game, me: number, room: string, connected: boolean) {
-  const feed = useRef(new AcquisitionFeed());
-  const marker = acquisitionMarker(game, me, room);
-  const [state, setState] = useState<{marker: string; room: string; turn: number; queue: Arrival[]; focus: Arrival | null}>(() => ({marker, room, turn: game.turn, queue: [], focus: null}));
-  useEffect(() => {
-    const fresh = feed.current.observe(game, me, room, connected);
-    setState(previous => {
-      const reset = !connected || game.phase === 'SETUP' || previous.room !== room || game.turn < previous.turn;
-      const queue = reset ? [] : fresh.length ? [...previous.queue, ...fresh] : previous.queue;
-      return previous.marker === marker && queue === previous.queue ? previous : {...previous, marker, room, turn: game.turn, queue, focus: reset ? null : previous.focus};
-    });
-  }, [game, me, room, connected, marker]);
+  const [state, setState] = useState<State>(() => ({game, room, connected, queue: [], focus: null}));
+  if (state.game !== game || state.room !== room || state.connected !== connected) {
+    const reset = !connected || !state.connected || game.phase === 'SETUP' || state.room !== room || game.turn < state.game.turn;
+    const fresh = reset ? [] : arrivalCues(state.game, game, me, room);
+    // Synchronise before React commits the new hand, so incoming artwork never
+    // flashes into view during the frame before an effect builds the queue.
+    setState({...state, game, room, connected, queue: reset ? [] : [...state.queue, ...fresh], focus: reset ? null : state.focus});
+  }
   const complete = useCallback((id: string) => setState(previous => ({...previous,
     focus: previous.queue.find(item => item.id === id) || previous.focus,
     queue: previous.queue.filter(item => item.id !== id),
   })), []);
   return {cue: state.queue[0] || null, focus: state.focus, complete,
-    blocked: connected && (marker !== state.marker || state.queue.length > 0)};
+    hiddenIndices: pendingHandIndices(state.queue, game.players.find(player => player.id === me)?.hand),
+    blocked: connected && (state.game !== game || state.queue.length > 0)};
 }

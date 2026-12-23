@@ -67,6 +67,22 @@ func run():
 	await create_timer(0.9).timeout
 	assert(audio.cry_player.playing and audio.cry_player.stream==audio.stream("cries/5"))
 	audio.cancel()
+	var attack = {"kind":"attack","duration":2500,"target":2,"damage":20,"profile":{"sound":"fire"},"before":{"players":[{"id":1,"active":{"card":{"name":"Charmander"}}},{"id":2,"active":{"card":{"name":"Squirtle"}}}]}}
+	audio.play_cue(attack)
+	await create_timer(1.1).timeout
+	assert(audio.cry_player.playing and audio.cry_player.stream==audio.stream("cries/7"),"The defender must react to damage")
+	audio.cancel()
+	attack.damage = 0
+	audio.play_cue(attack)
+	await create_timer(1.1).timeout
+	assert(not audio.cry_player.playing,"Prevented damage must not trigger a hurt voice")
+	audio.cancel()
+	attack.damage = null
+	attack.knockedOut = true
+	audio.play_cue(attack)
+	await create_timer(1.1).timeout
+	assert(audio.cry_player.playing and audio.cry_player.stream==audio.stream("cries/7"),"A knockout uses the pre-hit defender")
+	audio.cancel()
 	audio.cry("Pikachu")
 	await create_timer(audio.cry_player.stream.get_length()+0.3).timeout
 	assert(not audio.cry_player.playing and is_equal_approx(audio.music_duck,1.0))

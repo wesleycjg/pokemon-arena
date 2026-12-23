@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Game, Player, Prompt, Room, Slot } from '../types';
-import { availableSlots, emptySetup, endTurnNotice, openingPrompt, playBlockedReason, playmatLayout, setupResult, type Rect, type Setup } from './interaction';
+import { availableSlots, emptySetup, endTurnNotice, openingPrompt, playBlockedReason, playmatLayout, setupResult, type Rect } from './interaction';
 import { FanHand } from './FanHand';
+import {openingHandStamp, ownMulligan, validOpeningDraft, type OpeningDraft} from './setupState';
 import { useCardDrag } from './useCardDrag';
 import {useBattleFeedback} from './useBattleFeedback';
 import {ActiveMotion, BattleEffects, BattleNotice} from './BattleEffects';
@@ -72,7 +73,7 @@ export function BattleBoard(props: Props) {
   if (intro.phase !== game.phase) setIntro({phase: game.phase, done: game.phase === 'SETUP' ? false : intro.done});
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenPrompt, setHiddenPrompt] = useState<number | null>(null);
-  const [draft, setDraft] = useState<{promptId: number; slots: Setup}>({promptId: -1, slots: emptySetup()});
+  const [draft, setDraft] = useState<OpeningDraft>({promptId: -1, handStamp: '', slots: emptySetup()});
   const [reduceMotion, setReduceMotion] = useState(false);
   const [resultHidden, setResultHidden] = useState(false);
   const feedback = useBattleFeedback(game, me.id, room.code, connected);
@@ -91,10 +92,13 @@ export function BattleBoard(props: Props) {
   const latest = useRef(props);
   useEffect(() => { latest.current = props; });
   const opening = openingPrompt(game);
+  const mulligan = ownMulligan(game);
+  const acknowledgedMulligans = useRef(new Set<string>());
   const showDeal = !!opening && !intro.done && connected && !!me.hand?.length;
   const animationBlocked = feedback.blocksChoices || acquisitions.blocked || showDeal;
-  const waitingWithOpening = !opening && game.phase === 'SETUP' && !me.active.card && draft.promptId >= 0;
-  const plan = draft.promptId === opening?.id || waitingWithOpening ? draft.slots : emptySetup();
+  const validDraft = validOpeningDraft(draft, game, me, opening);
+  const waitingWithOpening = !opening && validDraft;
+  const plan = validDraft ? draft.slots : emptySetup();
   const prompt = game.prompts[0];
   const canAct = connected && !busy && !animationBlocked && game.phase === 'PLAYER_TURN' && game.activePlayer === me.id && !game.waitingFor.length;
   const canInteract = connected && !busy && !animationBlocked;
@@ -104,13 +108,25 @@ export function BattleBoard(props: Props) {
   const {activeHeight, benchHeight} = layout;
   const activeWidth = activeHeight / 1.4;
   const benchWidth = Math.min((boardSize.width - 48) / 5, benchHeight / 1.4);
-  const handStamp = (me.hand || []).map(card => card.fullName).join('|');
+  const handStamp = openingHandStamp(me);
   const dragging = useCardDrag({revision: room.revision, connected, canStart: canInteract && (!!opening || canAct), reduceMotion,
     handStamp, rootOrigin, targetRects, prepare: measure, cardAt: index => me.hand?.[index],
     targetsFor: index => me.hand?.[index]?.kind === 'TRAINER' && !me.hand[index].playsAsPokemon && !opening && targetsFor(index).length ? [6] : targetsFor(index),
     reasonFor: index => playBlockedReason(game, me, index, plan), play: (index, target, revision) => place(index, target === 6 ? 0 : target, revision),
     reportError: props.reportError});
   const {drag, hover} = dragging;
+
+  useEffect(() => {
+    if (!mulligan || !connected || busy || props.error) return;
+    const key = `${mulligan.id}:${handStamp}`;
+    if (acknowledgedMulligans.current.has(key)) return;
+    const timer = setTimeout(() => {
+      acknowledgedMulligans.current.add(key);
+      void latest.current.act({type: 'resolve', promptId: mulligan.id, result: true, revision: room.revision})
+        .then(accepted => {if (!accepted) acknowledgedMulligans.current.delete(key);});
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [mulligan, connected, busy, props.error, handStamp, room.revision]);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
@@ -135,13 +151,13 @@ export function BattleBoard(props: Props) {
     else targetNodes.current.delete(id);
   }
   async function place(index: number, slot: number, revision: number): Promise<boolean> {
-    if (latest.current.room.revision !== revision || !latest.current.connected || latest.current.busy) {
+    if (!canInteract || latest.current.room.revision !== revision || !latest.current.connected || latest.current.busy) {
       props.reportError('The board changed. Please try your move again.'); return false;
     }
     if (!targetsFor(index).includes(slot)) {props.reportError(playBlockedReason(game, me, index, plan)); return false;}
     if (opening) {
       const next = [...plan]; next[slot] = index;
-      setDraft({promptId: opening.id, slots: next});
+      setDraft({promptId: opening.id, handStamp, slots: next});
     } else if (!await props.act({type: 'play', handIndex: index, slot, revision})) return false;
     setSheet(null); return true;
   }
@@ -172,7 +188,7 @@ export function BattleBoard(props: Props) {
     return accepted;
   }
   const winningName = game.players.find(p => p.id === game.winner)?.name;
-  const status = !connected ? 'Reconnecting to your arena…' : busy ? 'Playing your move…' : opening ?
+  const status = !connected ? 'Reconnecting to your arena…' : mulligan ? 'No Basic Pokémon—reshuffling your opening hand…' : busy ? 'Playing your move…' : opening ?
     (plan[0] === null ? 'Drag a Basic Pokémon into your Active Spot' : 'Add Pokémon to your Bench, then confirm') :
     feedback.blocksChoices ? feedback.cue?.kind === 'knockout' ? `${feedback.cue.target?.name || 'Pokémon'} was Knocked Out…` : 'Resolving the attack…' :
     prompt ? prompt.message : game.phase === 'FINISHED' ? (game.winner === 'draw' ? 'A draw. Good game!' : `${winningName} wins!`) :
@@ -190,14 +206,14 @@ export function BattleBoard(props: Props) {
     drag.reason || (hover === null ? 'Lift toward a highlighted Pokémon' : hover === 6 ? 'Release to play this Trainer' :
       `Release to ${drag.card.kind === 'ENERGY' ? 'attach Energy to' : drag.card.evolvesFrom ? 'evolve' : 'place in'} ${hoveredSlot?.card?.name || (hover === 0 ? 'your Active Spot' : `Bench ${hover}`)}`);
 
-  const help = dragInstruction || (!confident && game.phase === 'PLAYER_TURN' ? 'This arena needs the server update for playable-card highlights.' :
+  const help = dragInstruction || (mulligan ? 'No Basic Pokémon in this draw. Your opening hand is being reshuffled.' : !confident && game.phase === 'PLAYER_TURN' ? 'This arena needs the server update for playable-card highlights.' :
     opening ? status : prompt && !isActiveChoice(prompt) ? prompt.message : canAct ? 'Slide your hand to read each card. Lift a glowing card to play it.' : null);
   const hint = props.error || (help !== dismissedHint ? help : null);
   const dismissHint = () => {if (props.error) props.clearError(); else setDismissedHint(help);};
   const trainerPlaying = feedback.cue?.kind === 'move' && feedback.cue.action === 'trainer';
   const arrival = !feedback.blocksChoices && !trainerPlaying && !showDeal ? acquisitions.cue : null;
   const activeChoice = isActiveChoice(prompt);
-  const shortStatus = !connected ? 'RECONNECTING' : busy ? 'PLAYING…' : opening ? 'SETUP' : finished ? 'MATCH OVER' :
+  const shortStatus = !connected ? 'RECONNECTING' : mulligan ? 'RESHUFFLING' : busy ? 'PLAYING…' : opening ? 'SETUP' : finished ? 'MATCH OVER' :
     animationBlocked ? 'RESOLVING…' : prompt ? 'CHOOSE A CARD' : canAct ? 'YOUR TURN' : 'OPPONENT’S TURN';
 
   const focusCard = selectedCard?.card || (sheet?.kind === 'moves' ? me.active.card : null);
@@ -214,7 +230,7 @@ export function BattleBoard(props: Props) {
         `${selectedCard.card.kind === 'ENERGY' ? 'Attach to' : selectedCard.card.evolvesFrom ? 'Evolve' : 'Place in'} ${slot === 0 ? 'Active Spot' : `Bench ${slot}`}${mySlots[slot].card ? ` · ${mySlots[slot].card?.name}` : ''}`}
         onPress={() => place(selectedCard.handIndex!, slot, selectedCard.revision)}/>)}</>}
     {opening && selectedCard?.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
-      const next = [...plan]; next[selectedCard.slot!] = null; setDraft({promptId: opening.id, slots: next}); setSheet(null);
+      const next = [...plan]; next[selectedCard.slot!] = null; setDraft({promptId: opening.id, handStamp, slots: next}); setSheet(null);
     }}/>}
     {!focusFresh && <Text style={styles.detailText}>The board has changed. Close this card and select it again to play.</Text>}
   </> : undefined;
@@ -272,20 +288,20 @@ export function BattleBoard(props: Props) {
       </View>
       <View style={styles.handHeader}><Text style={styles.handTitle}>YOUR HAND <Text style={styles.handCount}> {me.handCount}</Text></Text><Text style={styles.handHint}>Slide to spread · lift to play</Text></View>
       <FanHand cards={visibleHand} width={boardSize.width} server={server} dragging={drag && drag.handStamp === handStamp ? drag.index : null} compact={compact} reduceMotion={reduceMotion}
-        drawing={acquisitions.cue?.handStamp === handStamp ? acquisitions.cue.index : null}
+        hiddenIndices={acquisitions.hiddenIndices}
         focusRequest={acquisitions.cue?.handStamp === handStamp ? acquisitions.cue : acquisitions.focus?.handStamp === handStamp ? acquisitions.focus : undefined}
         start={dragging.start} move={dragging.move} end={(x, y) => void dragging.end(x, y)} cancel={dragging.cancel} inspect={inspectHand}/>
 
       {drag && <Animated.View pointerEvents="none" style={[styles.dragCard, {width: drag.source.width, height: drag.source.height, transform: [...dragging.position.getTranslateTransform(), {scale: dragging.scale}]}]}><CardArt card={drag.card} server={server}/></Animated.View>}
       {!feedback.cue && !arrival && !showDeal && <FloatingHint message={hint} error={!!props.error} dismiss={dismissHint}/>}
       <BattleNotice cue={feedback.cue}/>
-      {showDeal && <OpeningDeal cards={me.hand!} server={server} width={screenWidth} height={rootHeight} reduceMotion={reduceMotion}
+      {showDeal && <OpeningDeal key={`${opening!.id}:${handStamp}`} cards={me.hand!} server={server} width={screenWidth} height={rootHeight} reduceMotion={reduceMotion}
         complete={() => setIntro({phase: game.phase, done: true})}/>}
       {arrival && <CardArrival key={arrival.id} card={arrival.card} kind={arrival.kind} server={server} width={screenWidth} height={rootHeight}
         source={arrival.kind === 'prize' ? prizePoint : deckPoint} caption={arrival.caption} reduceMotion={reduceMotion} complete={() => acquisitions.complete(arrival.id)}/>}
     </View>
 
-    <Modal visible={!!prompt && !opening && hiddenPrompt !== prompt.id && !sheet && !animationBlocked && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
+    <Modal visible={!!prompt && !opening && (!mulligan || !!props.error) && hiddenPrompt !== prompt.id && !sheet && !animationBlocked && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
       <View style={styles.scrim}><View style={[styles.promptSheet, activeChoice && styles.activePromptSheet]}><SheetHeader light={!activeChoice} close={() => setHiddenPrompt(prompt?.id ?? null)}/><ScrollView contentContainerStyle={styles.promptContent}>{prompt && (activeChoice ?
         <ActivePicker key={prompt.id} prompt={prompt} player={me} server={server} disabled={!canInteract} choose={target => props.act({type: 'resolve', promptId: prompt.id, result: [target], revision: room.revision})}/> :
         prompt.type === 'Choose prize' ? <PrizePicker key={prompt.id} prompt={prompt} disabled={!canInteract} choose={(values, source) => {

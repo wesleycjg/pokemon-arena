@@ -6,6 +6,11 @@ var model_cache = {}
 var pose_bounds_cache = {}
 var camera: Camera3D
 var key_light: DirectionalLight3D
+var fill_light: DirectionalLight3D
+var scenery
+var venue_id = ""
+var court_materials = []
+var court_lines = []
 var clock = 0.0
 var reduced = false
 var quality_low = false
@@ -16,6 +21,7 @@ var fx
 var aura: MeshInstance3D
 var reflection: ReflectionProbe
 var environment: Environment
+var sky_material: ProceduralSkyMaterial
 var heights = JSON.parse_string(FileAccess.get_file_as_string("res://species.json"))
 
 func model_scale(pokemon: String, dimensions: Vector3):
@@ -36,6 +42,11 @@ func _ready():
 	env.glow_intensity = 0.4
 	env.glow_bloom = 0.06
 	var world = WorldEnvironment.new()
+	sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_curve = 0.2
+	var sky = Sky.new()
+	sky.sky_material = sky_material
+	env.sky = sky
 	world.environment = env
 	add_child(world)
 	camera = Camera3D.new()
@@ -51,9 +62,10 @@ func _ready():
 	key_light.shadow_enabled = true
 	add_child(key_light)
 	var fill = DirectionalLight3D.new()
+	fill_light = fill
 	fill.rotation_degrees = Vector3(-30, 140, 0)
 	fill.light_color = Color("7bafff")
-	fill.light_energy = 0.45
+	fill.light_energy = 0.18
 	add_child(fill)
 	build_stadium()
 	reflection = ReflectionProbe.new()
@@ -64,6 +76,7 @@ func _ready():
 	add_child(reflection)
 	fx = load("res://effects.gd").new()
 	add_child(fx)
+	set_location("pallet")
 
 func mat(color: Color, glow = false):
 	var m = StandardMaterial3D.new()
@@ -112,6 +125,7 @@ func build_stadium():
 	var marble = ShaderMaterial.new()
 	marble.shader = load("res://marble.gdshader")
 	floor_mesh.material_override = marble
+	court_materials.append(marble)
 	ring(11.4, 0.055, Color("f7cb72"), Vector3(0, 0.01, 0))
 	ring(10.8, 0.025, Color("78dce8"), Vector3(0, 0.01, 0))
 	ring(2.3, 0.045, Color("f7db91"), Vector3(0, 0.01, 0))
@@ -125,51 +139,36 @@ func build_stadium():
 		pad_marble.shader = marble.shader
 		pad_marble.set_shader_parameter("stone_color",Color("244651") if side==0 else Color("164b5b"))
 		pad.material_override = pad_marble
+		court_materials.append(pad_marble)
 		ring(2.5, 0.04, Color("ffa572") if side == 0 else Color("69d2ff"), Vector3(x, 0.1, 0))
-	# The camera side is deliberately open: no posts or walls can cross the battle.
-	var mm = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var seat = BoxMesh.new()
-	seat.size = Vector3(0.48, 0.28, 0.5)
-	mm.mesh = seat
-	mm.instance_count = 5 * 72
-	for row in range(5):
-		for n in range(72):
-			var angle = PI + float(n) / 71.0 * PI
-			var radius = 13.6 + row * 0.8
-			var t = Transform3D(Basis(Vector3.UP, -angle), Vector3(cos(angle)*radius, 1.1+row*0.65, sin(angle)*radius))
-			mm.set_instance_transform(row*72+n, t)
-			mm.set_instance_color(row*72+n, Color("46708b") if n < 36 else Color("86545b"))
-	var seats = MultiMeshInstance3D.new()
-	seats.multimesh = mm
-	var seat_mat = mat(Color.WHITE)
-	seat_mat.vertex_color_use_as_albedo = true
-	seats.material_override = seat_mat
-	add_child(seats)
-	# Curved grandstand fascia and luminous rails stay behind the fighters.
-	for row in range(5):
-		for n in range(36):
-			var a = PI+(n+0.5)/36.0*PI
-			var r = 13.6+row*0.8
-			var fascia = box(Vector3(r*PI/36+0.05,0.5,0.3),Color("1a354b"),Vector3(cos(a)*r,0.8+row*0.65,sin(a)*r))
-			fascia.rotation.y = -a-PI/2
-			var rail = box(Vector3(r*PI/36+0.05,0.035,0.05),Color("e6b969"),Vector3(cos(a)*r,1.02+row*0.65,sin(a)*r),true)
-			rail.rotation.y = -a-PI/2
-	for n in range(7):
-		var angle = PI + float(n) / 6.0 * PI
-		var x = cos(angle)*17
-		var z = sin(angle)*17 - 2
-		box(Vector3(0.14, 8, 0.14), Color("304759"), Vector3(x, 4, z))
-		box(Vector3(2.6, 0.24, 0.4), Color("d1edff"), Vector3(x, 8, z), true)
-		if n in [1,5]:
-			var stadium_light = OmniLight3D.new()
-			stadium_light.position = Vector3(x*0.6,5,z*0.5)
-			stadium_light.light_color = Color("ffd8a1") if n==1 else Color("84dfff")
-			stadium_light.light_energy = 2
-			stadium_light.omni_range = 20
-			add_child(stadium_light)
 	aura = ring(2.8, 0.025, Color("ffdf89"), Vector3(-4.3, 0.12, 0))
+	for child in get_children():
+		if child is MeshInstance3D and child.mesh is TorusMesh and child!=aura:
+			court_lines.append(child)
+	scenery = load("res://kanto_scenery.gd").new()
+	add_child(scenery)
+
+func set_location(id: String):
+	if id==venue_id: return
+	scenery.build(id)
+	venue_id = str(scenery.location.id)
+	var place = scenery.location
+	sky_material.sky_top_color = Color(place.sky)
+	sky_material.sky_horizon_color = Color(place.horizon)
+	sky_material.ground_bottom_color = Color(place.ground)
+	sky_material.ground_horizon_color = Color(place.horizon)
+	environment.background_mode = Environment.BG_SKY
+	environment.ambient_light_color = Color(place.ambient)
+	environment.ambient_light_energy = 0.22
+	key_light.light_color = Color(place.sun)
+	key_light.light_energy = float(place.energy)*0.6
+	fill_light.light_color = Color(place.ambient)
+	for i in range(court_materials.size()):
+		court_materials[i].set_shader_parameter("stone_color",Color(place.stone).darkened(i*0.06))
+	for line in court_lines:
+		line.material_override.albedo_color = Color(place.accent)
+		line.material_override.emission = Color(place.accent)
+	if reflection: reflection.update_mode = ReflectionProbe.UPDATE_ONCE
 
 func bounds(node: Node3D, parent_transform = Transform3D.IDENTITY):
 	var t = parent_transform * node.transform
@@ -337,6 +336,8 @@ func finish():
 
 func _process(delta):
 	clock += delta
+	scenery.reduced = reduced
+	scenery.low = quality_low
 	for fighter in fighters.values():
 		fighter.node.position = Vector3(-4.3 if fighter.index == 0 else 4.3, 0.11, 0)
 		fighter.node.scale = Vector3.ONE

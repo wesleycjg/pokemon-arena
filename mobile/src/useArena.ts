@@ -4,6 +4,7 @@ import { io, Socket } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import type { Room, Session } from './types';
+import {isNewMatch} from './battle/setupState';
 
 const SESSION_KEY = 'arena.session.v1';
 type Reply = { ok: boolean; error?: string; token?: string; code?: string };
@@ -25,6 +26,7 @@ export function parseJoinLink(link: string) {
 
 export function useArena() {
   const [room, setRoom] = useState<Room | null>(null);
+  const [boardKey, setBoardKey] = useState(0);
   const [server, setServer] = useState('');
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +60,10 @@ export function useArena() {
     setServer(base);
     const socket = io(base, { transports: ['websocket'], autoConnect: false, reconnection: true });
     socketRef.current = socket;
-    socket.on('state', (next: Room) => { roomRef.current = next; setRoom(next); setConnected(true); });
+    socket.on('state', (next: Room) => {
+      if (isNewMatch(roomRef.current, next)) {setBoardKey(key => key + 1); setError(null);}
+      roomRef.current = next; setRoom(next); setConnected(true);
+    });
     socket.on('seat-ended', () => {void forgetSeat();});
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => { setConnected(false); setError('Cannot reach the arena. Check Wi-Fi, the TV address, and Local Network access in iPhone Settings.'); setBusy(false); busyRef.current = false; });
@@ -141,5 +146,5 @@ export function useArena() {
     if (roomRef.current?.phoneControls && !await command('leave')) return;
     await forgetSeat();
   }
-  return { room, server, connected, busy, restoring, error, setError, join, command, leave };
+  return { room, boardKey, server, connected, busy, restoring, error, setError, join, command, leave };
 }

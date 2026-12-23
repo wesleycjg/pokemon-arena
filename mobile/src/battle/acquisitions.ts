@@ -18,6 +18,38 @@ export function addedCards(before: Card[], after: Card[]) {
   });
 }
 
+export function arrivalCues(before: Game, game: Game, me: number, room: string): Arrival[] {
+  const old = before.players.find(player => player.id === me), player = game.players.find(player => player.id === me);
+  if (!old?.hand || !player?.hand) return [];
+  const added = addedCards(old.hand, player.hand);
+  const lastId = Math.max(0, ...before.logs.map(log => log.id));
+  const draw = game.logs.find(log => log.id > lastId && log.kind === 'LOG_PLAYER_DRAWS_CARD' &&
+    log.text === `${player.name} draws a card.` && game.activePlayer === me);
+  // The chosen prize becomes public to this phone only after the server puts it in its hand.
+  const prizes = before.phase !== 'SETUP' ? Math.max(0, old.prizes - player.prizes) : 0;
+  const trainer = game.logs.find(log => log.id > lastId && ['LOG_PLAYER_PLAYS_ITEM', 'LOG_PLAYER_PLAYS_SUPPORTER'].includes(log.kind) &&
+    log.text.startsWith(`${player.name} plays `));
+  const trainerName = trainer?.text.slice(`${player.name} plays `.length).replace(/\.$/, '');
+  // These draw effects append cards in order. Use the confirmed deck reduction so
+  // drawing another Bill/Oak still animates even when its name was just discarded.
+  const trainerCount = trainer && ['Bill', 'Professor Oak'].includes(trainerName || '') ?
+    Math.min(player.hand.length, Math.max(0, old.deckCount - player.deckCount)) : 0;
+  if (trainerCount && !prizes) return player.hand.slice(-trainerCount).map((card, ordinal) => ({
+    id: `${room}:trainer:${trainer!.id}:${ordinal}`, kind: 'draw', card, index: player.hand!.length - trainerCount + ordinal,
+    handStamp: handStamp(player.hand), caption: `${trainerName} · CARD ${ordinal + 1} OF ${trainerCount}`,
+  }));
+  if (!added.length) return [];
+  const count = prizes || (draw ? 1 : 0);
+  return added.slice(0, count).map(({card, index}, ordinal) => ({
+    id: `${room}:${game.turn}:${prizes ? `prize:${player.prizes}` : `draw:${draw!.id}`}:${ordinal}`,
+    kind: prizes ? 'prize' : 'draw', card, index, handStamp: handStamp(player.hand),
+  }));
+}
+
+export function pendingHandIndices(queue: Arrival[], hand: Card[] = []): number[] {
+  return [...new Set(queue.filter(item => hand[item.index]?.fullName === item.card.fullName).map(item => item.index))];
+}
+
 export class AcquisitionFeed {
   private previous: Game | null = null;
   private room = '';
@@ -28,31 +60,7 @@ export class AcquisitionFeed {
     const reset = !before || this.room !== room || game.turn < before.turn || game.phase === 'SETUP';
     this.room = room;
     if (reset || !before) return [];
-    const old = before.players.find(player => player.id === me), player = game.players.find(player => player.id === me);
-    if (!old?.hand || !player?.hand) return [];
-    const added = addedCards(old.hand, player.hand);
-    const lastId = Math.max(0, ...before.logs.map(log => log.id));
-    const draw = game.logs.find(log => log.id > lastId && log.kind === 'LOG_PLAYER_DRAWS_CARD' &&
-      log.text === `${player.name} draws a card.` && game.activePlayer === me);
-    // The chosen prize becomes public to this phone only after the server puts it in its hand.
-    const prizes = before.phase !== 'SETUP' ? Math.max(0, old.prizes - player.prizes) : 0;
-    const trainer = game.logs.find(log => log.id > lastId && ['LOG_PLAYER_PLAYS_ITEM', 'LOG_PLAYER_PLAYS_SUPPORTER'].includes(log.kind) &&
-      log.text.startsWith(`${player.name} plays `));
-    const trainerName = trainer?.text.slice(`${player.name} plays `.length).replace(/\.$/, '');
-    // These draw effects append cards in order. Use the confirmed deck reduction so
-    // drawing another Bill/Oak still animates even when its name was just discarded.
-    const trainerCount = trainer && ['Bill', 'Professor Oak'].includes(trainerName || '') ?
-      Math.min(player.hand.length, Math.max(0, old.deckCount - player.deckCount)) : 0;
-    if (trainerCount && !prizes) return player.hand.slice(-trainerCount).map((card, ordinal) => ({
-      id: `${room}:trainer:${trainer!.id}:${ordinal}`, kind: 'draw', card, index: player.hand!.length - trainerCount + ordinal,
-      handStamp: handStamp(player.hand), caption: `${trainerName} · CARD ${ordinal + 1} OF ${trainerCount}`,
-    }));
-    if (!added.length) return [];
-    const count = prizes || (draw ? 1 : 0);
-    return added.slice(0, count).map(({card, index}, ordinal) => ({
-      id: `${room}:${game.turn}:${prizes ? `prize:${player.prizes}` : `draw:${draw!.id}`}:${ordinal}`,
-      kind: prizes ? 'prize' : 'draw', card, index, handStamp: handStamp(player.hand),
-    }));
+    return arrivalCues(before, game, me, room);
   }
 }
 

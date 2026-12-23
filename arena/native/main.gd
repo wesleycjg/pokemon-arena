@@ -19,6 +19,9 @@ var low = false
 var asset_root = ""
 var testing = false
 var closing = false
+var venue_mode = "tour"
+var venues = JSON.parse_string(FileAccess.get_file_as_string("res://kanto_locations.json"))
+var venue_rotation = preload("res://venue_rotation.gd").new()
 
 func _ready():
 	get_tree().auto_accept_quit = false
@@ -29,6 +32,8 @@ func _ready():
 	sound = settings.get_value("audio","sound",0.7)
 	reduced = settings.get_value("display","reduced",false)
 	low = settings.get_value("display","low",false)
+	venue_mode = settings.get_value("display","venue","tour")
+	venue_rotation.restore(settings.get_value("display","tour",{}))
 	stadium = load("res://stadium.gd").new()
 	stadium.asset_root = asset_root
 	stadium.reduced = reduced
@@ -40,6 +45,7 @@ func _ready():
 	hud = load("res://hud.gd").new()
 	hud.asset_root = asset_root
 	canvas.add_child(hud)
+	apply_venue()
 	audio = load("res://audio.gd").new()
 	add_child(audio)
 	audio.set_volumes(music,sound)
@@ -64,15 +70,27 @@ func save_settings():
 	settings.set_value("audio","sound",sound)
 	settings.set_value("display","reduced",reduced)
 	settings.set_value("display","low",low)
+	settings.set_value("display","venue",venue_mode)
 	settings.save("user://settings.cfg")
 	audio.set_volumes(music,sound)
 	stadium.reduced = reduced
 	stadium.quality_low = low
+	apply_venue()
+
+func apply_venue():
+	var chosen = venues[int(venue_rotation.state.index)]
+	if venue_mode!="tour":
+		for venue in venues:
+			if venue.id==venue_mode: chosen=venue
+	stadium.set_location(str(chosen.id))
+	hud.venue_name = str(chosen.name)
+	hud.venue_caption = "KANTO TOUR · %02d / %02d" % [int(venue_rotation.state.index)+1,venues.size()] if venue_mode=="tour" else "KANTO · "+str(chosen.subtitle).to_upper()
+	hud.queue_redraw()
 
 func build_menu(canvas):
 	menu = PanelContainer.new()
-	menu.position = Vector2(670,220)
-	menu.size = Vector2(580,650)
+	menu.position = Vector2(670,105)
+	menu.size = Vector2(580,870)
 	var style = StyleBoxFlat.new()
 	style.bg_color = Color("102539fa")
 	style.set_corner_radius_all(20)
@@ -85,6 +103,21 @@ func build_menu(canvas):
 	title.text = "STADIUM SETTINGS"
 	title.add_theme_font_size_override("font_size",29)
 	list.add_child(title)
+	var venue_label = Label.new()
+	venue_label.text = "Arena scenery"
+	venue_label.add_theme_font_size_override("font_size",22)
+	list.add_child(venue_label)
+	var venue_picker = OptionButton.new()
+	venue_picker.add_item("Kanto tour · new scenery each match")
+	for i in range(venues.size()):
+		venue_picker.add_item(venues[i].name)
+		if venues[i].id==venue_mode: venue_picker.select(i+1)
+	venue_picker.custom_minimum_size.y = 44
+	venue_picker.add_theme_font_size_override("font_size",21)
+	venue_picker.item_selected.connect(func(index):
+		venue_mode = "tour" if index==0 else str(venues[index-1].id)
+		save_settings())
+	list.add_child(venue_picker)
 	for item in [["Music",music],["Effects & Pokémon cries",sound]]:
 		var label = Label.new()
 		label.text = item[0]
@@ -190,6 +223,10 @@ func receive(value: Dictionary):
 		"qr": hud.load_qr(value.png)
 		"state":
 			room = value.room
+			if venue_rotation.observe(str(room.code),room.get("game")):
+				settings.set_value("display","tour",venue_rotation.state)
+				settings.save("user://settings.cfg")
+			apply_venue()
 			hud.room = room
 			hud.info = value.get("info",{})
 			if not str(value.get("qr", "")).is_empty(): hud.load_qr(value.qr)
@@ -262,10 +299,15 @@ func capture(file: String):
 	var fixture_file = ""
 	var move = ""
 	var entrance_time = -1.0
+	var venue = "pallet"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fixture="): fixture_file = arg.trim_prefix("--fixture=")
 		if arg.begins_with("--move="): move = arg.trim_prefix("--move=")
 		if arg.begins_with("--entrance-time="): entrance_time = float(arg.trim_prefix("--entrance-time="))
+		if arg.begins_with("--venue="): venue = arg.trim_prefix("--venue=")
+	stadium.set_location(venue)
+	hud.venue_name = str(stadium.scenery.location.name)
+	hud.venue_caption = "KANTO · "+str(stadium.scenery.location.subtitle).to_upper()
 	if not fixture_file.is_empty():
 		room = JSON.parse_string(FileAccess.get_file_as_string(fixture_file))
 		hud.room = room
