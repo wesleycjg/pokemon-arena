@@ -346,3 +346,10 @@ Validation: 262 Arena tests pass locally and in the release container; 93 mobile
 Preview delivery was published and verified for build 4 update `01a2a4eb-d66e-7f8f-91e2-c5ceb4bce126` (group `af5c5ffd-2cb2-4ee4-a99a-81999502f73d`) and build 3 update `01a2a4ec-faa6-7cdb-883e-18b370592b1c` (group `751a7435-6634-4ef2-a01d-06cca8b82995`). Both native fingerprints are unchanged. Apply **Settings → Check for app updates → Restart**; no reinstall is required.
 
 With approval to clear the connected room, server release `20261223T215929Z-decks-packs` was activated after verified backup `collection-20261223T220230397761Z.sqlite`. Public health, SQLite integrity and both trainer summaries confirm the new pack guarantees. Before/after comparisons preserve profiles, inventory, decks, pack receipts and points history. The separate Fire TV browser release remains active.
+
+
+## Direct Play home screen — 23 December 2026
+
+The large “A new way to play together” introductory panel and its decorative card fan are removed. Play now starts with the trainer profile and points, followed by unopened packs and stadium controls. The compact app heading, sync notices and menu remain available. Removed the unused panel styles and artwork import.
+
+TypeScript and Expo lint pass. EAS exported and published both iOS bundles with unchanged native fingerprints; delivery was verified for build 4 update `01a2a4f2-921f-7b91-8e6c-6cd5e552b32d` (group `0e5e2176-a7ca-4a60-8c70-33213e679a7a`) and build 3 update `01a2a4f3-2f67-7f95-89cb-c5cff10b5798` (group `646c360c-4b3d-44e1-bb32-aad3861892e1`). Apply **Settings → Check for app updates → Restart**. This is a phone-only update; the Arena server and current room were left running.
