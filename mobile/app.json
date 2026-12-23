@@ -4,6 +4,7 @@
     "slug": "pokemon-arena",
     "owner": "wesleycjgpreview",
     "version": "0.1.0",
+    "icon": "./assets/arena-icon-v1.png",
     "orientation": "portrait",
     "scheme": "pokemonarena",
     "userInterfaceStyle": "light",
