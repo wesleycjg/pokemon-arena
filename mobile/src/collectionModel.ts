@@ -1,5 +1,5 @@
 import type {SavedDeck} from './deckStorage';
-export type Tier={id:string;name:string;cost:number;kind?:'energy'|'booster';cardCount?:number;odds:{rare:number;art:number;shiny:number}};
+export type Tier={id:string;name:string;cost:number;kind?:'energy'|'booster';cardCount?:number;guaranteed?:'rare'|'ex';odds:{rare:number;art:number;shiny:number}};
 export type Pack={id:string;tier:string};
 export type Receipt=Pack&{cards:string[];openedAt:string};
 export type Collection={id:string;name:string;starterDeck:string;points:number;inventory:Record<string,number>;totalCards:number;uniqueCards:number;packs:Pack[];openedPacks?:Receipt[];decks:SavedDeck[];tiers:Tier[];rewardPerTask:number;history:{delta:number;reason:string;createdAt:string}[];rewardsSince:string};

@@ -10,6 +10,7 @@ const pools={
  uncommon:LIBRARY.filter(c=>!c.shiny&&c.rarity==='Uncommon'),
  energy:LIBRARY.filter(c=>c.set==='SVE'),
  rare:LIBRARY.filter(c=>!c.shiny&&['Rare','Double Rare'].includes(c.rarity)),
+ ex:LIBRARY.filter(c=>!c.shiny&&c.rarity==='Double Rare'&&c.name.endsWith(' ex')),
  art:LIBRARY.filter(c=>!c.shiny&&['Illustration Rare','Ultra Rare','Special Illustration Rare','Hyper Rare'].includes(c.rarity)),
  shiny:LIBRARY.filter(c=>c.shiny)
 };
@@ -67,15 +68,17 @@ class CollectionStore {
    const packId=randomUUID();this.db.prepare('INSERT INTO ledger VALUES(?,?,?,?,?)').run(`pack:${packId}`,id,-pack.cost,pack.kind==='energy'?'Energy Pack':`${pack.name} booster`,this.now());
    this.db.prepare('INSERT INTO packs VALUES(?,?,?,?,?,NULL,NULL)').run(packId,id,tier,requestId,this.now());return {id:packId,tier};});
  }
- pull(tier){if(!Object.hasOwn(TIERS,tier))throw Error('Choose a pack.');const pick=pool=>pool[this.random(pool.length)].fullName;
+ pull(tier,{starterBonus=false}={}){if(!Object.hasOwn(TIERS,tier))throw Error('Choose a pack.');const pick=pool=>pool[this.random(pool.length)].fullName;
   if(TIERS[tier].kind==='energy')return Array.from({length:TIERS[tier].cardCount},()=>pick(pools.energy));
   const roll=this.random(100),odds=TIERS[tier].odds;
   const hit=roll<odds.shiny?'shiny':roll<odds.shiny+odds.art?'art':'rare';
-  return [...Array.from({length:4},()=>pick(pools.common)),...Array.from({length:2},()=>pick(pools.uncommon)),pick(pools.energy),pick(pools[hit])];
+  if(starterBonus)return [pick(pools.energy),pick(pools[hit])];
+  const guaranteed=TIERS[tier].guaranteed;
+  return [...Array.from({length:guaranteed?3:4},()=>pick(pools.common)),...Array.from({length:2},()=>pick(pools.uncommon)),pick(pools.energy),...(guaranteed?[pick(pools[guaranteed])]:[]),pick(pools[hit])];
  }
  open(id,packId){return this.transaction(()=>{const pack=this.db.prepare('SELECT * FROM packs WHERE id=? AND profile_id=?').get(packId,id);if(!pack)throw Error('This pack does not belong to your profile.');if(pack.opened_at)return {id:pack.id,tier:pack.tier,cards:JSON.parse(pack.cards),openedAt:pack.opened_at};
   const profile=this.db.prepare('SELECT starter_deck FROM profiles WHERE id=?').get(id),starter=DECKS.find(d=>d.id===profile.starter_deck);
-  const cards=pack.tier==='starter'?[...starter.cards,...this.pull('silver').slice(-2)]:this.pull(pack.tier),openedAt=this.now();
+  const cards=pack.tier==='starter'?[...starter.cards,...this.pull('silver',{starterBonus:true})]:this.pull(pack.tier),openedAt=this.now();
   const add=this.db.prepare('INSERT INTO inventory VALUES(?,?,1) ON CONFLICT(profile_id,card) DO UPDATE SET count=count+1');for(const card of cards)add.run(id,card);
   this.db.prepare('UPDATE packs SET opened_at=?,cards=? WHERE id=?').run(openedAt,JSON.stringify(cards),pack.id);
   if(pack.tier==='starter')this.db.prepare('INSERT OR IGNORE INTO decks VALUES(?,?,?,?)').run('starter-v1',id,starter.name,JSON.stringify(starter.cards));

@@ -60,17 +60,17 @@ The preview is designed for a trusted home LAN. Keep port 3000 off the public in
 
 The catalog contains **247 prints**: all 207 Scarlet & Violet—151 cards, eight Basic Energy cards, and 32 Paldean Fates shiny Kanto prints. There are 151 distinct original species. Card definitions include their printed HP, attacks, Abilities, retreat, Weakness and Resistance. Alternate art does not bypass the four-copies-by-name rule. Modern rules include first-player attack restrictions, ex prize counts, modern Burn, Fossils, Tools, Stadiums and Alakazam's Bench attack. Classic definitions remain only for regression fixtures.
 
-On the phone, scan the TV room code, choose Wesley or Taryn, and enter that profile's **10-character pairing code**. Codes appear only in rooms created from the host's loopback connection, disappear once claimed and are never sent to player projections. The profile credential is stored in iOS SecureStore. The home screen has Play, Collection, Packs and Settings tabs; deck drafts are saved with the profile on the arena.
+On the phone, scan the TV room code, choose Wesley or Taryn, and enter that profile's **10-character pairing code**. Codes appear only in rooms created from the host's loopback connection, disappear once claimed and are never sent to player projections. The profile credential is stored in iOS SecureStore. The home menu has Play, Collection, Deck Builder, Packs and Settings. Deck Builder opens saved decks directly and supports owned-card editing offline; changes sync to the trainer profile after reconnecting.
 
 Each profile receives exactly one unopened **Starter Arena Pack**: its complete 60-card starter deck, one bonus Basic Energy and one bonus hit using Silver odds. Open it from Packs before readying for a match. Opening results are committed before animation and replayed safely on retry; closing the reveal never loses cards. Owned counts and the matching print are checked on deck selection, Ready and Replay.
 
-| Booster | Cost | Rare slot: rare | Rare artwork | Shiny |
-|---|---:|---:|---:|---:|
-| Bronze | 20 points | 95% | 3% | 2% |
-| Silver | 50 points | 77% | 15% | 8% |
-| Gold | 100 points | 50% | 25% | 25% |
+| Booster | Cost | Extra guaranteed card | Bonus slot: rare | Rare artwork | Shiny |
+|---|---:|---|---:|---:|---:|
+| Bronze | 20 points | — | 95% | 3% | 2% |
+| Silver | 50 points | Rare or Double Rare Pokémon | 77% | 15% | 8% |
+| Gold | 100 points | Standard ex Pokémon | 0% | 50% | 50% |
 
-A booster contains four Common, two Uncommon, one Basic Energy and one hit from the table. Duplicates are possible. Shiny odds apply to the hit slot, not each card. Costs, odds and the default **10 points per completed PiP task** are configured in `arena/economy.json`.
+All boosters contain eight cards. Bronze contains four Common, two Uncommon, one Basic Energy and one hit from the table. Silver and Gold replace one Common with their extra guaranteed card, so Gold always contains an ex Pokémon plus rare artwork or a shiny. These odds apply only to the final bonus slot; duplicates are possible. Existing opened receipts retain their original cards. Unopened packs use the current rules when opened. The app reads guarantee metadata from the server so the shop, sealed pack and reveal agree with the active rules. Costs, guarantees, odds and the default **10 points per completed PiP task** are configured in `arena/economy.json`.
 
 The **Energy Pack costs 20 PiP points** and contains **10 random Basic Energy cards**. Each card independently selects from Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness and Metal with equal probability. Duplicates are possible; there is no guaranteed distribution or rare slot. It uses the same transactional purchase, ownership and recoverable receipt flow as boosters. The phone shows its teal foil wrapper, correct ten-card contents and an individual reveal for every card.
 
@@ -333,3 +333,16 @@ All 259 Arena tests pass locally and in the staged release container, and 92 mob
 Phone preview delivery is verified for build 4 update `01a2a4d4-e000-76cc-9e2c-1611b8b550b9` (group `8056d2a8-5f21-4b69-b82a-187c28b49354`) and build 3 update `01a2a4d6-5b19-785e-bbf8-80a9f47985a6` (group `d4e56404-4978-48d7-b383-bbdaad9c1f65`). Apply **Settings → Check for app updates → Restart**; no reinstall is required.
 
 The user approved the restart and clearing the current room. After a fresh verified SQLite backup, server release `20261223T213338Z-energy` was activated and `current` updated. The container and public health check are healthy. Read-only checks of both trainer summaries confirm the Energy Pack costs 20 points and contains ten cards. Existing profiles, owned card counts, saved decks and all previous points-ledger entries were preserved; SQLite integrity is OK. No household pack was purchased or opened during verification. The separate Fire TV browser release remains active. Open Packs after applying the phone update to see the Energy Pack.
+
+
+## Deck Builder menu and booster guarantees — 23 December 2026
+
+The home menu now includes **Deck Builder**, opening saved decks directly without a TV connection. It retains owned-card filters, offline edits and queued syncing. Unpaired phones are directed to pair their trainer profile; an unavailable catalog shows a retry instead of an endless spinner.
+
+The booster audit found that the old tiers shared seven filler cards and a single hit slot, allowing a Gold pack to contain only a regular rare even though its artwork/shiny odds were higher. At unchanged prices and eight cards per booster, Silver now replaces one Common with a guaranteed Rare/Double Rare Pokémon, while Gold replaces one Common with a guaranteed standard ex and gives its last slot 50% rare artwork / 50% shiny. Bronze remains unchanged. Starter bonuses still contain one Basic Energy and one Silver-odds hit. Previously opened receipts never reroll; existing unopened packs use the new rules. Shop and reveal descriptions follow server guarantee metadata, including during a staggered app/server rollout.
+
+Validation: 262 Arena tests pass locally and in the release container; 93 mobile tests, TypeScript, Expo lint and both iOS exports pass. New coverage enumerates every rarity roll, preserves starter composition, verifies retry-safe awards and ensures old receipts do not change. No household cards or points were consumed during tests. Physical iPhone menu layout remains for device review.
+
+Preview delivery was published and verified for build 4 update `01a2a4eb-d66e-7f8f-91e2-c5ceb4bce126` (group `af5c5ffd-2cb2-4ee4-a99a-81999502f73d`) and build 3 update `01a2a4ec-faa6-7cdb-883e-18b370592b1c` (group `751a7435-6634-4ef2-a01d-06cca8b82995`). Both native fingerprints are unchanged. Apply **Settings → Check for app updates → Restart**; no reinstall is required.
+
+With approval to clear the connected room, server release `20261223T215929Z-decks-packs` was activated after verified backup `collection-20261223T220230397761Z.sqlite`. Public health, SQLite integrity and both trainer summaries confirm the new pack guarantees. Before/after comparisons preserve profiles, inventory, decks, pack receipts and points history. The separate Fire TV browser release remains active.

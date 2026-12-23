@@ -8,8 +8,8 @@ import {deckIssues,missingEvolutions,type LibraryCard} from './deckRules';
 import {deckTypes,filterDeckCards,type DeckType} from './deckFilters';
 import {loadDecks,saveDeck,type SavedDeck} from './deckStorage';
 import type {CardCatalog} from './cardCatalog';
-type Props={catalog:CardCatalog|null;syncStatus:string;canSelectDeck?:boolean;server:string;busy:boolean;selectDeck:(deck:SavedDeck)=>Promise<boolean>;close:()=>void;inventory:Record<string,number>;accountDecks?:SavedDeck[];saveAccountDeck?:(deck:SavedDeck,baseline?:SavedDeck|null)=>Promise<void>};
-export function DeckBuilder({catalog,syncStatus,canSelectDeck=true,server,busy,selectDeck,close,inventory,accountDecks,saveAccountDeck}:Props){
+type Props={catalog:CardCatalog|null;catalogError?:string;reloadCatalog?:()=>void;syncStatus:string;canSelectDeck?:boolean;server:string;busy:boolean;selectDeck:(deck:SavedDeck)=>Promise<boolean>;close:()=>void;inventory:Record<string,number>;accountDecks?:SavedDeck[];saveAccountDeck?:(deck:SavedDeck,baseline?:SavedDeck|null)=>Promise<void>};
+export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSelectDeck=true,server,busy,selectDeck,close,inventory,accountDecks,saveAccountDeck}:Props){
  const saveLock=useRef(false);
  const [localSaved,setLocalSaved]=useState<SavedDeck[]>([]),[draft,setDraft]=useState<SavedDeck|null>(null),[baseline,setBaseline]=useState<SavedDeck|null>(null);
  const [query,setQuery]=useState(''),[kind,setKind]=useState<LibraryCard['kind']>('POKEMON'),[element,setElement]=useState<DeckType>('ALL'),[onlyDeck,setOnlyDeck]=useState(false),[inspect,setInspect]=useState<LibraryCard|null>(null),[error,setError]=useState(''),[saving,setSaving]=useState(false);
@@ -24,10 +24,10 @@ export function DeckBuilder({catalog,syncStatus,canSelectDeck=true,server,busy,s
  async function persist(use=false){if(saveLock.current||!draft||!draft.name.trim())return;saveLock.current=true;setSaving(true);setError('');try{const d={...draft,name:draft.name.trim()};if(saveAccountDeck){await saveAccountDeck(d,baseline);}else{await saveDeck(d);setLocalSaved(await loadDecks());}if(use){if(await selectDeck(d))close();else setError('The deck was saved, but could not be selected. Try again from the lobby.');}else{setDraft(null);}}catch(e){setError((e as Error).message);}finally{saveLock.current=false;setSaving(false);}}
  function create(name='My Kanto deck',cards:string[]=[]){setBaseline(null);setDraft({id:Crypto.randomUUID(),name,cards:[...cards]});setOnlyDeck(false);setKind('POKEMON');clearFilters();setError('');}
  return <Modal visible animationType="slide" onRequestClose={close}><SafeAreaView style={s.scene}>
-  <View style={s.header}><View style={s.grow}><Text style={s.kicker}>KANTO COLLECTION</Text><Text style={s.title}>{draft?'Build your deck':'All 151. Your way.'}</Text></View><Pressable onPress={close} accessibilityLabel="Close deck builder" style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
+  <View style={s.header}><View style={s.grow}><Text style={s.kicker}>KANTO COLLECTION</Text><Text style={s.title}>{draft?'Build your deck':'Deck Builder'}</Text></View><Pressable onPress={close} accessibilityLabel="Close deck builder" style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
   <Text style={[s.muted,{paddingHorizontal:20,paddingBottom:12}]}>{syncStatus}</Text>
   {!!error&&<Pressable onPress={()=>setError('')} style={s.error}><Text style={s.errorText}>{error}</Text></Pressable>}
-  {!catalog&&!error?<ActivityIndicator color="#ffdb86"/>:catalog&&!draft?<ScrollView contentContainerStyle={s.home}>
+  {!catalog?<View style={s.home}>{catalogError?<><Text style={s.body}>{catalogError}</Text><Pressable accessibilityRole="button" onPress={reloadCatalog} style={s.primary}><Text style={s.primaryText}>Retry card library</Text></Pressable></>:<><ActivityIndicator color="#ffdb86"/><Text style={s.body}>Loading your card library…</Text></>}</View>:catalog&&!draft?<ScrollView contentContainerStyle={s.home}>
    <Text style={s.body}>Build a 60-card deck from your own Pokémon, Trainer and Energy cards. Only cards in your collection appear here.</Text>
    <Pressable onPress={()=>create()} style={s.primary}><Text style={s.primaryText}>Create a deck +</Text></Pressable>
    <Text style={s.section}>Your decks</Text>{!saved.length&&<Text style={s.muted}>Your decks are saved with your trainer profile.</Text>}

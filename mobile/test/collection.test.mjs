@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {collectionAfterOpening,packRevealItems,snapshotGate} from '../src/collectionModel.ts';
-import {packName,packContents,packAccent} from '../src/packDetails.ts';
+import {packName,packContents,packAccent,packGuarantee} from '../src/packDetails.ts';
 const starter={id:'starter-1',tier:'starter',cards:[...Array(4).fill('Charmander MEW'),...Array(56).fill('Basic Fire Energy SVE'),'Basic Fire Energy SVE','Charizard ex MEW'],openedAt:'2026-12-23T14:00:00Z'};
 const empty={id:'wesley',inventory:{},totalCards:0,uniqueCards:0,packs:[{id:starter.id,tier:'starter'}],decks:[]};
 test('an opening populates the collection from its receipt without depending on another fetch',()=>{
@@ -25,4 +25,11 @@ test('Energy Pack copy and reveal show ten cards and never re-award duplicate pu
  assert.equal(packName('energy'),'Energy Pack');assert.match(packContents('energy'),/10 random Basic Energy/);assert.match(packContents('energy'),/Duplicates/);assert.notEqual(packAccent('energy'),packAccent('bronze'));
  const items=packRevealItems(receipt);assert.equal(items.length,10);assert.ok(items.every(item=>item.count===1&&!item.bonus));
  const after=collectionAfterOpening(profile,receipt);assert.equal(after.totalCards,10);assert.equal(after.inventory['Basic Grass Energy SVE'],10);assert.deepEqual(collectionAfterOpening(after,receipt),after);
+});
+test('pack descriptions follow server guarantees and stay accurate before the backend upgrade',()=>{
+ assert.match(packContents('gold','ex'),/1 guaranteed ex Pokémon and 1 rare-art or shiny card/);
+ assert.match(packContents('silver','rare'),/1 guaranteed rare or ex Pokémon and 1 bonus rare slot/);
+ assert.match(packGuarantee('ex'),/GUARANTEED ex/);assert.equal(packGuarantee(undefined),'');
+ assert.doesNotMatch(packContents('gold'),/guaranteed/);
+ assert.match(packContents('energy'),/10 random Basic Energy/);assert.match(packContents('starter'),/60-card battle deck/);
 });
