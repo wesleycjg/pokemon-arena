@@ -4,64 +4,83 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import {normaliseServer} from './useArena';
 import type {SavedDeck} from './deckStorage';
-import {collectionAfterOpening,snapshotGate} from './collectionModel';
 import {LAST_COLLECTION_SERVER,collectionOrigin,profileStorageKey} from './collectionConnection';
 import type {Collection,Receipt,Pack} from './collectionModel';
+import {OfflineCollection,isOfflineState,isCollection,type SyncFailure} from './offlineCollection';
+import {offlineStorage} from './offlineStorage';
+import {useCardCatalog} from './cardCatalog';
 export type {Collection,Receipt,Tier,Pack} from './collectionModel';
+const emptyView={profile:null,pendingCount:0,blocked:[],lastSynced:'',notice:''};
 export function useCollection(){
- const [lastArena,setLastArena]=useState(''),[restored,setRestored]=useState(false),[authAttempt,setAuthAttempt]=useState(0);
- let base='';try{const origin=collectionOrigin(lastArena);if(origin)base=normaliseServer(origin);}catch{}
- const [stored,setStored]=useState<{base:string;profile:Collection|null}>({base:'',profile:null}),[auth,setAuth]=useState({base:'',token:''}),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const authRevision=useRef(0),lock=useRef(false),gate=useRef(snapshotGate()),currentBase=useRef(base);
- useEffect(()=>{currentBase.current=base;},[base]);
- const profile=stored.base===base?stored.profile:null,token=auth.base===base?auth.token:'';
- const key=base?profileStorageKey(base):'';
- const remember=useCallback(()=>{setLastArena(base);void SecureStore.setItemAsync(LAST_COLLECTION_SERVER,base).catch(()=>{});},[base]);
+ const base=normaliseServer(collectionOrigin('')),key=profileStorageKey(base),catalog=useCardCatalog(base);
+ const [auth,setAuth]=useState({base:'',token:''}),[restoring,setRestoring]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [connection,setConnection]=useState<'checking'|'online'|'offline'|'pairing'>('checking'),[syncing,setSyncing]=useState(false);
+ const token=auth.base===base?auth.token:'',scope=`${base}|${token}`;
+ const [snapshot,setSnapshot]=useState<{scope:string;view:ReturnType<OfflineCollection['view']>}>({scope:'',view:emptyView});
+ const bound=useRef<{scope:string;store:OfflineCollection}|null>(null),lock=useRef(false),authRevision=useRef(0);
+ const view=snapshot.scope===scope?snapshot.view:emptyView;
  const request=useCallback(async(path:string,body?:object,credential=token)=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
    const response=await fetch(`${base}/api/${path}`,{signal:controller.signal,cache:'no-store',method:body?'POST':'GET',headers:{'Content-Type':'application/json','Cache-Control':'no-cache',...(credential?{Authorization:`Bearer ${credential}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
-   const data=await response.json();if(!response.ok){const failure=Error(data.error||'The collection could not be loaded.');if(data.error==='Pair your trainer profile first.'&&credential===token&&token){authRevision.current++;setAuth({base,token:''});setStored({base,profile:null});void SecureStore.deleteItemAsync(key);}throw failure;}return data;
-  }catch(e){if(controller.signal.aborted)throw Error('The collection server took too long to reply. Check your connection. Your saved packs are safe.');throw e;}
+   const data=await response.json();if(!response.ok)throw Object.assign(Error(data.error||'The collection could not be loaded.'),{status:response.status,code:data.error==='Pair your trainer profile first.'?'AUTH_REQUIRED':data.code,currentDeck:data.currentDeck});return data;
+  }catch(e){if(controller.signal.aborted)throw Error('The server is unavailable. Your saved decks stay on this iPhone.');throw e;}
   finally{clearTimeout(timer);}
- },[base,token,key]);
- useEffect(()=>{let live=true;void SecureStore.getItemAsync(LAST_COLLECTION_SERVER).then(v=>{if(live&&v)setLastArena(v);}).catch(()=>{}).finally(()=>{if(live)setRestored(true);});return()=>{live=false;};},[]);
+ },[base,token]);
  useEffect(()=>{
-  let live=true;const revision=++authRevision.current;gate.current.invalidate();if(!key||!restored)return;
-  void SecureStore.getItemAsync(key).then(value=>{if(live&&revision===authRevision.current){setAuth({base,token:value||''});setError('');}}).catch(()=>{if(live)setError('Could not restore your trainer pairing on this phone. Try again.');});
+  let live=true;const revision=++authRevision.current;
+  void SecureStore.getItemAsync(key).then(value=>{if(live&&revision===authRevision.current){setRestoring(!!value);setConnection('checking');setAuth({base,token:value||''});}})
+   .catch(()=>{if(live){setError('Could not restore your trainer pairing on this phone.');setRestoring(false);}});
   return()=>{live=false;};
- },[key,base,restored,authAttempt]);
+ },[base,key]);
  const refresh=useCallback(async()=>{
-  if(!base||lock.current)return;
-  if(!token){setAuthAttempt(n=>n+1);return;}
-  const ticket=gate.current.begin(),data=await request('collection');
-  if(gate.current.accepts(ticket)&&currentBase.current===base){setStored({base,profile:data});setError('');remember();}
- },[base,token,request,remember]);
+  const current=bound.current;if(!current||current.scope!==scope)return;
+  setSyncing(true);
+  try{await current.store.sync();if(bound.current===current){setConnection('online');setError('');}}
+  catch(e){if(bound.current===current){const failure=e as SyncFailure;setConnection(failure.code==='AUTH_REQUIRED'?'pairing':'offline');if(failure.code==='AUTH_REQUIRED')setError('Reconnect your trainer profile. Your offline decks have been kept.');}}
+  finally{if(bound.current===current)setSyncing(false);}
+ },[scope]);
  useEffect(()=>{
-  if(!base||!restored)return;let live=true;
-  const poll=()=>refresh().catch(e=>live&&setError(e.message));void poll();
-  const timer=setInterval(poll,15000),subscription=AppState.addEventListener('change',state=>{if(state==='active')void poll();});
-  return()=>{live=false;clearInterval(timer);subscription.remove();};
- },[refresh,base,restored]);
+  let live=true,unsubscribe:(()=>void)|undefined;bound.current=null;
+  if(!token)return;
+  void (async()=>{
+   const storage=await offlineStorage(`collection:${scope}`,isOfflineState);
+   const store=await new OfflineCollection({storage,transport:{profile:()=>request('collection'),save:(deck,expected)=>request('collection/decks',{deck,expected})},uuid:()=>Crypto.randomUUID()}).restore();
+   if(!live)return;bound.current={scope,store};
+   const update=()=>{if(live)setSnapshot({scope,view:store.view()});};unsubscribe=store.subscribe(update);update();setRestoring(false);void refresh();
+  })().catch(e=>{if(live){setError((e as Error).message);setRestoring(false);}});
+  return()=>{live=false;unsubscribe?.();bound.current=null;};
+ },[scope,token,request,refresh]);
+ useEffect(()=>{
+  if(!token)return;
+  const timer=setInterval(()=>void refresh(),15000),listener=AppState.addEventListener('change',state=>{if(state==='active')void refresh();});
+  return()=>{clearInterval(timer);listener.remove();};
+ },[token,refresh]);
+ const currentStore=()=>{if(!bound.current||bound.current.scope!==scope)throw Error('Connect once to save your trainer collection on this phone.');return bound.current.store;};
  async function perform<T,>(fn:()=>Promise<T>):Promise<T|undefined>{
-  if(lock.current)return;lock.current=true;gate.current.invalidate();setBusy(true);setError('');
+  if(lock.current)return;lock.current=true;setBusy(true);setError('');
   try{return await fn();}catch(e){setError((e as Error).message);}finally{lock.current=false;setBusy(false);}
  }
- const pair=(id:string,code:string)=>perform(async()=>{const data=await request('profiles/pair',{profileId:id,code});authRevision.current++;await SecureStore.setItemAsync(key,data.token);setAuth({base,token:data.token});setStored({base,profile:data.profile});remember();return data.profile as Collection;});
+ const pair=(id:string,code:string)=>perform(async()=>{
+  const data=await request('profiles/pair',{profileId:id,code},'');if(!isCollection(data.profile))throw Error('The trainer profile could not be loaded.');
+  authRevision.current++;await SecureStore.setItemAsync(key,data.token);
+  try{
+   const prior=await bound.current?.store.copyState(),storage=await offlineStorage(`collection:${base}|${data.token}`,isOfflineState);
+   await storage.save({profile:data.profile,pending:prior&&prior.profile?.id===data.profile.id?prior.pending:[],lastSynced:new Date().toISOString(),notice:prior&&prior.profile?.id===data.profile.id?prior.notice:''});
+  }finally{setRestoring(true);setConnection('checking');setAuth({base,token:data.token});}
+  void SecureStore.setItemAsync(LAST_COLLECTION_SERVER,base).catch(()=>{});return data.profile as Collection;
+ });
+ const online=connection==='online';
+ const requireOnline=()=>{if(!online)throw Error('Reconnect to open packs, spend points or change your trainer name. Deck edits can be saved offline.');};
  const buy=(tier:string,requestId:string)=>perform(async()=>{
-  const data=await request('collection/buy',{tier,requestId});
-  if(currentBase.current===base)setStored(old=>({base,profile:data.profile||(old.base===base&&old.profile?{...old.profile,packs:[...old.profile.packs.filter(p=>p.id!==data.pack.id),data.pack]}:null)}));
-  return data.pack as Pack;
+  requireOnline();return currentStore().remote(async()=>{const data=await request('collection/buy',{tier,requestId});return {profile:data.profile,value:data.pack as Pack};});
  });
  const open=(packId:string)=>perform(async()=>{
-  const data=await request('collection/open',{packId});
-  if(!data.receipt?.cards?.length)throw Error('The collection server did not return the pack contents. Tap Open again to recover your saved pack.');
-  if(currentBase.current===base)setStored(old=>({base,profile:data.profile||(old.base===base&&old.profile?collectionAfterOpening(old.profile,data.receipt):null)}));
-  // Never put a second network request between a saved opening and its reveal.
-  return data.receipt as Receipt;
+  requireOnline();return currentStore().remote(async()=>{const data=await request('collection/open',{packId});if(!data.receipt?.cards?.length)throw Error('The server did not return the pack contents. Reconnect and try again to recover your saved pack.');return {profile:data.profile,value:data.receipt as Receipt};});
  });
- const save=async(deck:SavedDeck)=>{gate.current.invalidate();const data=await request('collection/decks',{deck});gate.current.invalidate();if(currentBase.current===base)setStored({base,profile:data});};
- const saveProfile=(name:string)=>perform(async()=>{const data=await request('collection/profile',{name});if(currentBase.current===base)setStored({base,profile:data});return data as Collection;});
- return {base,profile,token,busy,error,setError,pair,buy,open,save,saveProfile,refresh,newRequest:()=>Crypto.randomUUID()};
+ const save=async(deck:SavedDeck,baseline?:SavedDeck|null)=>{await currentStore().save(deck,baseline);void refresh();};
+ const saveProfile=(name:string)=>perform(async()=>{requireOnline();return currentStore().remote(async()=>{const profile=await request('collection/profile',{name});return {profile,value:profile as Collection};});});
+ const dismissSyncNotice=()=>{void currentStore().dismissNotice().catch(e=>setError(e.message));};
+ return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,saveProfile,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
 }
 export type CollectionController=ReturnType<typeof useCollection>;

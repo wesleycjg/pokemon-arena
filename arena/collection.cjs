@@ -85,8 +85,19 @@ class CollectionStore {
   this.db.prepare('UPDATE profiles SET name=? WHERE id=?').run(name.trim(),id);
   return this.summary(id);
  }
- saveDeck(id,deck){if(!deck||typeof deck.id!=='string'||deck.id.length>100||typeof deck.name!=='string'||!deck.name.trim()||deck.name.length>32||!Array.isArray(deck.cards)||deck.cards.length>60)throw Error('Choose a deck name and up to 60 cards.');this.assertOwned(id,deck.cards);
-  this.db.prepare('INSERT INTO decks VALUES(?,?,?,?) ON CONFLICT(profile_id,id) DO UPDATE SET name=excluded.name,cards=excluded.cards').run(deck.id,id,deck.name.trim(),JSON.stringify(deck.cards));return this.summary(id);}
+ saveDeck(id,deck,expected){if(!deck||typeof deck.id!=='string'||!deck.id||deck.id.length>100||typeof deck.name!=='string'||!deck.name.trim()||deck.name.length>32||!Array.isArray(deck.cards)||deck.cards.length>60)throw Error('Choose a deck name and up to 60 cards.');
+  return this.transaction(()=>{
+   this.assertOwned(id,deck.cards);
+   const row=this.db.prepare('SELECT id,name,cards FROM decks WHERE profile_id=? AND id=?').get(id,deck.id),current=row?{...row,cards:JSON.parse(row.cards)}:null;
+   const equal=(a,b)=>a===null&&b===null||!!a&&!!b&&a.id===b.id&&a.name===b.name&&JSON.stringify(a.cards)===JSON.stringify(b.cards);
+   const desired={id:deck.id,name:deck.name.trim(),cards:deck.cards};
+   // A lost acknowledgement can safely retry an already-applied edit. Otherwise
+   // compare and write under the same transaction, preserving another device's edit.
+   if(expected!==undefined&&!equal(current,desired)&&!equal(current,expected)){
+    const error=Error('This deck changed on another device.');error.status=409;error.code='DECK_CONFLICT';error.currentDeck=current;throw error;
+   }
+   this.db.prepare('INSERT INTO decks VALUES(?,?,?,?) ON CONFLICT(profile_id,id) DO UPDATE SET name=excluded.name,cards=excluded.cards').run(desired.id,id,desired.name,JSON.stringify(desired.cards));return this.summary(id);
+  });}
  reward({taskId,profileId,completedAt}){
   if(typeof taskId!=='string'||taskId.length>100||!['wesley','taryn'].includes(profileId)||!Number.isFinite(Date.parse(completedAt)))throw Error('Invalid PiP completion.');
   const since=this.db.prepare("SELECT value FROM settings WHERE key='rewards_since'").get().value;if(Date.parse(completedAt)<Date.parse(since))return false;

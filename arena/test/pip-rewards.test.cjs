@@ -9,5 +9,5 @@ test('PiP exports credit only known trainers once, and old tasks do not pay',t=>
 });
 test('connector retries are idempotent and do not invoke a shell',async t=>{
  const s=new CollectionStore({now:()=> '2026-12-23T10:00:00Z'});t.after(()=>s.close());
- const link=startPipRewards(s,{command:'/trusted/export',run(file,args,options,cb){assert.equal(file,'/trusted/export');assert.deepEqual(args,[]);assert.equal(options.shell,undefined);cb(null,JSON.stringify([{taskId:'task',profileId:'wesley',completedAt:'2026-12-23T11:00:00Z'}]));}});t.after(()=>link.stop());await link.sync();assert.equal(s.balance('wesley'),10);assert.ok(s.db.prepare("SELECT value FROM settings WHERE key='pip_last_sync'").get());
+ const link=startPipRewards(s,{command:'/trusted/export',file:'',run(file,args,options,cb){assert.equal(file,'/trusted/export');assert.deepEqual(args,[]);assert.equal(options.shell,undefined);cb(null,JSON.stringify([{taskId:'task',profileId:'wesley',completedAt:'2026-12-23T11:00:00Z'}]));}});t.after(()=>link.stop());await link.sync();assert.equal(s.balance('wesley'),10);assert.ok(s.db.prepare("SELECT value FROM settings WHERE key='pip_last_sync'").get());
 });
