@@ -166,8 +166,10 @@ export function BattleBoard(props: Props) {
     if (notice) Alert.alert('End your turn?', notice, [{text: 'Keep playing', style: 'cancel'}, {text: 'End turn', onPress: pass}]);
     else pass();
   }
-  function attack(name: string) {
-    void props.act({type: 'attack', name, revision: room.revision}).then(accepted => {if (accepted) setSheet(null);});
+  async function attack(name: string): Promise<boolean> {
+    const accepted = await props.act({type: 'attack', name, revision: room.revision});
+    if (accepted) setSheet(null);
+    return accepted;
   }
   const winningName = game.players.find(p => p.id === game.winner)?.name;
   const status = !connected ? 'Reconnecting to your arena…' : busy ? 'Playing your move…' : opening ?
@@ -203,7 +205,7 @@ export function BattleBoard(props: Props) {
   const focusFresh = sheet?.kind === 'moves' || currentInspection;
   const focusActive = sheet?.kind === 'moves' || (selectedCard?.own && selectedCard.slot === 0 && !opening);
   const focusRevision = sheet?.kind === 'moves' ? room.revision : selectedCard?.revision ?? room.revision;
-  const focusActions = (selectedCard?.handIndex !== undefined || (opening && selectedCard?.own) || focusActive || (selectedCard && !focusFresh)) ? <>
+  const focusActions = (selectedCard?.handIndex !== undefined || (opening && selectedCard?.own) || (selectedCard && !focusFresh)) ? <>
     {selectedCard?.handIndex !== undefined && <>
       <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
       {!handTargets.length && <Text style={styles.detailText}>{playBlockedReason(game, me, selectedCard.handIndex, plan)}</Text>}
@@ -213,14 +215,18 @@ export function BattleBoard(props: Props) {
     {opening && selectedCard?.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
       const next = [...plan]; next[selectedCard.slot!] = null; setDraft({promptId: opening.id, slots: next}); setSheet(null);
     }}/>}
-    {focusActive && <>
-      <Text style={styles.detailEyebrow}>RETREAT · {focusCard?.retreat || 0} ENERGY</Text>
-      {me.bench.map((slot, i) => slot.card && <ActionButton key={i} title={`Retreat to ${slot.card.name}`} secondary
-        disabled={!canAct || !focusFresh || (!!game.legalMoves && !game.legalMoves.retreat.includes(i))}
-        onPress={() => {void props.act({type: 'retreat', index: i, revision: focusRevision}).then(accepted => {if (accepted) setSheet(null);});}}/>)}
-    </>}
     {!focusFresh && <Text style={styles.detailText}>The board has changed. Close this card and select it again to play.</Text>}
   </> : undefined;
+  const focusContext = focusActive || (selectedCard?.own && selectedCard.slot === 0) ? 'Active Pokémon' : selectedCard?.own ? 'Benched Pokémon' : selectedCard?.handIndex !== undefined ? 'In your hand' : 'Card details';
+  const focusHint = !focusFresh ? 'The board changed. Reopen this Pokémon.' : !connected ? 'Reconnecting to your arena…' :
+    busy ? 'Playing your move…' : game.activePlayer !== me.id ? 'Waiting for your turn.' : game.waitingFor.length ? 'Complete the pending choice first.' : undefined;
+  const retreatChoices = me.bench.flatMap((slot, index) => slot.card ? [{index, slot,
+    enabled: canAct && focusFresh && (!game.legalMoves || game.legalMoves.retreat.includes(index))}] : []);
+  async function focusRetreat(index: number): Promise<boolean> {
+    const accepted = await props.act({type: 'retreat', index, revision: focusRevision});
+    if (accepted) setSheet(null);
+    return accepted;
+  }
   const slotFrames = [{x: boardSize.width / 2 - activeWidth / 2, y: layout.activeTop, width: activeWidth, height: activeHeight},
     ...Array.from({length: 5}, (_, i) => ({x: 16 + i * (boardSize.width - 32 - benchWidth) / 4, y: layout.benchTop, width: benchWidth, height: benchHeight}))];
 
@@ -313,6 +319,7 @@ export function BattleBoard(props: Props) {
     {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
       card={focusCard} slot={focusSlot} initialMode={sheet?.kind === 'moves' ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
       close={() => setSheet(null)} canAttack={canAct && focusFresh} available={game.legalMoves?.attacks} attack={focusActive ? attack : undefined}
+      context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
     <MatchResult game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}

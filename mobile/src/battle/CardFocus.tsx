@@ -1,115 +1,172 @@
-import {useEffect, useState, type ReactNode} from 'react';
-import {Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {ActivityIndicator, Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
+import {StatusBar} from 'expo-status-bar';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {Card, Slot} from '../types';
-import {CardArt, colors, EnergyDots, pretty, typeColor} from './visuals';
+import {CardArt, colors, pretty, typeColor} from './visuals';
 import {FloatingHint} from './FloatingHint';
-import {BattleNotice} from './BattleEffects';
 import type {BattleCue} from './feedback';
+import {energyGroups, readableRuleText, selectedAttack, stageLabel} from './cardDetails';
 
-function MovePanel({attack, ready, playable, expanded, toggle, use}: {
-  attack: Card['attacks'][number]; ready: boolean; playable: boolean; expanded: boolean; toggle: () => void; use?: () => void;
-}) {
-  return <View style={[styles.move, ready && styles.readyMove]}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={toggle} style={styles.moveHeading}>
-      <View style={styles.grow}><Text style={styles.moveName}>{attack.name}</Text><EnergyDots types={attack.cost}/></View>
-      <Text style={styles.damage}>{attack.damage || '—'}</Text><Text style={styles.chevron}>{expanded ? '⌃' : '⌄'}</Text>
-    </Pressable>
-    {expanded && <View style={styles.moveBody}>
-      {!!attack.text && <Text style={styles.moveText}>{attack.text}</Text>}
-      {!!use && <Pressable accessibilityRole="button" disabled={!ready} onPress={use} accessibilityState={{disabled: !ready}}
-        style={[styles.attackButton, !ready && styles.unavailable]}><Text style={styles.attackButtonText}>
-          {ready ? `USE ${attack.name.toUpperCase()} →` : playable ? 'MORE ENERGY OR A REQUIREMENT NEEDED' : 'NOT AVAILABLE RIGHT NOW'}
-        </Text></Pressable>}
-    </View>}
+type RetreatChoice = {index: number; slot: Slot; enabled: boolean};
+type Mode = 'card' | 'moves' | 'retreat';
+type Props = {
+  card: Card; slot?: Slot; initialMode: 'card' | 'moves'; server: string; reduceMotion: boolean; close: () => void;
+  context: string; actionHint?: string; canAttack: boolean; available?: string[]; attack?: (name: string) => Promise<boolean>;
+  retreatChoices: RetreatChoice[]; retreat?: (index: number) => Promise<boolean>;
+  actions?: ReactNode; error: string | null; clearError: () => void; cue: BattleCue | null;
+};
+
+function PokemonPortrait({card, server}: {card: Card; server: string}) {
+  const uri = `${server}/art/${encodeURIComponent(card.name)}.png`;
+  const [failed, setFailed] = useState('');
+  return <View style={[styles.portrait, {backgroundColor: `${typeColor(card.types[0])}12`}]}>
+    {failed === uri ? <View style={styles.portraitFallback}><CardArt card={card} server={server}/></View> :
+      <Image source={{uri}} resizeMode="contain" style={styles.portraitImage} onError={() => setFailed(uri)} accessibilityLabel={card.name}/>}
   </View>;
 }
 
-export function CardFocus({card, slot, initialMode, server, reduceMotion, close, canAttack, available, attack, actions, error, clearError, cue}: {
-  card: Card; slot?: Slot; initialMode: 'card' | 'moves'; server: string; reduceMotion: boolean; close: () => void;
-  canAttack: boolean; available?: string[]; attack?: (name: string) => void; actions?: ReactNode; error: string | null; clearError: () => void; cue: BattleCue | null;
+function EnergyChips({types, empty = 'None attached'}: {types: string[]; empty?: string}) {
+  const groups = energyGroups(types);
+  return <View style={styles.energyRow}>{groups.length ? groups.map(group => <View key={group.type} style={styles.energyChip}>
+    <View style={[styles.energyDot, {backgroundColor: typeColor(group.type)}]}/>
+    <Text style={styles.energyText}>{group.count} {group.label}</Text>
+  </View>) : <Text style={styles.muted}>{empty}</Text>}</View>;
+}
+
+function AttackChoice({move, selected, ready, showAvailability, accent, select}: {
+  move: Card['attacks'][number]; selected: boolean; ready: boolean; showAvailability: boolean; accent: string; select: () => void;
 }) {
-  const {width, height} = useWindowDimensions();
-  const [mode, setMode] = useState(initialMode);
-  const [expanded, setExpanded] = useState(available?.[0] || card.attacks[0]?.name || '');
+  return <Pressable accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={`${move.name}, ${move.damage || 'no printed'} damage. ${ready ? 'Ready to use.' : ''}`}
+    onPress={select} style={[styles.attackChoice, selected && {borderColor: accent, backgroundColor: '#182e41'}]}>
+    <View style={styles.attackTop}><View style={styles.grow}><Text style={styles.attackName}>{move.name}</Text>
+      <View style={styles.cost}><EnergyChips types={move.cost} empty="No Energy cost"/></View></View>
+      <View style={styles.damageBlock}><Text style={styles.damage}>{move.damage || '—'}</Text><Text style={styles.damageLabel}>DAMAGE</Text></View>
+    </View>
+    {selected && !!move.text && <Text style={styles.description}>{readableRuleText(move.text)}</Text>}
+    {showAvailability && <View style={styles.attackBottom}><Text style={[styles.availability, ready && {color: accent}]}>{ready ? 'Ready to use' : 'Unavailable right now'}</Text>
+      <View style={[styles.radio, selected && {borderColor: accent}]}>{selected && <View style={[styles.radioDot, {backgroundColor: accent}]}/>}</View></View>}
+  </Pressable>;
+}
+
+export function CardFocus(props: Props) {
+  const {card, slot, server, reduceMotion, close, canAttack, available, attack, actions, error, clearError, cue, retreatChoices, retreat} = props;
+  const {width, height} = useWindowDimensions(), insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<Mode>(props.initialMode);
+  const [selection, setSelection] = useState(available?.find(name => card.attacks.some(move => move.name === name)) || card.attacks[0]?.name || '');
+  const [bench, setBench] = useState<number | null>(null);
+  const [submitting, setSubmitting] = useState(false), locked = useRef(false);
   const [enter] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
-  const [shimmer] = useState(() => new Animated.Value(0));
-  const color = typeColor(card.types[0]);
-  const cardWidth = Math.min(width - 44, 410, (height - 190) / 1.4), cardHeight = cardWidth * 1.4;
+  const accent = typeColor(card.types[0]), chosen = selectedAttack(card, selection, canAttack && !!attack, available);
+  const retreatChoice = retreatChoices.find(choice => choice.index === bench);
+  const maxHp = card.hp || (slot ? slot.hp + slot.damage : 0), hp = slot?.hp ?? maxHp;
+  const health = maxHp ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
+  const cardWidth = Math.min(width - 48, 410, Math.max(180, (height - insets.top - insets.bottom - 216) / 1.4));
   useEffect(() => {
-    const animation = Animated.spring(enter, {toValue: 1, speed: 20, bounciness: 3, useNativeDriver: true, isInteraction: false});
+    const animation = Animated.timing(enter, {toValue: 1, duration: reduceMotion ? 0 : 180, useNativeDriver: true});
     animation.start(); return () => animation.stop();
-  }, [enter]);
-  useEffect(() => {
-    if (reduceMotion) return;
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(shimmer, {toValue: 1, duration: 1700, useNativeDriver: true, isInteraction: false}),
-      Animated.timing(shimmer, {toValue: 0, duration: 1700, useNativeDriver: true, isInteraction: false}),
-    ]));
-    animation.start(); return () => animation.stop();
-  }, [shimmer, reduceMotion]);
-  return <Modal transparent visible animationType="fade" onRequestClose={close}>
+  }, [enter, reduceMotion]);
+
+  async function submit(action?: () => Promise<boolean>) {
+    if (!action || locked.current) return;
+    locked.current = true; setSubmitting(true);
+    try {await action();} finally {locked.current = false; setSubmitting(false);}
+  }
+  const isPokemon = card.kind === 'POKEMON';
+  const actionDisabled = submitting || (mode === 'retreat' ? !retreatChoice?.enabled : !!attack && !chosen.ready);
+  const actionTitle = mode === 'retreat' ? retreatChoice ? `Retreat to ${retreatChoice.slot.card?.name}` : 'Choose a Pokémon' :
+    attack ? chosen.ready ? `Use ${chosen.move!.name}` : 'Attack unavailable' : 'View full card';
+  const hint = mode === 'retreat' ? retreatChoices.some(choice => choice.enabled) ? 'Choose who takes the Active Spot.' : props.actionHint || 'Retreat is not available right now.' :
+    attack && !chosen.ready ? props.actionHint || 'Check the Energy cost and any attack requirements.' : chosen.ready ? 'This attack ends your turn.' : '';
+  return <Modal visible presentationStyle="fullScreen" animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={close}>
     <SafeAreaView style={styles.scene}>
-      <Pressable accessibilityLabel="Close card" style={StyleSheet.absoluteFill} onPress={close}/>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Animated.View style={{opacity: enter, transform: [{translateY: reduceMotion ? 0 : enter.interpolate({inputRange: [0,1], outputRange: [32,0]})},
-          {scale: reduceMotion ? 1 : enter.interpolate({inputRange: [0,1], outputRange: [0.88,1]})}]}}>
-          <View style={[styles.cardStage, {width: cardWidth, height: cardHeight}]}>
-            <Animated.View pointerEvents="none" style={[styles.halo, {borderColor: colors.cyan, backgroundColor: `${color}22`,
-              opacity: reduceMotion ? 0.6 : shimmer.interpolate({inputRange: [0,1], outputRange: [0.4,0.85]}),
-              transform: [{scale: reduceMotion ? 1 : shimmer.interpolate({inputRange: [0,1], outputRange: [1,1.035]})}]}]}/>
-            <View style={[styles.art, mode === 'moves' && !reduceMotion && {transform: [{rotate: '-3deg'}]}]}><CardArt card={card} server={server}/></View>
-            {Array.from({length: 6}, (_, i) => <Animated.Text key={i} pointerEvents="none" style={[styles.spark, {
-              left: i % 2 ? cardWidth - 1 : -16, top: 35 + i * cardHeight / 7,
-              opacity: reduceMotion ? 0.5 : shimmer.interpolate({inputRange: [0,1], outputRange: i % 2 ? [0.2,0.9] : [0.9,0.2]}),
-            }]}>✦</Animated.Text>)}
-            {!!slot && <View style={styles.hp}><Text style={styles.hpValue}>{slot.hp}</Text><Text style={styles.hpLabel}>HP</Text><EnergyDots types={card.types.slice(0,1)}/></View>}
-          </View>
-          {mode === 'moves' && <View style={[styles.moveStack, {marginTop: -cardHeight * 0.49}]}>
-            <View style={[styles.namePlate, {backgroundColor: color}]}><Text style={styles.name}>{card.name}</Text><Text style={styles.stage}>{pretty(card.stage || card.kind)}</Text></View>
-            {!!card.text && <View style={styles.move}><View style={[styles.textHeader, {backgroundColor: color}]}><Text style={styles.textHeading}>CARD TEXT</Text></View><Text style={styles.cardText}>{card.text}</Text></View>}
-            {card.attacks.map(item => <MovePanel key={item.name} attack={item} ready={!!attack && canAttack && (!available || available.includes(item.name))}
-              playable={canAttack} expanded={expanded === item.name} toggle={() => setExpanded(previous => previous === item.name ? '' : item.name)}
-              use={attack ? () => attack(item.name) : undefined}/>)}
-            <View style={styles.stats}><View style={styles.stat}><Text style={styles.statLabel}>WEAKNESS</Text><EnergyDots types={card.weakness}/>{!card.weakness.length && <Text style={styles.statLabel}>—</Text>}</View>
-              <View style={styles.stat}><Text style={styles.statLabel}>RETREAT</Text>{card.retreat ? <EnergyDots types={Array(card.retreat).fill('COLORLESS')}/> : <Text style={styles.statLabel}>FREE</Text>}</View></View>
-          </View>}
-          {!!slot && <View style={styles.attached}><Text style={styles.attachedLabel}>{slot.energy.length} ENERGY ATTACHED</Text><EnergyDots types={slot.energy.flatMap(energy => energy.types)}/>
-            {!!slot.conditions.length && <Text style={styles.condition}>{slot.conditions.map(pretty).join(' · ')}</Text>}</View>}
-        </Animated.View>
-        {card.kind === 'POKEMON' && <View style={styles.tabs}>{(['card', 'moves'] as const).map(tab => <Pressable key={tab} onPress={() => setMode(tab)}
-          accessibilityRole="button" accessibilityState={{selected: mode === tab}} style={[styles.tab, mode === tab && styles.selectedTab]}>
-          <Text style={[styles.tabText, mode === tab && {color: colors.ink}]}>{tab === 'card' ? 'FULL CARD' : 'MOVES & STATS'}</Text></Pressable>)}</View>}
-        {!!actions && <View style={styles.actions}>{actions}</View>}
-      </ScrollView>
-      <View pointerEvents="none" style={styles.notice}><BattleNotice cue={cue}/></View>
-      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close card" hitSlop={6} style={styles.close}><Text style={styles.cross}>×</Text></Pressable>
-      <FloatingHint message={error} error dismiss={clearError}/>
+      <StatusBar style="light"/>
+      <View style={styles.header}><View style={styles.grow}><Text style={[styles.context, {color: accent}]}>{props.context.toUpperCase()}</Text>
+        <Text numberOfLines={2} style={styles.title}>{card.name}</Text><Text style={styles.subtitle}>{stageLabel(card)}{card.types.length ? ` · ${card.types.map(pretty).join(' / ')}` : ''}</Text></View>
+        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close Pokémon details" hitSlop={8} style={styles.close}><Text style={styles.cross}>×</Text></Pressable></View>
+      {isPokemon && <View style={styles.tabs}>{(['moves', 'card'] as const).map(tab => <Pressable key={tab} onPress={() => setMode(tab)} accessibilityRole="button"
+        accessibilityState={{selected: mode === tab}} style={[styles.tab, mode === tab && styles.selectedTab]}>
+        <Text style={[styles.tabText, mode === tab && styles.selectedTabText]}>{tab === 'moves' ? 'Battle details' : 'Full card'}</Text></Pressable>)}</View>}
+
+      <View style={styles.body}>
+        <ScrollView key={mode} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, mode === 'card' && styles.cardContent]}>
+          <Animated.View style={{opacity: enter, transform: [{translateY: reduceMotion ? 0 : enter.interpolate({inputRange: [0,1], outputRange: [8,0]})}]}}>
+            {mode === 'card' ? <>
+              <View style={[styles.fullCard, {width: cardWidth, height: cardWidth * 1.4}]}><CardArt card={card} server={server}/></View>
+              {!!card.text && <Text style={styles.cardText}>{card.text}</Text>}
+            </> : mode === 'retreat' ? <>
+              <Text style={styles.sectionTitle}>Choose your next Active</Text><Text style={styles.retreatHint}>Attached Energy and remaining HP stay with each Pokémon.</Text>
+              <View style={styles.benchList}>{retreatChoices.map(choice => <Pressable key={choice.index} disabled={submitting} onPress={() => setBench(choice.index)}
+                accessibilityRole="button" accessibilityState={{selected: bench === choice.index}} accessibilityLabel={`${choice.slot.card?.name}, ${choice.slot.hp} HP, ${choice.slot.energy.length} Energy cards. ${choice.enabled ? 'Can retreat here.' : 'Retreat unavailable.'}`}
+                style={[styles.benchChoice, bench === choice.index && {borderColor: accent, backgroundColor: '#182e41'}]}>
+                <View style={styles.benchArt}><CardArt card={choice.slot.card!} server={server}/></View>
+                <View style={styles.grow}><Text style={styles.benchName}>{choice.slot.card?.name}</Text><Text style={styles.benchHp}>{choice.slot.hp} HP</Text><EnergyChips types={choice.slot.energy.flatMap(energy => energy.types)}/></View>
+                <View style={[styles.radio, bench === choice.index && {borderColor: accent}]}>{bench === choice.index && <View style={[styles.radioDot, {backgroundColor: accent}]}/>}</View>
+              </Pressable>)}</View>
+              {!retreatChoices.length && <Text style={styles.description}>Your Bench is empty.</Text>}
+            </> : <>
+              <View style={styles.summary}>
+                <Pressable accessibilityRole="button" accessibilityLabel="View full card" onPress={() => setMode('card')} style={styles.thumbnail}><PokemonPortrait card={card} server={server}/></Pressable>
+                <View style={styles.summaryStats}>
+                  <View style={styles.hpLine}><Text style={styles.hpValue}>{hp}</Text><Text style={styles.hpMax}>/ {maxHp} HP</Text></View>
+                  <View style={styles.healthTrack}><View style={[styles.healthFill, {width: `${health*100}%`, backgroundColor: health <= 0.25 ? '#ef827f' : accent}]}/></View>
+                  <Text style={styles.label}>{slot ? `${slot.energy.length} ENERGY ${slot.energy.length === 1 ? 'CARD' : 'CARDS'} ATTACHED` : 'PRINTED CARD STATS'}</Text>
+                  {slot ? <EnergyChips types={slot.energy.flatMap(energy => energy.types)}/> : <Text style={styles.muted}>{card.evolvesFrom ? `Evolves from ${card.evolvesFrom}` : 'Basic Pokémon'}</Text>}
+                  {!!slot?.conditions.length && <Text style={styles.condition}>{slot.conditions.map(pretty).join(' · ')}</Text>}
+                </View>
+              </View>
+              <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Attacks</Text><Text style={styles.sectionHint}>Tap to select</Text></View>
+              <View style={styles.attacks}>{card.attacks.map(move => <AttackChoice key={move.name} move={move} selected={selection === move.name}
+                select={() => setSelection(move.name)} ready={selectedAttack(card, move.name, canAttack && !!attack, available).ready} showAvailability={!!attack} accent={accent}/>)}</View>
+              {!card.attacks.length && <Text style={styles.description}>This card has no printed attacks.</Text>}
+              {!!card.text && <Text style={styles.description}>{card.text}</Text>}
+              <View style={styles.ruleLine}><View style={styles.rule}><Text style={styles.label}>WEAKNESS</Text><Text style={styles.ruleValue}>{card.weakness.length ? card.weakness.map(pretty).join(' / ') : 'None'}</Text></View>
+                <View style={styles.ruleDivider}/><View style={styles.rule}><Text style={styles.label}>RETREAT COST</Text><Text style={styles.ruleValue}>{card.retreat ? `${card.retreat} Energy` : 'Free'}</Text></View></View>
+            </>}
+            {!!actions && mode !== 'retreat' && <View style={styles.actions}>{actions}</View>}
+          </Animated.View>
+        </ScrollView>
+        <FloatingHint message={error} error dismiss={clearError}/>
+      </View>
+
+      {mode !== 'card' && <View style={styles.dock}>
+        <Text numberOfLines={2} style={styles.actionHint}>{cue?.incoming && cue.kind === 'move' ? cue.detail : hint}</Text>
+        <View style={styles.dockButtons}>{(retreat || mode === 'retreat') && <Pressable accessibilityRole="button" disabled={submitting}
+          onPress={() => setMode(mode === 'retreat' ? 'moves' : 'retreat')} style={styles.secondaryButton}><Text style={styles.secondaryText}>{mode === 'retreat' ? 'Cancel' : 'Retreat'}</Text></Pressable>}
+          <Pressable accessibilityRole="button" disabled={actionDisabled} accessibilityState={{disabled: actionDisabled}} style={[styles.primaryButton, {backgroundColor: accent}, actionDisabled && styles.disabledButton]}
+            onPress={() => mode === 'retreat' ? retreatChoice?.enabled && void submit(() => retreat!(retreatChoice.index)) : attack ? chosen.ready && void submit(() => attack(chosen.move!.name)) : setMode('card')}>
+            {submitting ? <ActivityIndicator color={colors.ink}/> : <Text numberOfLines={2} style={[styles.primaryText, actionDisabled && {color: '#c0ccda'}]}>{actionTitle}</Text>}
+          </Pressable></View>
+      </View>}
     </SafeAreaView>
   </Modal>;
 }
 
 const styles = StyleSheet.create({
-  scene: {flex: 1, backgroundColor: '#061322b8'}, content: {paddingTop: 60, paddingBottom: 32, paddingHorizontal: 20, gap: 16}, grow: {flex: 1, gap: 7},
-  cardStage: {alignSelf: 'center'}, art: {...StyleSheet.absoluteFill, borderRadius: 12, shadowColor: colors.cyan, shadowOpacity: 0.9, shadowRadius: 19, shadowOffset: {width: 0, height: 0}},
-  halo: {position: 'absolute', left: -10, right: -10, top: -10, bottom: -10, borderWidth: 2, borderRadius: 20, shadowColor: colors.cyan, shadowRadius: 20, shadowOpacity: 1, shadowOffset: {width: 0, height: 0}},
-  spark: {position: 'absolute', color: '#c9ffff', fontSize: 20}, hp: {position: 'absolute', right: -9, top: -10, borderWidth: 3, borderColor: '#b5c8ce', backgroundColor: colors.white,
-    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 6}, hpValue: {color: '#13222d', fontSize: 32, fontWeight: '900'}, hpLabel: {color: '#3a5266', fontSize: 12, fontWeight: '800'},
-  moveStack: {gap: 7, paddingHorizontal: 1}, namePlate: {borderWidth: 2, borderColor: '#f4ffff', borderRadius: 9, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between'},
-  name: {color: '#102439', fontSize: 23, fontWeight: '900', flexShrink: 1}, stage: {color: '#102439', fontSize: 11, fontWeight: '800'},
-  move: {backgroundColor: '#f8fbfd', borderRadius: 10, borderWidth: 2, borderColor: '#a8bbc8', overflow: 'hidden', shadowColor: '#061322', shadowRadius: 4, shadowOpacity: 0.3, shadowOffset: {width: 0, height: 4}},
-  readyMove: {borderColor: colors.gold}, moveHeading: {padding: 13, flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 72},
-  moveName: {color: '#10202f', fontSize: 21, fontWeight: '900'}, damage: {fontSize: 31, color: '#10202f', fontWeight: '900'}, chevron: {fontSize: 22, color: '#536a7a'},
-  moveBody: {paddingHorizontal: 13, paddingBottom: 13, gap: 11}, moveText: {color: '#253b4b', fontSize: 17, lineHeight: 24},
-  attackButton: {backgroundColor: '#ffda59', borderRadius: 7, minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: 10},
-  attackButtonText: {color: '#172934', fontSize: 12, fontWeight: '900', textAlign: 'center'}, unavailable: {backgroundColor: '#dbe3e9'},
-  stats: {backgroundColor: '#f1f6f9', borderRadius: 8, padding: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 14, borderWidth: 2, borderColor: '#b4c4d0'},
-  stat: {flex: 1, gap: 6}, statLabel: {color: '#3f5361', fontSize: 10, fontWeight: '800'}, textHeader: {padding: 10}, textHeading: {color: '#102439', fontSize: 12, fontWeight: '900'}, cardText: {padding: 13, color: '#253b4b', fontSize: 17, lineHeight: 24},
-  attached: {alignSelf: 'center', marginTop: 17, alignItems: 'center', gap: 8, padding: 10, backgroundColor: '#0d2439e8', borderRadius: 12}, attachedLabel: {color: colors.white, fontSize: 11, fontWeight: '800'}, condition: {color: colors.gold, fontSize: 14},
-  tabs: {flexDirection: 'row', alignSelf: 'center', backgroundColor: '#10283ee8', borderRadius: 22, borderWidth: 1, borderColor: '#76c9de', padding: 4},
-  tab: {borderRadius: 18, paddingVertical: 12, paddingHorizontal: 18}, selectedTab: {backgroundColor: colors.cyan}, tabText: {color: colors.white, fontSize: 11, fontWeight: '900'},
-  actions: {backgroundColor: '#0b2035ed', padding: 14, borderRadius: 15, gap: 12, borderWidth: 1, borderColor: colors.line},
-  notice: {position: 'absolute', top: 45, left: 0, right: 60, zIndex: 150},
-  close: {position: 'absolute', top: 54, right: 14, zIndex: 200, width: 46, height: 46, borderWidth: 2, borderColor: '#fff', borderRadius: 23, backgroundColor: '#153b55f5', justifyContent: 'center', alignItems: 'center'},
-  cross: {fontSize: 35, lineHeight: 38, fontWeight: '700', color: '#fff'},
+  scene: {flex: 1, backgroundColor: '#0c1928'}, grow: {flex: 1}, header: {paddingHorizontal: 22, paddingTop: 10, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 16},
+  context: {fontSize: 10, letterSpacing: 1.5, fontWeight: '800', marginBottom: 5}, title: {color: '#f5f7fa', fontSize: 28, fontWeight: '800', letterSpacing: -0.7},
+  subtitle: {color: '#9dabb9', fontSize: 13, marginTop: 5}, close: {width: 44, height: 44, borderRadius: 22, backgroundColor: '#213144', alignItems: 'center', justifyContent: 'center'}, cross: {color: '#e9eff5', fontSize: 29, lineHeight: 32},
+  tabs: {flexDirection: 'row', marginHorizontal: 22, marginBottom: 8, borderRadius: 12, padding: 4, backgroundColor: '#07111e'},
+  tab: {flex: 1, paddingVertical: 11, alignItems: 'center', borderRadius: 9}, selectedTab: {backgroundColor: '#24354a'}, tabText: {color: '#91a1b4', fontSize: 13, fontWeight: '700'}, selectedTabText: {color: '#f5f7fa'},
+  body: {flex: 1}, content: {paddingHorizontal: 22, paddingTop: 16, paddingBottom: 24}, cardContent: {flexGrow: 1, justifyContent: 'center'},
+  summary: {flexDirection: 'row', gap: 19, alignItems: 'center', marginBottom: 20}, thumbnail: {width: 96, height: 106}, summaryStats: {flex: 1, gap: 8},
+  portrait: {width: '100%', height: '100%', borderRadius: 18, alignItems: 'center', justifyContent: 'center'}, portraitImage: {width: '100%', height: '100%'}, portraitFallback: {width: 70, height: 98},
+  hpLine: {flexDirection: 'row', alignItems: 'baseline', gap: 5}, hpValue: {color: '#f5f7fa', fontSize: 34, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7}, hpMax: {color: '#a6b4c5', fontSize: 14, fontWeight: '600'},
+  healthTrack: {height: 5, backgroundColor: '#2a3d51', borderRadius: 3, overflow: 'hidden', marginBottom: 5}, healthFill: {height: 5, borderRadius: 3},
+  label: {color: '#8193a7', fontSize: 9, letterSpacing: 0.8, fontWeight: '700'}, muted: {color: '#a7b6c7', fontSize: 12, lineHeight: 18},
+  energyRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6}, energyChip: {flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 6, backgroundColor: '#22364b', paddingVertical: 4, paddingHorizontal: 7},
+  energyDot: {width: 5, height: 5, borderRadius: 3}, energyText: {color: '#d7e1eb', fontSize: 12, fontWeight: '600'},
+  condition: {color: '#eaa77d', fontSize: 12}, sectionHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12}, sectionTitle: {color: '#f0f3f7', fontSize: 17, fontWeight: '700'}, sectionHint: {color: '#8599af', fontSize: 11},
+  attacks: {gap: 10}, attackChoice: {padding: 15, borderRadius: 14, borderWidth: 1, borderColor: '#2a3c50', backgroundColor: '#122234'},
+  attackTop: {flexDirection: 'row', alignItems: 'center', gap: 12}, attackName: {color: '#f3f6fa', fontSize: 19, fontWeight: '700'}, cost: {marginTop: 8},
+  damageBlock: {alignItems: 'flex-end'}, damage: {color: '#f3f6fa', fontSize: 29, fontWeight: '800', lineHeight: 32}, damageLabel: {fontSize: 8, color: '#7d93aa', letterSpacing: 1, marginTop: 2},
+  description: {color: '#c0cddd', fontSize: 15, lineHeight: 22, marginTop: 13}, attackBottom: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12}, availability: {fontSize: 10, color: '#8494a7', fontWeight: '600'},
+  radio: {width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: '#4b6074', alignItems: 'center', justifyContent: 'center'}, radioDot: {width: 8, height: 8, borderRadius: 4},
+  ruleLine: {flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#26364a', paddingTop: 18, marginTop: 20, gap: 22}, rule: {flex: 1, gap: 6}, ruleValue: {color: '#bdcbd9', fontSize: 13, fontWeight: '600'}, ruleDivider: {width: 1, height: 26, backgroundColor: '#26364a'},
+  fullCard: {alignSelf: 'center', borderRadius: 8}, cardText: {fontSize: 16, lineHeight: 24, color: '#c4d1e0', marginTop: 20}, actions: {gap: 10, borderTopWidth: 1, borderColor: '#26364a', paddingTop: 20, marginTop: 20},
+  dock: {paddingHorizontal: 22, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: '#29394c', backgroundColor: '#0c1928'}, actionHint: {color: '#91a3b6', fontSize: 11, lineHeight: 15, minHeight: 30, marginBottom: 7},
+  dockButtons: {flexDirection: 'row', gap: 10}, primaryButton: {flex: 1, minHeight: 52, borderRadius: 12, padding: 12, alignItems: 'center', justifyContent: 'center'}, primaryText: {color: '#142235', fontSize: 15, fontWeight: '800', textAlign: 'center'}, disabledButton: {backgroundColor: '#2b3a4d', opacity: 0.65},
+  secondaryButton: {width: 88, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: '#40546b', alignItems: 'center', justifyContent: 'center'}, secondaryText: {color: '#d4dfeb', fontSize: 13, fontWeight: '700'},
+  retreatHint: {color: '#9dafc1', fontSize: 13, lineHeight: 20, marginTop: 8, marginBottom: 18}, benchList: {gap: 10}, benchChoice: {padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#2b4057', flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#122234'},
+  benchArt: {width: 56, height: 78}, benchName: {color: '#f0f3f7', fontSize: 17, fontWeight: '700', marginBottom: 5}, benchHp: {color: '#becddd', fontSize: 13, marginBottom: 8},
 });
