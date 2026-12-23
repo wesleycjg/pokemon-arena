@@ -7,11 +7,12 @@ const { Server } = require('socket.io');
 const { Rooms } = require('./rooms.cjs');
 const { DECKS, explain, catalog } = require('./engine.cjs');
 const { createRoomDemo } = require('./room-demo.cjs');
+const {CollectionStore}=require('./collection.cjs');
 
-function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900 } = {}) {
+function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null } = {}) {
   const app = express();
   const http = createServer(app);
-  const rooms = new Rooms();
+  const rooms = new Rooms({collections});
   const io = new Server(http, { maxHttpBufferSize: 16 * 1024, allowRequest(req, callback) {
     // iPhone Safari and the TV use one origin. No cross-site controller connections.
     const origin = req.headers.origin;
@@ -33,6 +34,16 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
     addresses: process.env.ARENA_ORIGIN ? [process.env.ARENA_ORIGIN] : addresses()
   }));
   app.get('/api/catalog', (_req,res)=>res.json(catalog()));
+  app.use(express.json({limit:'64kb'}));
+  const claims=new Map();
+  function collectionRoute(handler){return (req,res)=>{res.set('Cache-Control','no-store');try{if(!collections)throw Error('This arena needs the collections update.');res.json(handler(req));}catch(e){res.status(400).json({error:e.message});}};}
+  const account=req=>collections.identify(String(req.headers.authorization||'').replace(/^Bearer /,''));
+  app.get('/api/profiles',collectionRoute(()=>({profiles:collections.profiles()})));
+  app.post('/api/profiles/pair',collectionRoute(req=>{const key=req.ip,now=Date.now(),recent=(claims.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8)throw Error('Wait a minute before trying another pairing code.');recent.push(now);claims.set(key,recent);return collections.claim(req.body.profileId,req.body.code);}));
+  app.get('/api/collection',collectionRoute(req=>collections.summary(account(req).id)));
+  app.post('/api/collection/buy',collectionRoute(req=>({pack:collections.buy(account(req).id,req.body.tier,req.body.requestId)})));
+  app.post('/api/collection/open',collectionRoute(req=>({receipt:collections.open(account(req).id,req.body.packId)})));
+  app.post('/api/collection/decks',collectionRoute(req=>collections.saveDeck(account(req).id,req.body.deck)));
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {
@@ -92,13 +103,15 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       });
     }
     on('host', () => {
-      const room = rooms.create();
+      const room = rooms.create({trustedHost:['127.0.0.1','::1','::ffff:127.0.0.1'].includes(socket.conn.remoteAddress)});
       attach(socket, room, rooms.identify(room, room.hostToken));
       return { code: room.code, token: room.hostToken, role: 'host' };
     });
     on('join', payload => {
       const room = rooms.get(payload.code);
+      if(collections&&payload.profileToken){const profile=collections.identify(payload.profileToken);if(room.players.some(p=>p.profileId===profile.id&&p.joinKey!==payload.joinKey))throw Error('That trainer already has a seat in this room.');}
       const player = rooms.join(room, payload.name, payload.deck, payload.joinKey);
+      if(collections&&payload.profileToken&&!player.profileId)rooms.linkProfile(room,rooms.identify(room,player.token),payload.profileToken);
       attach(socket, room, rooms.identify(room, player.token));
       return { code: room.code, token: player.token, role: 'player' };
     });
@@ -107,6 +120,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       attach(socket, room, rooms.identify(room, payload.token));
       return {};
     });
+    on('profile',payload=>{const {room,identity}=socket.data;if(!room||!identity)throw Error('Join a room first.');rooms.linkProfile(room,identity,payload.token);broadcast(room);return {};});
     for (const event of ['ready', 'move', 'rematch', 'lobby', 'configure', 'demo', 'concede']) on(event, payload => {
       const { room, identity } = socket.data;
       if (!room || !identity) throw new Error('Join a room first.');
@@ -140,11 +154,14 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
 }
 
 if (require.main === module) {
-  const arena = createArena();
+  const directory=process.env.ARENA_DATA||path.join(require('node:os').homedir(),'.local/share/pokemon-arena/data');
+  const collections=new CollectionStore({file:path.join(directory,'collection.sqlite'),pairingFile:path.join(directory,'profile-pairing.json')});
+  const arena = createArena({collections});
+  const rewards=require('./pip-rewards.cjs').startPipRewards(collections);
   arena.start().then(({ port }) => {
     console.log(`Pokémon Arena ready. TV: http://localhost:${port}/tv`);
     console.log('Join using the Pokémon Arena iPhone app on the same home network.');
   }).catch(error => { console.error(`Cannot start arena: ${error.message}`); process.exit(1); });
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => arena.close().then(() => process.exit(0)));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {rewards.stop();arena.close().then(() => process.exit(0));});
 }
 module.exports = { createArena };

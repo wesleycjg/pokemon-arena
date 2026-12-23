@@ -11,6 +11,7 @@ var queue = []
 var cue = {}
 var cue_end = 0.0
 var menu: PanelContainer
+var arena_theme = preload("res://arena_theme.gd").create()
 var settings = ConfigFile.new()
 var music = 0.3
 var sound = 0.7
@@ -52,6 +53,7 @@ func _ready():
 	build_menu(canvas)
 	var button = Button.new()
 	button.text = "MENU  ☰"
+	button.theme = arena_theme
 	button.position = Vector2(35,1018)
 	button.size = Vector2(150,45)
 	button.add_theme_font_size_override("font_size",19)
@@ -89,18 +91,21 @@ func apply_venue():
 
 func build_menu(canvas):
 	menu = PanelContainer.new()
-	menu.position = Vector2(670,105)
-	menu.size = Vector2(580,870)
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color("102539fa")
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(28)
+	menu.theme = arena_theme
+	menu.position = Vector2(610,60)
+	menu.size = Vector2(700,960)
+	var style = preload("res://cut_box.gd").new()
+	style.fill = Color("183b52fc")
+	style.dotted = true
+	style.margins(36)
 	menu.add_theme_stylebox_override("panel",style)
 	var list = VBoxContainer.new()
-	list.add_theme_constant_override("separation",16)
+	list.add_theme_constant_override("separation",20)
 	menu.add_child(list)
 	var title = Label.new()
-	title.text = "STADIUM SETTINGS"
+	title.text = "Your stadium. Your way."
+	title.add_theme_font_override("font",load("res://assets/fonts/BaiJamjuree-BoldItalic.ttf"))
+	title.add_theme_color_override("font_color",Color("f5f81c"))
 	title.add_theme_font_size_override("font_size",29)
 	list.add_child(title)
 	var venue_label = Label.new()
@@ -321,6 +326,7 @@ func capture(file: String):
 			if profile.name==move:
 				stadium.begin({"kind":"attack","title":move,"player":1,"target":2,"profile":profile,"before":room.game,"after":room.game,"duration":2500})
 	await get_tree().create_timer(1.0 if not move.is_empty() else 2.5).timeout
+	if "--menu-preview" in OS.get_cmdline_user_args(): menu.show()
 	if entrance_time>=0:
 		stadium.fx.send_out(Vector3(-4.3,0.11,0))
 		stadium.fx.set_process(false)

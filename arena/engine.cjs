@@ -1,6 +1,8 @@
 const C = require('../packages/common/dist/cjs');
 const { baseSets, exSets } = require('../packages/sets/dist/cjs');
 const { randomInt } = require('node:crypto');
+const modern151 = require('./modern151/catalog.cjs');
+const {ArenaStore}=require('./modern151/store.cjs');
 const {advancedOptions,validateAdvanced}=require('./advanced-prompts.cjs');
 const language = require('../packages/play/src/assets/i18n/en.json');
 
@@ -9,9 +11,12 @@ const {Mew}=require('./mew.cjs');
 const ROSTER=require('./kanto.json');
 const SET_CARDS=[...baseSets.setBase,...baseSets.setJungle,...baseSets.setFossil,exSets.setFireredAndLeafgreen.find(c=>c.name==='Ditto'),new Mew()];
 manager.defineFormat('Arena Classics', [SET_CARDS]);
+manager.defineFormat('Arena 151', [modern151.cards]);
 const SPECIES=new Map(ROSTER.map(p=>[p.name,p.id]));
-const LIBRARY=SET_CARDS.filter((card,index,list)=>card.superType!==C.SuperType.POKEMON||list.findIndex(c=>c.name===card.name)===index);
+const CLASSIC_LIBRARY=SET_CARDS.filter((card,index,list)=>card.superType!==C.SuperType.POKEMON||list.findIndex(c=>c.name===card.name)===index);
+const LIBRARY=modern151.cards;
 const LIBRARY_NAMES=new Set(LIBRARY.map(c=>c.fullName));
+const CLASSIC_NAMES=new Set(CLASSIC_LIBRARY.map(c=>c.fullName));
 const playsAsPokemon = card => card instanceof C.TrainerCard && card.hp > 0 && card.stage === C.Stage.BASIC;
 const cardTarget = slot => ({player:C.PlayerType.BOTTOM_PLAYER,slot:slot===0?C.SlotType.ACTIVE:C.SlotType.BENCH,index:Math.max(0,slot-1)});
 function powerAction(playerId,slot,index,name){
@@ -22,20 +27,22 @@ function powerAction(playerId,slot,index,name){
  }
  return new C.UseAbilityAction(playerId,name,cardTarget(index));
 }
-function validateDeck(cards){
- if(!Array.isArray(cards)||cards.length!==60||cards.some(n=>typeof n!=='string'||!LIBRARY_NAMES.has(n)))throw Error('Choose exactly 60 cards from the Arena library.');
+function validateDeck(cards,{classic=false}={}){
+ const names=classic?CLASSIC_NAMES:LIBRARY_NAMES;
+ if(!Array.isArray(cards)||cards.length!==60||cards.some(n=>typeof n!=='string'||!names.has(n)))throw Error('Choose exactly 60 cards from the Arena library.');
  if(!new C.DeckAnalyser(cards).isValid())throw Error('Include a Basic Pokémon and no more than four cards with the same name (except Basic Energy).');
  return cards.slice();
 }
-function catalog(){return {version:1,species:ROSTER,cards:LIBRARY.map(c=>({...cardView(c),dex:SPECIES.get(c.name)||null,basicEnergy:c instanceof C.EnergyCard&&c.energyType===C.EnergyType.BASIC})),starters:DECKS};}
+function catalog(){return {version:2,format:'Scarlet & Violet—151',species:ROSTER,cards:LIBRARY.map(c=>({...cardView(c),dex:c.dex||SPECIES.get(c.name)||null,basicEnergy:c instanceof C.EnergyCard&&c.energyType===C.EnergyType.BASIC})),starters:DECKS};}
 const expand = entries => entries.flatMap(([name, count]) => Array(count).fill(`${name} BS`));
 const trainers = [['Bill', 4], ['Professor Oak', 3], ['Switch', 3]];
-const DECKS = [
+const CLASSIC_DECKS = [
   { id: 'ember', name: 'Ember Club', type: 'Fire', description: 'Charmander, Charmeleon & Magmar',
     cards: expand([['Charmander', 4], ['Charmeleon', 3], ['Ponyta', 4], ['Growlithe', 3], ['Magmar', 4], ...trainers, ['Fire Energy', 32]]) },
   { id: 'tide', name: 'Tidal Club', type: 'Water', description: 'Squirtle, Wartortle & Dewgong',
     cards: expand([['Squirtle', 4], ['Wartortle', 3], ['Seel', 4], ['Dewgong', 3], ['Staryu', 4], ...trainers, ['Water Energy', 32]]) }
 ];
+const DECKS=modern151.decks;
 
 function explain(key, params = {}, section = 'GAME_MESSAGES') {
   return (language[section][key] || key || '').replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name] ?? ''));
@@ -43,12 +50,13 @@ function explain(key, params = {}, section = 'GAME_MESSAGES') {
 
 function cardView(card) {
   if (!card) return null;
-  return { name: card.name, fullName: card.fullName, kind: C.SuperType[card.superType],
+  return { name: card.name, fullName: card.fullName, species:card.species||card.name, artworkFormat:card.artworkFormat||'jpg', rarity:card.rarity,shiny:card.shiny,set:card.set,kind: C.SuperType[card.superType],
     stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp, playsAsPokemon:playsAsPokemon(card),
     types: (card.cardTypes || card.provides || []).map(t => C.CardType[t]),
     powers: playsAsPokemon(card)&&card.useWhenInPlay?[{name:'Discard from play',text:'Discard this card and its attachments. You will confirm before it leaves the arena.',usable:true}]:(card.powers || []).map(p=>({name:p.name,text:p.text,usable:!!p.useWhenInPlay})),
     attacks: (card.attacks || []).map(a => ({ name: a.name, damage: a.damage, text: a.text,
-      cost: a.cost.map(t => C.CardType[t]) })), text: card.text || '',
+      cost: a.cost.map(t => C.CardType[t]),useOnBench:!!a.useOnBench })), text: card.text || '',
+    trainerType: card instanceof C.TrainerCard?C.TrainerType[card.trainerType]:undefined,
     retreat: card.retreat?.length || 0,
     weakness: (card.weakness || []).map(w => C.CardType[w.type]) };
 }
@@ -96,18 +104,18 @@ function promptView(prompt, state) {
   return { id: prompt.id, type: prompt.type, message: explain(prompt.message),
     min: prompt instanceof C.OrderCardsPrompt ? options.length : prompt instanceof C.ChooseEnergyPrompt ? (prompt.cost.length?1:0) : prompt.options?.count ?? prompt.options?.min ?? 1,
     max: prompt instanceof C.OrderCardsPrompt || prompt instanceof C.ChooseEnergyPrompt ? options.length : prompt.options?.count ?? prompt.options?.max ?? 1,
-    allowCancel: !!prompt.options?.allowCancel, options,
+    allowCancel: !!prompt.options?.allowCancel, differentTypes:!!prompt.options?.differentTypes, options,
     cards: prompt instanceof C.ShowCardsPrompt ? prompt.cards.map(cardView) : [],
     cost: (prompt.cost || []).map(t => C.CardType[t]) };
 }
 
 class Match {
-  constructor(players, random = randomInt) {
+  constructor(players, random = randomInt, {classic=false}={}) {
     this.random = random;
-    this.store = new C.Store({ onStateChange() {} });
-    this.store.state.rules = new C.Rules({ formatName: 'Arena Classics', firstTurnUseSupporter: false });
+    this.store = new ArenaStore({ onStateChange() {} });
+    this.store.state.rules = new C.Rules({ formatName: classic?'Arena Classics':'Arena 151', firstTurnUseSupporter: false,noPrizeForFossil:classic });
     for (const player of players) {
-      const cards=validateDeck(player.customDeck?.cards || DECKS.find(d=>d.id===player.deck)?.cards);
+      const cards=validateDeck(player.customDeck?.cards || (classic?CLASSIC_DECKS:DECKS).find(d=>d.id===player.deck)?.cards,{classic});
       this.store.dispatch(new C.AddPlayerAction(player.id, player.name, cards));
     }
     this.settle();
@@ -143,7 +151,7 @@ class Match {
           [result[j], result[k]] = [result[k], result[j]];
         }
       } else {
-        result = this.random(2) === 0;
+        result = this.state.players.find(p=>p.id===prompt.playerId)?.arenaTailsTurn===this.state.turn?false:this.random(2) === 0;
         log = new C.StateLog(result ? C.GameLog.LOG_PLAYER_FLIPS_HEADS : C.GameLog.LOG_PLAYER_FLIPS_TAILS,
           { name: this.state.players.find(p => p.id === prompt.playerId).name });
       }
@@ -193,11 +201,14 @@ class Match {
           { player: C.PlayerType.BOTTOM_PLAYER, slot: input.slot === 0 ? C.SlotType.ACTIVE : C.SlotType.BENCH, index: Math.max(0, input.slot - 1) }));
       } else if (input.type === 'attack') {
         if (typeof input.name !== 'string' || input.name.length > 100) throw new Error('Select an attack.');
-        this.store.dispatch(new C.AttackAction(playerId, input.name));
+        if(input.slot!==undefined&&(!Number.isInteger(input.slot)||input.slot<0||input.slot>5))throw Error('Choose an attacking Pokémon.');
+        this.store.dispatch(new C.AttackAction(playerId, input.name,input.slot>0?input.slot-1:undefined));
       } else if(input.type==='power'){
         if(typeof input.name!=='string'||input.name.length>100||!Number.isInteger(input.slot)||input.slot<0||input.slot>5)throw Error('Choose a Pokémon Power.');
         const player=this.state.players.find(p=>p.id===playerId);
         this.store.dispatch(powerAction(playerId,[player.active,...player.bench][input.slot],input.slot,input.name));
+      } else if(input.type==='stadium'){
+        this.store.dispatch(new C.UseStadiumAction(playerId));
       } else if (input.type === 'retreat') {
         if (!Number.isInteger(input.index) || input.index < 0 || input.index > 4) throw new Error('Select a benched Pokémon.');
         this.store.dispatch(new C.RetreatAction(playerId, input.index));
@@ -209,13 +220,13 @@ class Match {
 
   legalMoves(playerId) {
     const s = this.state, player = s.players[s.activePlayer];
-    const result = { plays: [], attacks: [], powers: [], retreat: [], canPass: false };
+    const result = { plays: [], attacks: [], benchAttacks:[], powers: [], retreat: [], canPass: false,canUseStadium:false };
     if (s.phase !== C.GamePhase.PLAYER_TURN || player?.id !== playerId ||
       s.prompts.some(p => p.result === undefined)) return result;
     // Probe isolated copies through the same reducers that accept real actions.
     // Never settle random prompts or mutate the live state/card objects here.
     const accepts = action => {
-      const probe = new C.Store({ onStateChange() {} });
+      const probe = new ArenaStore({ onStateChange() {} });
       probe.state = C.deepClone(s);
       try { probe.dispatch(action); return true; } catch { return false; }
     };
@@ -224,9 +235,9 @@ class Match {
     player.hand.cards.forEach((card, handIndex) => {
       let targets = byCard.get(card.fullName);
       if (!targets) {
-        const candidates = card.superType === C.SuperType.TRAINER && !playsAsPokemon(card) ? [0] : slots.flatMap((slot, i) => {
+        const candidates = card.superType === C.SuperType.TRAINER && !playsAsPokemon(card)&&card.trainerType!==C.TrainerType.TOOL ? [0] : slots.flatMap((slot, i) => {
           const pokemon = slot.getPokemonCard();
-          if (card.superType === C.SuperType.ENERGY) return pokemon ? [i] : [];
+          if (card.superType === C.SuperType.ENERGY||card.trainerType===C.TrainerType.TOOL) return pokemon ? [i] : [];
           return card.stage === C.Stage.BASIC ? (!pokemon && i > 0 ? [i] : []) :
             pokemon?.name === card.evolvesFrom ? [i] : [];
         });
@@ -239,6 +250,8 @@ class Match {
     slots.forEach((slot,index)=>{for(const power of cardView(slot.getPokemonCard())?.powers||[]){if(power.usable&&accepts(powerAction(playerId,slot,index,power.name)))result.powers.push({slot:index,name:power.name});}});
     result.attacks = (player.active.getPokemonCard()?.attacks || []).filter(a =>
       accepts(new C.AttackAction(playerId, a.name))).map(a => a.name);
+    result.benchAttacks=player.bench.flatMap((slot,index)=>(slot.getPokemonCard()?.attacks||[]).filter(a=>a.useOnBench&&accepts(new C.AttackAction(playerId,a.name,index))).map(a=>({slot:index+1,name:a.name})));
+    result.canUseStadium=accepts(new C.UseStadiumAction(playerId));
     result.retreat = player.bench.flatMap((slot, index) => slot.getPokemonCard() &&
       accepts(new C.RetreatAction(playerId, index)) ? [index] : []);
     result.canPass = accepts(new C.PassTurnAction(playerId));
@@ -248,7 +261,7 @@ class Match {
   view(playerId = null) {
     // Explicit projection: never serialize the engine state or its cardNames lookup.
     const s = this.state;
-    return { phase: C.GamePhase[s.phase], turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
+    return { phase: C.GamePhase[s.phase], format:s.rules.formatName,stadium:cardView(C.StateUtils.getStadiumCard(s)), turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
       winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null,
       players: s.players.map(p => ({ id: p.id, name: p.name,
         active: slotView(p.active), bench: p.bench.map(slotView),
@@ -262,4 +275,4 @@ class Match {
   }
 }
 
-module.exports = { Match, DECKS, C, explain, optionsFor, cardView, catalog, validateDeck, LIBRARY, ROSTER };
+module.exports = { Match, DECKS, CLASSIC_DECKS,CLASSIC_LIBRARY,C, explain, optionsFor, cardView, catalog, validateDeck, LIBRARY, ROSTER };

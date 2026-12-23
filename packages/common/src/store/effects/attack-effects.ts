@@ -32,7 +32,7 @@ export abstract class AbstractAttackEffect {
     this.player = base.player;
     this.opponent = base.opponent;
     this.attack = base.attack;
-    this.source = base.player.active;
+    this.source = base.source;
     this.target = base.opponent.active;
   }
 }

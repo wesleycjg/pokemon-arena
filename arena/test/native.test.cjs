@@ -76,3 +76,5 @@ test('public Trainer draw sequence reveals the Trainer then only face-down draw 
  assert.deepEqual(cues.map(c=>c.kind),['trainer','draw']);assert.equal(cues[1].count,2);assert.equal(cues[1].card,undefined);
  assert.deepEqual(feed.observe(after,'ABC234').cues,[]);
 });
+
+test('modern signature attacks keep their elemental choreography',()=>{assert.equal(attackProfile('Explosive Vortex').family,'fireburst');assert.equal(attackProfile('Twin Cannons').family,'waterbeam');assert.equal(attackProfile('Dangerous Toxwhip').family,'poison');assert.equal(attackProfile('Icy Wind').family,'ice');assert.equal(attackProfile('Dimensional Hand').family,'psychic');});

@@ -2,7 +2,7 @@ import {Stadium} from './stadium.mjs';
 import {PublicBattleFeed,enqueue} from './events.mjs';
 import {TVSession} from './session.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const art=c=>`/art/${encodeURIComponent(c.fullName)}.jpg`;
+const art=c=>`/art/${encodeURIComponent(c.fullName)}.${c.artworkFormat||'jpg'}`;
 const query=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/stadium.css';document.head.append(sheet);
 document.body.className='tv';document.body.innerHTML=`<canvas id="stadium" aria-label="3D Pokémon battle stadium"></canvas><div class="tv-shade"></div><div id="tv-ui"></div><div id="tv-cue" role="status" aria-live="polite" hidden></div><div id="tv-notice" role="status" hidden></div><div id="tv-connection">CONNECTING</div><button id="tv-settings-toggle" aria-label="TV display settings">⚙</button><dialog id="tv-settings"><h2>TV display</h2><p>All match controls are on your phone.</p><label>Graphics <select id="tv-quality"><option value="auto">Standard · 1080p</option><option value="low">Low · no shadows</option></select></label><button id="tv-fullscreen">Full screen</button><button id="tv-settings-close">Back to arena</button><small>Escape returns to this menu. Use Steam’s overlay to exit.</small></dialog>`;

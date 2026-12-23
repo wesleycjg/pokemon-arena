@@ -94,11 +94,13 @@ export class CheckAttackCostEffect implements Effect {
   public player: Player;
   public attack: Attack;
   public cost: CardType[];
+  public source: PokemonSlot;
 
-  constructor(player: Player, attack: Attack) {
+  constructor(player: Player, attack: Attack, source: PokemonSlot = player.active) {
     this.player = player;
     this.attack = attack;
     this.cost = [ ...attack.cost ];
+    this.source = source;
   }
 }
 

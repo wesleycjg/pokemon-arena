@@ -111,7 +111,7 @@ export function BattleBoard(props: Props) {
   const handStamp = openingHandStamp(me);
   const dragging = useCardDrag({revision: room.revision, connected, canStart: canInteract && (!!opening || canAct), reduceMotion,
     handStamp, rootOrigin, targetRects, prepare: measure, cardAt: index => me.hand?.[index],
-    targetsFor: index => me.hand?.[index]?.kind === 'TRAINER' && !me.hand[index].playsAsPokemon && !opening && targetsFor(index).length ? [6] : targetsFor(index),
+    targetsFor: index => me.hand?.[index]?.kind === 'TRAINER' && me.hand[index].trainerType!=='TOOL' && !me.hand[index].playsAsPokemon && !opening && targetsFor(index).length ? [6] : targetsFor(index),
     reasonFor: index => playBlockedReason(game, me, index, plan), play: (index, target, revision) => place(index, target === 6 ? 0 : target, revision),
     reportError: props.reportError});
   const {drag, hover} = dragging;
@@ -183,7 +183,8 @@ export function BattleBoard(props: Props) {
     else pass();
   }
   async function attack(name: string): Promise<boolean> {
-    const accepted = await props.act({type: 'attack', name, revision: room.revision});
+    const slot=sheet?.kind==='card'&&sheet.own?sheet.slot||0:0;
+    const accepted = await props.act({type: 'attack', name,slot, revision: room.revision});
     if (accepted) setSheet(null);
     return accepted;
   }
@@ -221,12 +222,13 @@ export function BattleBoard(props: Props) {
   const focusSlot = inspectedSlot?.card?.fullName === focusCard?.fullName ? inspectedSlot : undefined;
   const focusFresh = sheet?.kind === 'moves' || currentInspection;
   const focusActive = sheet?.kind === 'moves' || (selectedCard?.own && selectedCard.slot === 0 && !opening);
+  const focusBenchAttacks=selectedCard?.own&&selectedCard.slot?game.legalMoves?.benchAttacks?.filter(a=>a.slot===selectedCard.slot).map(a=>a.name)||[]:[];
   const focusRevision = sheet?.kind === 'moves' ? room.revision : selectedCard?.revision ?? room.revision;
   const focusActions = (selectedCard?.handIndex !== undefined || (opening && selectedCard?.own) || (selectedCard && !focusFresh)) ? <>
     {selectedCard?.handIndex !== undefined && <>
       <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
       {!handTargets.length && <Text style={styles.detailText}>{playBlockedReason(game, me, selectedCard.handIndex, plan)}</Text>}
-      {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' && !selectedCard.card.playsAsPokemon ? 'Play Trainer' :
+      {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' && selectedCard.card.trainerType!=='TOOL' && !selectedCard.card.playsAsPokemon ? 'Play Trainer' :
         `${selectedCard.card.kind === 'ENERGY' ? 'Attach to' : selectedCard.card.evolvesFrom ? 'Evolve' : 'Place in'} ${slot === 0 ? 'Active Spot' : `Bench ${slot}`}${mySlots[slot].card ? ` · ${mySlots[slot].card?.name}` : ''}`}
         onPress={() => place(selectedCard.handIndex!, slot, selectedCard.revision)}/>)}</>}
     {opening && selectedCard?.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
@@ -249,10 +251,13 @@ export function BattleBoard(props: Props) {
 
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
     <View ref={root} onLayout={e => {setRootHeight(e.nativeEvent.layout.height); measure();}} style={styles.root}>
-      <View style={styles.topbar}><View><Text style={styles.brand}>POKÉMON <Text style={styles.brandAccent}>ARENA</Text></Text>
-        <Text style={styles.room}>{connected ? '●' : '○'} {room.code} · VS {rival.name} · {room.hostOnline ? 'TV LIVE' : 'TV OFFLINE'}</Text></View>
+      <View style={styles.topbar}><View style={styles.flex}>
+        <Text numberOfLines={1} style={styles.room}>{connected ? '●' : '○'} {room.code} · VS {rival.name} · {room.hostOnline ? 'TV LIVE' : 'TV OFFLINE'}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Match menu" onPress={() => setSheet({kind: 'menu'})} style={styles.menuButton}><Text style={styles.menuIcon}>☰</Text></Pressable></View>
-
+      <View style={styles.notificationRail}>
+        {!feedback.cue && !arrival && !showDeal && hint ? <FloatingHint docked message={hint} error={!!props.error} dismiss={dismissHint}/> :
+          <View style={styles.quietStatus}><Text numberOfLines={2} style={styles.quietStatusText}>{shortStatus} · {status}</Text></View>}
+      </View>
 
       <View collapsable={false} ref={node => register(6, node)} onLayout={e => {setBoardSize(e.nativeEvent.layout); measure();}} style={styles.playmat}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -292,8 +297,7 @@ export function BattleBoard(props: Props) {
         focusRequest={acquisitions.cue?.handStamp === handStamp ? acquisitions.cue : acquisitions.focus?.handStamp === handStamp ? acquisitions.focus : undefined}
         start={dragging.start} move={dragging.move} end={(x, y) => void dragging.end(x, y)} cancel={dragging.cancel} inspect={inspectHand}/>
 
-      {drag && <Animated.View pointerEvents="none" style={[styles.dragCard, {width: drag.source.width, height: drag.source.height, transform: [...dragging.position.getTranslateTransform(), {scale: dragging.scale}]}]}><CardArt card={drag.card} server={server}/></Animated.View>}
-      {!feedback.cue && !arrival && !showDeal && <FloatingHint message={hint} error={!!props.error} dismiss={dismissHint}/>}
+      {drag && <Animated.View shouldRasterizeIOS pointerEvents="none" style={[styles.dragCard, {width: drag.source.width, height: drag.source.height, transform: [...dragging.position.getTranslateTransform(), {scale: dragging.scale}]}]}><CardArt card={drag.card} server={server}/></Animated.View>}
       <BattleNotice cue={feedback.cue}/>
       {showDeal && <OpeningDeal key={`${opening!.id}:${handStamp}`} cards={me.hand!} server={server} width={screenWidth} height={rootHeight} reduceMotion={reduceMotion}
         complete={() => setIntro({phase: game.phase, done: true})}/>}
@@ -314,7 +318,8 @@ export function BattleBoard(props: Props) {
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
           {sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
-            <Text style={styles.detailEyebrow}>ROOM {room.code} · CLASSICS</Text><Text style={styles.sheetTitle}>Match menu</Text>
+            <Text style={styles.detailEyebrow}>ROOM {room.code} · {game.format||'ARENA'}</Text><Text style={styles.sheetTitle}>Match menu</Text>
+            {!!game.stadium&&<ActionButton title={`Use ${game.stadium.name}`} secondary disabled={!canAct||!game.legalMoves?.canUseStadium} onPress={()=>{void props.act({type:'stadium',revision:room.revision});}}/>}
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
             {finished ? <ActionButton title="Return to lobby" secondary onPress={props.exit}/> : room.phoneControls &&
@@ -335,7 +340,7 @@ export function BattleBoard(props: Props) {
     </Modal>
     {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
       card={focusCard} slot={focusSlot} initialMode={sheet?.kind === 'moves' ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
-      close={() => setSheet(null)} canAttack={canAct && focusFresh} available={game.legalMoves?.attacks} attack={focusActive ? attack : undefined}
+      close={() => setSheet(null)} canAttack={canAct && focusFresh} available={focusActive?game.legalMoves?.attacks:focusBenchAttacks} attack={focusActive||focusBenchAttacks.length?attack:undefined}
       power={focusSlot&&!opening?async name=>{const accepted=await props.act({type:'power',name,slot:focusActive?0:selectedCard?.slot,revision:focusRevision});if(accepted)setSheet(null);return accepted;}:undefined}
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
@@ -351,48 +356,50 @@ export function BattleBoard(props: Props) {
 
 const styles = StyleSheet.create({
   safe: {flex: 1, backgroundColor: colors.background}, root: {flex: 1}, flex: {flex: 1},
-  topbar: {height: 44, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  brand: {fontSize: 15, fontWeight: '900', color: colors.white, letterSpacing: 1.5}, brandAccent: {color: colors.cyan},
-  room: {color: colors.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1.3, marginTop: 4},
-  menuButton: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'}, menuIcon: {fontSize: 24, color: colors.white},
+  topbar: {height: 32, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  notificationRail: {height: 54, paddingHorizontal: 12, paddingBottom: 5, flexShrink: 0},
+  quietStatus: {flex: 1, justifyContent: 'center', paddingHorizontal: 10},
+  quietStatusText: {color: colors.muted, fontFamily: 'ArenaSans', fontSize: 11, lineHeight: 16},
+  brand: {fontFamily: 'ArenaSans', fontSize: 15, fontWeight: '900', color: colors.white, letterSpacing: 1.5}, brandAccent: {color: colors.cyan},
+  room: {color: colors.muted, fontFamily: 'ArenaSans', fontSize: 8, fontWeight: '800', letterSpacing: 1.3, marginTop: 4},
+  menuButton: {width: 44, height: 32, alignItems: 'center', justifyContent: 'center'}, menuIcon: {fontFamily: 'ArenaSans', fontSize: 24, color: colors.white},
   playmat: {flex: 1, minHeight: 180, backgroundColor: '#172f46', overflow: 'hidden', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#5b6a7f'},
   blueGlow: {position: 'absolute', bottom: '-35%', left: '-20%', width: '140%', height: '80%', borderRadius: 300, backgroundColor: '#198dc82e'},
   outerRing: {position: 'absolute', left: '8%', top: '9%', width: '84%', height: '82%', borderRadius: 250, borderWidth: 2, borderColor: '#6bb2bf35'},
   innerRing: {position: 'absolute', left: '13%', top: '13%', width: '74%', height: '74%', borderRadius: 250, borderWidth: 1, borderColor: '#97b7cd18'},
   centerLine: {position: 'absolute', left: 0, right: 0, top: '50%', height: 2, backgroundColor: '#8ab6c433', transform: [{rotate: '-14deg'}]},
   centerBall: {position: 'absolute', left: '50%', top: '50%', marginLeft: -23, marginTop: -23, width: 46, height: 46, borderRadius: 23, backgroundColor: '#172f46', borderWidth: 2, borderColor: '#8ab6c44d', alignItems: 'center', justifyContent: 'center'},
-  centerDot: {width: 26, height: 26, borderWidth: 1, borderColor: '#8ab6c44d', borderRadius: 13}, matWord: {position: 'absolute', top: 15, right: 17, color: '#afd9e244', fontSize: 9, fontWeight: '900', letterSpacing: 1.5},
+  centerDot: {width: 26, height: 26, borderWidth: 1, borderColor: '#8ab6c44d', borderRadius: 13}, matWord: {position: 'absolute', top: 15, right: 17, color: '#afd9e244', fontFamily: 'ArenaSans', fontSize: 9, fontWeight: '900', letterSpacing: 1.5},
   benchRow: {position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between'}, myBench: {bottom: 6},
   active: {position: 'absolute', left: '50%'}, slot: {borderWidth: 1.5, borderRadius: 6, padding: 1, backgroundColor: '#0c213a55'},
-  emptySlot: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3}, emptySymbol: {fontSize: 20, color: '#8ca6bd77'}, slotLabel: {fontSize: 6, color: '#b4cbdf88', fontWeight: '800', letterSpacing: 0.6},
+  emptySlot: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3}, emptySymbol: {fontFamily: 'ArenaSans', fontSize: 20, color: '#8ca6bd77'}, slotLabel: {fontFamily: 'ArenaSans', fontSize: 6, color: '#b4cbdf88', fontWeight: '800', letterSpacing: 0.6},
   attackable: {borderColor: colors.gold, shadowColor: colors.gold, shadowOpacity: 0.7, shadowRadius: 9, shadowOffset: {width: 0, height: 0}},
   dropSlot: {borderColor: colors.cyan, borderWidth: 2, backgroundColor: '#35e7e536', shadowColor: colors.cyan, shadowOpacity: 0.8, shadowRadius: 10, shadowOffset: {width: 0, height: 0}},
   hoverSlot: {borderColor: '#ffffff', backgroundColor: '#4fffff55', borderWidth: 3}, hp: {position: 'absolute', top: -5, right: -6, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: '#f1f7ff', borderRadius: 4},
-  hpText: {color: colors.ink, fontSize: 12, fontWeight: '900'}, slotEnergy: {paddingTop: 4, height: 32},
-  condition: {position: 'absolute', bottom: 2, left: 0, right: 0, backgroundColor: '#942e5b', padding: 2}, conditionText: {fontSize: 7, color: '#fff', fontWeight: '800'},
+  hpText: {color: colors.ink, fontFamily: 'ArenaSans', fontSize: 12, fontWeight: '900'}, slotEnergy: {paddingTop: 4, height: 32},
+  condition: {position: 'absolute', bottom: 2, left: 0, right: 0, backgroundColor: '#942e5b', padding: 2}, conditionText: {fontFamily: 'ArenaSans', fontSize: 7, color: '#fff', fontWeight: '800'},
   rail: {position: 'absolute', width: 46, alignItems: 'center'}, leftRail: {left: 12}, rightRail: {right: 12}, pile: {alignItems: 'center', gap: 4},
   pileBack: {width: 38, height: 53}, pileUnder: {position: 'absolute', left: -3, right: 3, top: 3, bottom: -3, borderRadius: 4, borderWidth: 1, borderColor: '#8eacbd'},
-  pileCount: {position: 'absolute', bottom: -3, right: -5, backgroundColor: colors.white, paddingHorizontal: 4, borderRadius: 3}, pileNumber: {color: colors.ink, fontSize: 10, fontWeight: '900'},
-  pileLabel: {color: '#bdcce0', fontSize: 6, fontWeight: '800', letterSpacing: 0.8}, discard: {alignItems: 'center', marginTop: 5, minHeight: 30, justifyContent: 'center'}, discardText: {color: colors.muted, fontSize: 10, fontWeight: '800'},
+  pileCount: {position: 'absolute', bottom: -3, right: -5, backgroundColor: colors.white, paddingHorizontal: 4, borderRadius: 3}, pileNumber: {color: colors.ink, fontFamily: 'ArenaSans', fontSize: 10, fontWeight: '900'},
+  pileLabel: {color: '#bdcce0', fontFamily: 'ArenaSans', fontSize: 6, fontWeight: '800', letterSpacing: 0.8}, discard: {alignItems: 'center', marginTop: 5, minHeight: 30, justifyContent: 'center'}, discardText: {color: colors.muted, fontFamily: 'ArenaSans', fontSize: 10, fontWeight: '800'},
   turnChip: {position: 'absolute', left: 12, top: 14, backgroundColor: '#0d2034', borderWidth: 1, borderColor: '#476278', paddingVertical: 4, paddingHorizontal: 6, borderRadius: 5},
-  turnText: {fontSize: 8, color: colors.white, fontWeight: '900', letterSpacing: 1}, trainerDrop: {position: 'absolute', top: '40%', left: '20%', right: '20%', height: '20%', borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cyan, backgroundColor: '#15364ef0', alignItems: 'center', justifyContent: 'center'},
-  trainerDropText: {color: colors.cyan, fontSize: 10, fontWeight: '900'}, commandBar: {height: 50, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#112a42'},
-  yourName: {color: colors.white, fontSize: 10, fontWeight: '900', letterSpacing: 1}, turnLabel: {color: colors.cyan, fontSize: 9, fontWeight: '800', marginTop: 4},
-  movesButton: {borderWidth: 1, borderColor: colors.cyan, minHeight: 40, borderRadius: 8, paddingHorizontal: 10, justifyContent: 'center'}, movesButtonText: {color: colors.cyan, fontSize: 10, fontWeight: '900'},
-  turnButton: {backgroundColor: colors.gold, paddingHorizontal: 12, minHeight: 38, borderRadius: 8, justifyContent: 'center'}, turnButtonText: {color: colors.ink, fontSize: 9, fontWeight: '900'}, disabled: {opacity: 0.28},
-  handHeader: {paddingHorizontal: 18, paddingTop: 5, paddingBottom: 2, flexDirection: 'row', justifyContent: 'space-between'}, handTitle: {color: colors.white, fontSize: 9, letterSpacing: 1, fontWeight: '900'}, handCount: {color: colors.cyan}, handHint: {color: colors.muted, fontSize: 8},
-  dragCard: {position: 'absolute', top: 0, left: 0, borderRadius: 5, backgroundColor: colors.ink, zIndex: 100, elevation: 20,
-    shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 18, shadowOffset: {width: 0, height: 10}},
+  turnText: {fontFamily: 'ArenaSans', fontSize: 8, color: colors.white, fontWeight: '900', letterSpacing: 1}, trainerDrop: {position: 'absolute', top: '40%', left: '20%', right: '20%', height: '20%', borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cyan, backgroundColor: '#15364ef0', alignItems: 'center', justifyContent: 'center'},
+  trainerDropText: {color: colors.cyan, fontFamily: 'ArenaSans', fontSize: 10, fontWeight: '900'}, commandBar: {height: 50, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#112a42'},
+  yourName: {color: colors.white, fontFamily: 'ArenaSans', fontSize: 10, fontWeight: '900', letterSpacing: 1}, turnLabel: {color: colors.cyan, fontFamily: 'ArenaSans', fontSize: 9, fontWeight: '800', marginTop: 4},
+  movesButton: {borderWidth: 1, borderColor: colors.cyan, minHeight: 40, borderRadius: 8, paddingHorizontal: 10, justifyContent: 'center'}, movesButtonText: {color: colors.cyan, fontFamily: 'ArenaSans', fontSize: 10, fontWeight: '900'},
+  turnButton: {backgroundColor: colors.gold, paddingHorizontal: 12, minHeight: 38, borderRadius: 8, justifyContent: 'center'}, turnButtonText: {color: colors.ink, fontFamily: 'ArenaSans', fontSize: 9, fontWeight: '900'}, disabled: {opacity: 0.28},
+  handHeader: {paddingHorizontal: 18, paddingTop: 5, paddingBottom: 2, flexDirection: 'row', justifyContent: 'space-between'}, handTitle: {color: colors.white, fontFamily: 'ArenaSans', fontSize: 9, letterSpacing: 1, fontWeight: '900'}, handCount: {color: colors.cyan}, handHint: {color: colors.muted, fontFamily: 'ArenaSans', fontSize: 8},
+  dragCard: {position: 'absolute', top: 0, left: 0, padding: 2, zIndex: 100, elevation: 20},
   scrim: {flex: 1, backgroundColor: '#020913b8', justifyContent: 'flex-end'}, sheet: {maxHeight: '96%', backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: colors.line},
-  sheetHeader: {height: 52, flexShrink: 0, justifyContent: 'center', alignItems: 'center'}, closeButton: {position: 'absolute', right: 10, top: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center'}, closeText: {color: colors.white, fontSize: 32, lineHeight: 36, fontWeight: '600'},
+  sheetHeader: {height: 52, flexShrink: 0, justifyContent: 'center', alignItems: 'center'}, closeButton: {position: 'absolute', right: 10, top: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center'}, closeText: {color: colors.white, fontFamily: 'ArenaSans', fontSize: 32, lineHeight: 36, fontWeight: '600'},
   handle: {width: 40, height: 4, borderRadius: 2, backgroundColor: '#6d849a'}, sheetContent: {paddingHorizontal: 22, paddingBottom: 40, gap: 16},
-  sheetTitle: {color: colors.white, fontSize: 25, fontWeight: '900'}, detailEyebrow: {color: colors.cyan, fontSize: 9, fontWeight: '800', letterSpacing: 1.3},
-  detailHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12}, detailHP: {color: colors.gold, fontWeight: '900', fontSize: 16},
+  sheetTitle: {color: colors.white, fontFamily: 'ArenaHeading', fontSize: 25, fontWeight: '900'}, detailEyebrow: {color: colors.cyan, fontFamily: 'ArenaSubheading', fontSize: 9, fontWeight: '800', letterSpacing: 1.3},
+  detailHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12}, detailHP: {color: colors.gold, fontWeight: '900', fontFamily: 'ArenaSans', fontSize: 16},
   detailCard: {width: 164, height: 230, alignSelf: 'center', borderRadius: 9, shadowColor: '#000', shadowRadius: 10, shadowOpacity: 0.4, shadowOffset: {width: 0, height: 5}},
-  detailText: {color: '#d6e2ef', fontSize: 18, lineHeight: 27}, attackRow: {borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 15, gap: 9},
-  attackName: {color: colors.white, fontWeight: '800', fontSize: 22, lineHeight: 28}, attackDamage: {color: colors.gold, fontWeight: '900', fontSize: 26}, attackCost: {gap: 7}, attachedEnergy: {gap: 8, padding: 12, backgroundColor: colors.panel, borderRadius: 12}, promptSheet: {maxHeight: '85%', backgroundColor: '#f0f4fa', borderTopLeftRadius: 24, borderTopRightRadius: 24},
+  detailText: {color: '#d6e2ef', fontFamily: 'ArenaSans', fontSize: 18, lineHeight: 27}, attackRow: {borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 15, gap: 9},
+  attackName: {color: colors.white, fontWeight: '800', fontFamily: 'ArenaSans', fontSize: 22, lineHeight: 28}, attackDamage: {color: colors.gold, fontWeight: '900', fontFamily: 'ArenaSans', fontSize: 26}, attackCost: {gap: 7}, attachedEnergy: {gap: 8, padding: 12, backgroundColor: colors.panel, borderRadius: 12}, promptSheet: {maxHeight: '85%', backgroundColor: '#f0f4fa', borderTopLeftRadius: 24, borderTopRightRadius: 24},
   activePromptSheet: {backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line},
-  promptContent: {padding: 16}, inspectBoard: {padding: 18, paddingBottom: 34, alignItems: 'center'}, inspectBoardText: {color: colors.ink, fontWeight: '800', fontSize: 13},
-  log: {color: '#bacbde', fontSize: 14, lineHeight: 21, borderBottomWidth: 1, borderColor: colors.line, paddingBottom: 12},
+  promptContent: {padding: 16}, inspectBoard: {padding: 18, paddingBottom: 34, alignItems: 'center'}, inspectBoardText: {color: colors.ink, fontWeight: '800', fontFamily: 'ArenaSans', fontSize: 13},
+  log: {color: '#bacbde', fontFamily: 'ArenaSans', fontSize: 14, lineHeight: 21, borderBottomWidth: 1, borderColor: colors.line, paddingBottom: 12},
   discardGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 12}, discardCard: {width: 86, height: 120},
 });

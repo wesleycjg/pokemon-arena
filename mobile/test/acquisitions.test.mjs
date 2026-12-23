@@ -82,7 +82,7 @@ test('real supported-deck games reveal every taken prize and actual turn draw on
   let seed = 31, draws = 0, prizes = 0, promotions = 0;
   const match = new Match([{id:1, name:'A', deck:'ember'}, {id:2, name:'B', deck:'tide'}], max => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % max;
-  });
+  },{classic:true});
   const feeds = [new AcquisitionFeed(), new AcquisitionFeed()];
   let previous = [match.view(1), match.view(2)], steps = 0;
   feeds.forEach((feed, i) => feed.observe(previous[i], i + 1, 'ABC234', true));

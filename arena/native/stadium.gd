@@ -286,7 +286,7 @@ func sync_game(game):
 		var p = players[i]
 		var id = int(p.id)
 		var card = p.active.get("card")
-		var pokemon = str(card.name) if card else ""
+		var pokemon = str(card.get("species", card.name)) if card else ""
 		if fighters.has(id) and fighters[id].name == pokemon: continue
 		if fighters.has(id):
 			fighters[id].node.queue_free()

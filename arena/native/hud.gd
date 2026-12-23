@@ -9,10 +9,12 @@ var cue_time = 0.0
 var connected = false
 var qr: Texture2D
 var textures = {}
-var font = ThemeDB.fallback_font
-var gold = Color("ffdb8c")
-var pale = Color("ecf3fa")
-var muted = Color("9cb6cb")
+var font = preload("res://assets/fonts/BaiJamjuree-Regular.ttf")
+var heading_font = preload("res://assets/fonts/BaiJamjuree-BoldItalic.ttf")
+var subheading_font = preload("res://assets/fonts/BaiJamjuree-SemiBoldItalic.ttf")
+var gold = Color("f5f81c")
+var pale = Color("f4f4f6")
+var muted = Color("b2afb9")
 var back: Texture2D
 var venue_name = "Pallet Town"
 var venue_caption = "KANTO TOUR"
@@ -30,7 +32,7 @@ func texture(card):
 	if not card: return null
 	var key = str(card.fullName)
 	if textures.has(key): return textures[key]
-	var file = asset_root.path_join("art").path_join(key + ".jpg")
+	var file = asset_root.path_join("art").path_join(key + "." + str(card.get("artworkFormat", "jpg")))
 	var image = Image.load_from_file(file)
 	if image.is_empty(): return null
 	image.generate_mipmaps()
@@ -43,18 +45,28 @@ func card_art(card, rect: Rect2, tint = Color.WHITE):
 	if tex: draw_texture_rect(tex, rect, false, tint)
 
 func text(value, at: Vector2, size = 24, color = pale):
-	draw_string(font, at, str(value), HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var face = heading_font if size>=37 else subheading_font if size>=23 else font
+	if size>=37:
+		draw_string_outline(face,at,str(value),HORIZONTAL_ALIGNMENT_LEFT,-1,size,3,Color("3bdbff30"))
+	draw_string(face, at, str(value), HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func centered(value, y: float, size = 32, color = pale):
-	var width = font.get_string_size(str(value), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var face = heading_font if size>=37 else subheading_font if size>=23 else font
+	var width = face.get_string_size(str(value), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	text(value, Vector2((1920-width)/2, y), size, color)
 
-func panel(rect: Rect2, color = Color("102439ed")):
-	var style = StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(14)
-	style.border_color = Color("4c718b70")
-	style.set_border_width_all(1)
+func panel(rect: Rect2, color = Color("183b52f2"), card_holder = false):
+	if card_holder:
+		var holder = StyleBoxFlat.new()
+		holder.bg_color = color
+		holder.border_color = Color("7ee6ff70")
+		holder.set_border_width_all(1)
+		draw_style_box(holder,rect)
+		return
+	var style = preload("res://cut_box.gd").new()
+	style.fill = color
+	style.dotted = game == null
+	style.cut = 26.0 if rect.size.y>200 else 16.0
 	draw_style_box(style, rect)
 
 func receive(value: Dictionary):
@@ -78,8 +90,8 @@ func _process(_delta):
 	if not cue.is_empty(): queue_redraw()
 
 func _draw():
-	draw_rect(Rect2(0,0,1920,145), Color("06101bd9"))
-	draw_rect(Rect2(0,800,1920,280), Color("06101bd9"))
+	draw_rect(Rect2(0,0,1920,145), Color("19253be6"))
+	draw_rect(Rect2(0,800,1920,280), Color("19253be6"))
 	text(venue_name.to_upper(), Vector2(65,65),30,gold)
 	text(venue_caption,Vector2(65,99),13,muted)
 	text("● LIVE" if connected else "RECONNECTING…",Vector2(1660,1040),18,Color("9be0b9") if connected else gold)
@@ -93,7 +105,7 @@ func _draw():
 	if not cue.is_empty():
 		var p = clampf((Time.get_ticks_msec()/1000.0-cue_time)/(float(cue.duration)/1000.0),0,1)
 		if cue.kind == "trainer":
-			panel(Rect2(800,230,320,470))
+			panel(Rect2(800,230,320,470),Color("19253bf2"),true)
 			card_art(cue.get("card"),Rect2(825,250,270,378))
 			centered(cue.get("title","TRAINER"),675,25,gold)
 		elif cue.kind == "draw":
@@ -104,12 +116,12 @@ func _draw():
 			if cue.get("damage",0): centered(str(cue.damage)+" DAMAGE",295,22)
 
 func lobby():
-	panel(Rect2(70,210,585,605),Color("071828db"))
-	text("THE STADIUM IS YOURS",Vector2(110,265),19,gold)
-	text("A rivalry.",Vector2(110,355),67)
-	text("A room.",Vector2(110,432),67)
-	text("Your rules.",Vector2(110,509),67,gold)
-	text("Pick a deck on your iPhone.",Vector2(110,570),26,muted)
+	panel(Rect2(70,210,585,605),Color("19253bef"))
+	text("POKÉMON ARENA",Vector2(110,265),20,gold)
+	text("A new way",Vector2(110,355),58)
+	text("to play",Vector2(110,432),67)
+	text("together.",Vector2(110,509),67,gold)
+	text("Collect. Build. Battle.",Vector2(110,570),25,muted)
 	for i in range(2):
 		var p = room.players[i] if i < room.players.size() else {}
 		var y = 660+i*80
@@ -124,6 +136,14 @@ func lobby():
 	var addresses = info.get("addresses",[])
 	text(addresses[0] if addresses.size() else "Local network",Vector2(1480,795),19,muted)
 	text("151 ORIGINAL POKÉMON · YOUR LIVING ROOM LEAGUE",Vector2(65,990),22,muted)
+	var pairing = room.get("profilePairing",[])
+	if pairing.size():
+		panel(Rect2(720,830,640,140),Color("19253bf5"))
+		text("PAIR YOUR TRAINER PROFILE ONCE",Vector2(750,865),17,gold)
+		for i in range(pairing.size()):
+			var x = 750+i*305
+			text(str(pairing[i].name).to_upper(),Vector2(x,901),15,muted)
+			text(pairing[i].code,Vector2(x,940),28,pale)
 
 func battle():
 	text("ROOM "+str(room.code),Vector2(1630,65),23,gold)
@@ -161,23 +181,23 @@ func player_panel(p: Dictionary, side: int):
 		for n in range(3): draw_texture_rect(back,Rect2(deck_x+n*3,390-n*3,75,105),false)
 	text(str(int(p.deckCount)),Vector2(deck_x+20,525),24,gold)
 	var active = p.active
-	panel(Rect2(x-10,615,530,170),Color("102439d9"))
+	panel(Rect2(x-10,595,530,190),Color("102439e8"),true)
 	if active.card:
-		card_art(active.card,Rect2(x+6,625,104,146))
-		text(active.card.name,Vector2(x+130,654),31)
-		text(str(int(active.hp))+" / "+str(int(active.card.hp))+" HP",Vector2(x+130,696),30,gold)
-		draw_rect(Rect2(x+130,711,340,7),Color("314858"))
-		draw_rect(Rect2(x+130,711,340*clampf(float(active.hp)/maxf(1,float(active.card.hp)),0,1),7),Color("8cdeb4"))
-		text(str(active.energy.size())+" ENERGY  ·  "+"  ".join(active.conditions),Vector2(x+130,753),18,muted)
+		card_art(active.card,Rect2(x+12,617,104,146))
+		text(active.card.name,Vector2(x+145,644),31)
+		text(str(int(active.hp))+" / "+str(int(active.card.hp))+" HP",Vector2(x+145,690),30,gold)
+		draw_rect(Rect2(x+145,711,320,7),Color("314858"))
+		draw_rect(Rect2(x+145,711,320*clampf(float(active.hp)/maxf(1,float(active.card.hp)),0,1),7),Color("8cdeb4"))
+		text(str(active.energy.size())+" ENERGY  ·  "+"  ".join(active.conditions),Vector2(x+145,755),18,muted)
 	else: text("Choose on your phone",Vector2(x+25,695),29,muted)
 	for n in range(5):
-		var bx = x+n*105
+		var bx = x+n*108
 		var slot = p.bench[n]
-		panel(Rect2(bx,825,94,146),Color("173044b0"))
+		panel(Rect2(bx,825,100,151),Color("173044d9"),true)
 		if slot.card:
-			card_art(slot.card,Rect2(bx+3,828,88,123))
-			draw_rect(Rect2(bx,939,94,32),Color("071623ed"))
-			text(str(int(slot.hp))+" HP · "+str(slot.energy.size())+" E",Vector2(bx+4,962),14)
+			card_art(slot.card,Rect2(bx+12,837,76,106))
+			draw_rect(Rect2(bx+10,950,80,18),Color("071623ed"))
+			text(str(int(slot.hp))+" HP · "+str(slot.energy.size())+" E",Vector2(bx+12,965),13)
 	text(str(int(p.handCount))+" IN HAND     "+str(int(p.deckCount))+" IN DECK     "+str(p.discard.size())+" DISCARDED",Vector2(x,1000),18,muted)
 
 func draw_cards(p: float):

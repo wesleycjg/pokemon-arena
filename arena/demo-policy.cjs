@@ -1,4 +1,4 @@
-// A practice opponent for the two supported Classic decks. It receives only its
+// A practice opponent for the supported Arena decks. It receives only its
 // own phone projection, and every move still goes through normal server checks.
 function canPay(types, cost) {
   const remaining = [...types];
@@ -53,6 +53,7 @@ function resolveChoice(game, me, prompt) {
     });
     return options.slice(0, Math.min(prompt.max, 4)).map(o => o.value);
   }
+  if(prompt.type==='Choose cards'&&game.phase!=='SETUP'){const types=new Set();return options.filter(o=>{if(!prompt.differentTypes)return true;const t=o.card?.types||[];if(t.some(x=>types.has(x)))return false;t.forEach(x=>types.add(x));return true;}).slice(0,prompt.max).map(o=>o.value);}
   if (['Choose cards', 'Choose pokemon', 'Choose energy', 'Choose prize'].includes(prompt.type)) {
     return options.slice(0, prompt.min).map(o => o.value);
   }
@@ -78,13 +79,15 @@ function chooseDemoMove(game, playerId) {
   const basic = plays.find(p => me.hand[p.handIndex].kind === 'POKEMON' && me.hand[p.handIndex].stage === 'BASIC');
   if (basic && me.bench.filter(s => s.card).length < 3) return play(basic);
   const energy = plays.find(p => me.hand[p.handIndex].kind === 'ENERGY');
-  if (energy) {
+  if (energy && !(me.active.card?.name==='Blastoise ex'&&me.active.energy.length>=2&&me.hand.filter(c=>c.kind==='ENERGY'&&c.types.includes('WATER')).length<=2)) {
     const slots = [me.active, ...me.bench];
     const wantsEnergy = slot => slot.card && slot.energy.length < Math.max(...slot.card.attacks.map(a => a.cost.length), 1);
-    return play(energy, energy.slots.find(i => wantsEnergy(slots[i])) ?? energy.slots[0]);
+    const target=energy.slots.find(i=>wantsEnergy(slots[i]));
+    if(target!==undefined)return play(energy,target);
   }
-  const bill = plays.find(p => me.hand[p.handIndex].name === 'Bill');
+  const bill = plays.find(p => ['Bill',"Bill’s Transfer","Bill's Transfer","Daisy's Help",'Energy Sticker',"Giovanni’s Charisma","Giovanni's Charisma"].includes(me.hand[p.handIndex].name));
   if (bill && me.deckCount > 4 && me.hand.length < 10) return play(bill);
+  if(legal.benchAttacks?.length)return {type:'attack',name:legal.benchAttacks[0].name,slot:legal.benchAttacks[0].slot};
   if (legal.attacks.length) {
     const attacks = me.active.card.attacks.filter(a => legal.attacks.includes(a.name));
     attacks.sort((a, b) => (Number.parseInt(b.damage, 10) || 0) - (Number.parseInt(a.damage, 10) || 0));

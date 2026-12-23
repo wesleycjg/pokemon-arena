@@ -12,7 +12,7 @@ Downloaded assets are prepared by `arena/prepare-native-assets.py` and remain ou
 | Rocks, glass, air and impact | [rubberduck, 100 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | CC0 |
 | Magic and electrical sounds | [JaggedStone, Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) | CC0 |
 | Fire sound (trimmed and faded) | [PagDev, Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | CC0 |
-| Lobby, battle and victory music | [Juhani Junkala, 5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action), Title Screen / Level 1 / Ending | CC0 |
+| Lobby, battle and victory music | [Juhani Junkala, 5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action), Title Screen / Levels 1, 2, 3 / Ending | CC0 |
 
 The music is existing licensed original chiptune music; it is not an official Pokémon soundtrack. Audio is converted to Ogg Vorbis for the game. Independent music/effects volume controls are saved on the host.
 
@@ -25,3 +25,7 @@ Species-specific entrance and active evolution voices use [Galladito/RojoY’s H
 Pokémon model/card sources and ownership are documented in `ARENA.md`. The card back comes from the [official TCG site](https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg). Canonical heights are derived from the [PokeAPI Pokémon CSV](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon.csv), whose height values are decimetres. The visual scale is 2.8 world units per metre, with minimum 0.4 and maximum 4.8 units, and a width/depth cap of 6.8 units for exceptionally large models.
 
 Steam's collage artwork was supplied by Wesley as `Khuze7t.png`; it is used unchanged for the personal Steam installation. The original generated stadium concept images are retained as visual references for the marble floor and lighting, not as Pokémon artwork. This remains an unofficial personal fan project.
+
+Interface typography uses **Bai Jamjuree** by Cadson Demak, distributed under the SIL Open Font License (see `assets/fonts/OFL.txt`). Regular body text, bold italic headings and semibold italic subheadings are bundled locally. The navy/cyan/yellow palette and clipped-corner panels are inspired by the Nintendo Pokémon Legends: Z-A page and Wesley's visual reference; the UI is implemented for Arena.
+
+The menu rotates through Level 2, Level 3 and Title Screen, playing each once with short fades. Battle and victory music keep their separate tracks; the playlist resumes with its next track when returning to the lobby.

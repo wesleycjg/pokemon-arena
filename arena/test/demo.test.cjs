@@ -21,7 +21,7 @@ test('demo policy completes games using private projections of each supported de
       const move = chooseDemoMove(view, id);
       assert.ok(move, `seed ${seed} needs a move at step ${steps}`);
       attacks += move.type === 'attack';
-      payments += view.prompts[0]?.type === 'Choose energy';
+      payments += view.prompts[0]?.type === 'Choose energy'||view.prompts[0]?.type==='Choose cards'&&/discard/i.test(view.prompts[0].message)&&move.result?.length>0;
       prizes += view.prompts[0]?.type === 'Choose prize';
       match.act(id, move);
     }

@@ -3,14 +3,16 @@ const { Match, DECKS, validateDeck } = require('./engine.cjs');
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
-  constructor() { this.rooms = new Map(); }
-  create() {
+  constructor({collections=null}={}) { this.rooms = new Map();this.collections=collections; }
+  verifyDeck(player){if(this.collections&&!player.isDemo){if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');this.collections.assertDeck(player.profileId,player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[]);}}
+  linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
+  create({trustedHost=false}={}) {
     this.expire();
     if (this.rooms.size >= 16) throw new Error('Too many rooms. Restart the server to clear old games.');
     let code;
     do { code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''); }
     while (this.rooms.has(code));
-    const room = { code, hostToken: randomUUID(), players: [], match: null, revision: 0,
+    const room = { code, trustedHost, hostToken: randomUUID(), players: [], match: null, revision: 0,
       updated: Date.now(), hostOnline: 0, replayPlayerIds: [] };
     this.rooms.set(code, room);
     return room;
@@ -49,8 +51,9 @@ class Rooms {
   ready(room, identity) {
     if (identity.role !== 'player') throw new Error('Join from a phone to play.');
     if (room.match) return;
+    this.verifyDeck(identity.player);
     identity.player.ready = true;
-    if (room.players.length === 2 && room.players.every(p => p.ready)) room.match = new Match(room.players);
+    if (room.players.length === 2 && room.players.every(p => p.ready)){room.players.forEach(p=>this.verifyDeck(p));room.match = new Match(room.players);}
     room.revision++;
     room.updated = Date.now();
   }
@@ -72,6 +75,7 @@ class Rooms {
       if (room.replayPlayerIds.includes(identity.playerId)) return;
       const votes = [...room.replayPlayerIds, identity.playerId];
       if (room.players.length === 2 && room.players.every(player => votes.includes(player.id))) {
+        room.players.forEach(p=>this.verifyDeck(p));
         const next = new Match(room.players);
         room.match = next;
         room.replayPlayerIds = [];
@@ -104,9 +108,11 @@ class Rooms {
     if(input.customDeck){
       const {name,cards}=input.customDeck;
       if(typeof name!=='string'||!name.trim()||name.trim().length>32)throw Error('Name your deck using 1–32 characters.');
+      if(this.collections){if(!identity.player.profileId)throw Error('Pair your trainer profile first.');this.collections.assertDeck(identity.player.profileId,cards);}
       identity.player.customDeck={name:name.trim(),cards:validateDeck(cards)};identity.player.deck='custom';
     }else{
       if (!DECKS.some(deck => deck.id === input.deck)) throw new Error('Choose a deck.');
+      if(this.collections){if(!identity.player.profileId)throw Error('Pair your trainer profile first.');this.collections.assertDeck(identity.player.profileId,DECKS.find(d=>d.id===input.deck).cards);}
       identity.player.deck = input.deck;identity.player.customDeck=null;
     }
     identity.player.ready = false;
@@ -140,7 +146,8 @@ class Rooms {
     if (room.players.every(player => player.isDemo)) room.players = [];
   }
   view(room, identity) {
-    return { code: room.code, role: identity.role, playerId: identity.playerId,
+    return { code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,
+      profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
       revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
       players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };

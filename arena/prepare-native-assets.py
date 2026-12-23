@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='arena-assets-') as directory:
     music=cache/'music.zip'
     download(base+'5%20Action%20Chiptunes%20By%20Juhani%20Junkala.zip',music)
     with zipfile.ZipFile(music) as z:
-        for title,name in [('Title Screen','lobby'),('Level 1','battle'),('Ending','victory')]:
+        for title,name in [('Title Screen','lobby'),('Level 2','lobby-2'),('Level 3','lobby-3'),('Level 1','battle'),('Ending','victory')]:
             source=cache/(name+'.wav');source.write_bytes(z.read('Juhani Junkala [Retro Game Music Pack] '+title+'.wav'))
             subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(source),'-c:a','libvorbis','-q:a','5',str(assets/(name+'.ogg'))],check=True)
     fire=cache/'fire.wav';download(base+'fire.wav',fire)

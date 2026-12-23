@@ -37,6 +37,7 @@ export class UsePowerEffect implements Effect {
   public player: Player;
   public power: Power;
   public card: PokemonCard;
+  public target?: PokemonSlot;
 
   constructor(player: Player, power: Power, card: PokemonCard) {
     this.player = player;
@@ -51,6 +52,7 @@ export class PowerEffect implements Effect {
   public player: Player;
   public power: Power;
   public card: PokemonCard;
+  public target?: PokemonSlot;
 
   constructor(player: Player, power: Power, card: PokemonCard) {
     this.player = player;
@@ -64,10 +66,12 @@ export class UseAttackEffect implements Effect {
   public preventDefault = false;
   public player: Player;
   public attack: Attack;
+  public source: PokemonSlot;
 
-  constructor(player: Player, attack: Attack) {
+  constructor(player: Player, attack: Attack, source: PokemonSlot = player.active) {
     this.player = player;
     this.attack = attack;
+    this.source = source;
   }
 }
 
@@ -104,16 +108,26 @@ export class AttackEffect implements Effect {
   public opponent: Player;
   public attack: Attack;
   public damage: number;
+  public source: PokemonSlot;
   public ignoreWeakness = false;
   public ignoreResistance = false;
 
-  constructor(player: Player, opponent: Player, attack: Attack) {
+  constructor(player: Player, opponent: Player, attack: Attack, source: PokemonSlot = player.active) {
     this.player = player;
     this.opponent = opponent;
     this.attack = attack;
+    this.source = source;
     const value = attack.damage.replace(/\D/g, '');
     this.damage = value !== '' ? parseInt(value, 10) : 0;
   }
+}
+
+// Runs after damage, including for attacks with no damage. Switching Pokémon
+// here cannot accidentally change which Pokémon receives the attack's damage.
+export class AfterAttackEffect implements Effect {
+  readonly type = 'AFTER_ATTACK_EFFECT';
+  public preventDefault = false;
+  constructor(public attackEffect: AttackEffect) {}
 }
 
 // how many prizes when target Pokemon is KO

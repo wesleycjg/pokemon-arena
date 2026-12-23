@@ -19,7 +19,7 @@ type Props = {
 };
 
 function PokemonPortrait({card, server}: {card: Card; server: string}) {
-  const uri = `${server}/art/${encodeURIComponent(card.name)}.png`;
+  const uri = `${server}/art/${encodeURIComponent(card.species||card.name)}.png`;
   const [failed, setFailed] = useState('');
   return <View style={[styles.portrait, {backgroundColor: `${typeColor(card.types[0])}12`}]}>
     {failed === uri ? <View style={styles.portraitFallback}><CardArt card={card} server={server}/></View> :
@@ -146,29 +146,29 @@ export function CardFocus(props: Props) {
 
 const styles = StyleSheet.create({
   scene: {flex: 1, backgroundColor: '#0c1928'}, grow: {flex: 1}, header: {paddingHorizontal: 22, paddingTop: 10, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 16},
-  context: {fontSize: 10, letterSpacing: 1.5, fontWeight: '800', marginBottom: 5}, title: {color: '#f5f7fa', fontSize: 28, fontWeight: '800', letterSpacing: -0.7},
-  subtitle: {color: '#9dabb9', fontSize: 13, marginTop: 5}, close: {width: 44, height: 44, borderRadius: 22, backgroundColor: '#213144', alignItems: 'center', justifyContent: 'center'}, cross: {color: '#e9eff5', fontSize: 29, lineHeight: 32},
+  context: {fontFamily: 'ArenaSans', fontSize: 10, letterSpacing: 1.5, fontWeight: '800', marginBottom: 5}, title: {color: '#f5f7fa', fontFamily: 'ArenaSans', fontSize: 28, fontWeight: '800', letterSpacing: -0.7},
+  subtitle: {color: '#9dabb9', fontFamily: 'ArenaSans', fontSize: 13, marginTop: 5}, close: {width: 44, height: 44, borderRadius: 22, backgroundColor: '#213144', alignItems: 'center', justifyContent: 'center'}, cross: {color: '#e9eff5', fontFamily: 'ArenaSans', fontSize: 29, lineHeight: 32},
   tabs: {flexDirection: 'row', marginHorizontal: 22, marginBottom: 8, borderRadius: 12, padding: 4, backgroundColor: '#07111e'},
-  tab: {flex: 1, paddingVertical: 11, alignItems: 'center', borderRadius: 9}, selectedTab: {backgroundColor: '#24354a'}, tabText: {color: '#91a1b4', fontSize: 13, fontWeight: '700'}, selectedTabText: {color: '#f5f7fa'},
+  tab: {flex: 1, paddingVertical: 11, alignItems: 'center', borderRadius: 9}, selectedTab: {backgroundColor: '#24354a'}, tabText: {color: '#91a1b4', fontFamily: 'ArenaSans', fontSize: 13, fontWeight: '700'}, selectedTabText: {color: '#f5f7fa'},
   body: {flex: 1}, content: {paddingHorizontal: 22, paddingTop: 16, paddingBottom: 24}, cardContent: {flexGrow: 1, justifyContent: 'center'},
   summary: {flexDirection: 'row', gap: 19, alignItems: 'center', marginBottom: 20}, thumbnail: {width: 96, height: 106}, summaryStats: {flex: 1, gap: 8},
   portrait: {width: '100%', height: '100%', borderRadius: 18, alignItems: 'center', justifyContent: 'center'}, portraitImage: {width: '100%', height: '100%'}, portraitFallback: {width: 70, height: 98},
-  hpLine: {flexDirection: 'row', alignItems: 'baseline', gap: 5}, hpValue: {color: '#f5f7fa', fontSize: 34, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7}, hpMax: {color: '#a6b4c5', fontSize: 14, fontWeight: '600'},
+  hpLine: {flexDirection: 'row', alignItems: 'baseline', gap: 5}, hpValue: {color: '#f5f7fa', fontFamily: 'ArenaSans', fontSize: 34, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7}, hpMax: {color: '#a6b4c5', fontFamily: 'ArenaSans', fontSize: 14, fontWeight: '600'},
   healthTrack: {height: 5, backgroundColor: '#2a3d51', borderRadius: 3, overflow: 'hidden', marginBottom: 5}, healthFill: {height: 5, borderRadius: 3},
-  label: {color: '#8193a7', fontSize: 9, letterSpacing: 0.8, fontWeight: '700'}, muted: {color: '#a7b6c7', fontSize: 12, lineHeight: 18},
+  label: {color: '#8193a7', fontFamily: 'ArenaSans', fontSize: 9, letterSpacing: 0.8, fontWeight: '700'}, muted: {color: '#a7b6c7', fontFamily: 'ArenaSans', fontSize: 12, lineHeight: 18},
   energyRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6}, energyChip: {flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 6, backgroundColor: '#22364b', paddingVertical: 4, paddingHorizontal: 7},
-  energyDot: {width: 5, height: 5, borderRadius: 3}, energyText: {color: '#d7e1eb', fontSize: 12, fontWeight: '600'},
-  condition: {color: '#eaa77d', fontSize: 12}, sectionHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12}, sectionTitle: {color: '#f0f3f7', fontSize: 17, fontWeight: '700'}, sectionHint: {color: '#8599af', fontSize: 11},
+  energyDot: {width: 5, height: 5, borderRadius: 3}, energyText: {color: '#d7e1eb', fontFamily: 'ArenaSans', fontSize: 12, fontWeight: '600'},
+  condition: {color: '#eaa77d', fontFamily: 'ArenaSans', fontSize: 12}, sectionHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12}, sectionTitle: {color: '#f0f3f7', fontFamily: 'ArenaSans', fontSize: 17, fontWeight: '700'}, sectionHint: {color: '#8599af', fontFamily: 'ArenaSans', fontSize: 11},
   attacks: {gap: 10}, attackChoice: {padding: 15, borderRadius: 14, borderWidth: 1, borderColor: '#2a3c50', backgroundColor: '#122234'},
-  attackTop: {flexDirection: 'row', alignItems: 'center', gap: 12}, attackName: {color: '#f3f6fa', fontSize: 19, fontWeight: '700'}, cost: {marginTop: 8},
-  damageBlock: {alignItems: 'flex-end'}, damage: {color: '#f3f6fa', fontSize: 29, fontWeight: '800', lineHeight: 32}, damageLabel: {fontSize: 8, color: '#7d93aa', letterSpacing: 1, marginTop: 2},
-  description: {color: '#c0cddd', fontSize: 15, lineHeight: 22, marginTop: 13}, attackBottom: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12}, availability: {fontSize: 10, color: '#8494a7', fontWeight: '600'},
+  attackTop: {flexDirection: 'row', alignItems: 'center', gap: 12}, attackName: {color: '#f3f6fa', fontFamily: 'ArenaSans', fontSize: 19, fontWeight: '700'}, cost: {marginTop: 8},
+  damageBlock: {alignItems: 'flex-end'}, damage: {color: '#f3f6fa', fontFamily: 'ArenaSans', fontSize: 29, fontWeight: '800', lineHeight: 32}, damageLabel: {fontFamily: 'ArenaSans', fontSize: 8, color: '#7d93aa', letterSpacing: 1, marginTop: 2},
+  description: {color: '#c0cddd', fontFamily: 'ArenaSans', fontSize: 15, lineHeight: 22, marginTop: 13}, attackBottom: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12}, availability: {fontFamily: 'ArenaSans', fontSize: 10, color: '#8494a7', fontWeight: '600'},
   radio: {width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: '#4b6074', alignItems: 'center', justifyContent: 'center'}, radioDot: {width: 8, height: 8, borderRadius: 4},
-  ruleLine: {flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#26364a', paddingTop: 18, marginTop: 20, gap: 22}, rule: {flex: 1, gap: 6}, ruleValue: {color: '#bdcbd9', fontSize: 13, fontWeight: '600'}, ruleDivider: {width: 1, height: 26, backgroundColor: '#26364a'},
-  fullCard: {alignSelf: 'center', borderRadius: 8}, cardText: {fontSize: 16, lineHeight: 24, color: '#c4d1e0', marginTop: 20}, actions: {gap: 10, borderTopWidth: 1, borderColor: '#26364a', paddingTop: 20, marginTop: 20},
-  dock: {paddingHorizontal: 22, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: '#29394c', backgroundColor: '#0c1928'}, actionHint: {color: '#91a3b6', fontSize: 11, lineHeight: 15, minHeight: 30, marginBottom: 7},
-  dockButtons: {flexDirection: 'row', gap: 10}, primaryButton: {flex: 1, minHeight: 52, borderRadius: 12, padding: 12, alignItems: 'center', justifyContent: 'center'}, primaryText: {color: '#142235', fontSize: 15, fontWeight: '800', textAlign: 'center'}, disabledButton: {backgroundColor: '#2b3a4d', opacity: 0.65},
-  secondaryButton: {width: 88, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: '#40546b', alignItems: 'center', justifyContent: 'center'}, secondaryText: {color: '#d4dfeb', fontSize: 13, fontWeight: '700'},
-  retreatHint: {color: '#9dafc1', fontSize: 13, lineHeight: 20, marginTop: 8, marginBottom: 18}, benchList: {gap: 10}, benchChoice: {padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#2b4057', flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#122234'},
-  benchArt: {width: 56, height: 78}, benchName: {color: '#f0f3f7', fontSize: 17, fontWeight: '700', marginBottom: 5}, benchHp: {color: '#becddd', fontSize: 13, marginBottom: 8},
+  ruleLine: {flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#26364a', paddingTop: 18, marginTop: 20, gap: 22}, rule: {flex: 1, gap: 6}, ruleValue: {color: '#bdcbd9', fontFamily: 'ArenaSans', fontSize: 13, fontWeight: '600'}, ruleDivider: {width: 1, height: 26, backgroundColor: '#26364a'},
+  fullCard: {alignSelf: 'center', borderRadius: 8}, cardText: {fontFamily: 'ArenaSans', fontSize: 16, lineHeight: 24, color: '#c4d1e0', marginTop: 20}, actions: {gap: 10, borderTopWidth: 1, borderColor: '#26364a', paddingTop: 20, marginTop: 20},
+  dock: {paddingHorizontal: 22, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: '#29394c', backgroundColor: '#0c1928'}, actionHint: {color: '#91a3b6', fontFamily: 'ArenaSans', fontSize: 11, lineHeight: 15, minHeight: 30, marginBottom: 7},
+  dockButtons: {flexDirection: 'row', gap: 10}, primaryButton: {flex: 1, minHeight: 52, borderRadius: 12, padding: 12, alignItems: 'center', justifyContent: 'center'}, primaryText: {color: '#142235', fontFamily: 'ArenaSans', fontSize: 15, fontWeight: '800', textAlign: 'center'}, disabledButton: {backgroundColor: '#2b3a4d', opacity: 0.65},
+  secondaryButton: {width: 88, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: '#40546b', alignItems: 'center', justifyContent: 'center'}, secondaryText: {color: '#d4dfeb', fontFamily: 'ArenaSans', fontSize: 13, fontWeight: '700'},
+  retreatHint: {color: '#9dafc1', fontFamily: 'ArenaSans', fontSize: 13, lineHeight: 20, marginTop: 8, marginBottom: 18}, benchList: {gap: 10}, benchChoice: {padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#2b4057', flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#122234'},
+  benchArt: {width: 56, height: 78}, benchName: {color: '#f0f3f7', fontFamily: 'ArenaSans', fontSize: 17, fontWeight: '700', marginBottom: 5}, benchHp: {color: '#becddd', fontFamily: 'ArenaSans', fontSize: 13, marginBottom: 8},
 });

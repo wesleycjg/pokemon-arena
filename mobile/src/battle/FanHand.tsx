@@ -44,7 +44,7 @@ function FanCard(props: HandCard & Gestures & {server: string; hidden: boolean; 
   const interpolate = (outputRange: number[]) => props.scrollX.interpolate({inputRange: range, outputRange, extrapolate: 'clamp'});
   const spread = props.width * 0.34;
   const focused = props.focused === props.ordinal;
-  return <Animated.View ref={node} collapsable={false} {...pan.panHandlers} style={[styles.card, {left: props.left, top: 24, width: props.width,
+  return <Animated.View ref={node} collapsable={false} shouldRasterizeIOS {...pan.panHandlers} style={[styles.card, {left: props.left, top: 24, width: props.width,
     height: props.width * 1.4, zIndex: focused ? 200 : Math.max(1, 100 - Math.abs(props.focused - props.ordinal)),
     transform: [{translateX: interpolate([spread, spread, 0, -spread, -spread])},
       {translateY: interpolate(props.reduceMotion ? [12, 12, 0, 12, 12] : [25, 12, 0, 12, 25])},
@@ -108,8 +108,9 @@ export function FanHand(props: Gestures & {cards: HandCard[]; width: number; ser
 }
 
 const styles = StyleSheet.create({
-  hand: {overflow: 'visible'}, card: {position: 'absolute', padding: 2}, face: {flex: 1, borderRadius: 5, backgroundColor: colors.ink,
-    shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: {width: 0, height: 3}},
+  // Transparent padding lets Core Animation filter the retina-resolution card
+  // layer into the background as it rotates, including the rear copy of a stack.
+  hand: {overflow: 'visible'}, card: {position: 'absolute', padding: 2}, face: {flex: 1, borderRadius: 5},
   stackUnder: {...StyleSheet.absoluteFill, left: -4, right: 6, top: -4, bottom: 6, borderRadius: 5, transform: [{rotate: '-2deg'}]},
   stackCount: {position: 'absolute', top: -14, right: 8, height: 22, minWidth: 28, paddingHorizontal: 7, borderRadius: 11, backgroundColor: '#203b51', alignItems: 'center', justifyContent: 'center', zIndex: 3},
   stackCountPlayable: {backgroundColor: '#1e5f64'}, stackCountText: {color: colors.white, fontSize: 12, fontWeight: '900'},

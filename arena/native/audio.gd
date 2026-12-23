@@ -10,11 +10,18 @@ var streams = {}
 var music_volume = 0.3
 var effect_volume = 0.7
 var current_music = ""
+var current_song = ""
+var lobby_tracks = ["lobby-2","lobby-3","lobby"]
+var lobby_index = 0
+var music_fade = 1.0
+var music_tween: Tween
 var generation = 0
 
 func _ready():
 	music_player = AudioStreamPlayer.new()
 	add_child(music_player)
+	music_player.finished.connect(func():
+		if current_music=="lobby": play_lobby_track())
 	cry_player = AudioStreamPlayer.new()
 	add_child(cry_player)
 	cry_player.finished.connect(func(): duck_music(1.0))
@@ -46,7 +53,7 @@ func set_volumes(music: float, sounds: float):
 
 func set_music_duck(value: float):
 	music_duck = value
-	music_player.volume_db = linear_to_db(maxf(0.0001,music_volume*0.6*value))
+	music_player.volume_db = linear_to_db(maxf(0.0001,music_volume*0.6*value*music_fade))
 
 func duck_music(value: float):
 	if duck_tween: duck_tween.kill()
@@ -66,11 +73,34 @@ func set_scene(battle: bool, finished: bool):
 	var key = "victory" if finished else "battle" if battle else "lobby"
 	if key == current_music: return
 	current_music = key
+	if key=="lobby": play_lobby_track()
+	else: play_music(key,true)
+
+func play_lobby_track():
+	var key = str(lobby_tracks[lobby_index])
+	lobby_index = (lobby_index+1)%lobby_tracks.size()
+	play_music(key,false)
+
+func play_music(key: String, repeat: bool):
 	var song = stream(key)
 	if not song: return
-	song.loop = true
+	current_song = key
+	song.loop = repeat
 	music_player.stream = song
+	if music_tween: music_tween.kill()
+	set_music_fade(0.0)
 	music_player.play()
+	music_tween = create_tween()
+	music_tween.tween_method(set_music_fade,0.0,1.0,0.65)
+
+func set_music_fade(value: float):
+	music_fade = value
+	set_music_duck(music_duck)
+
+func _process(_delta):
+	if current_music=="lobby" and music_player.playing and music_player.stream:
+		var remaining = music_player.stream.get_length()-music_player.get_playback_position()
+		if remaining<0.8: set_music_fade(clampf(remaining/0.8,0.0,1.0))
 
 func sound(key: String, pitch=1.0):
 	if effect_volume<=0: return
@@ -94,6 +124,7 @@ func cancel():
 func stop_all():
 	cancel()
 	if duck_tween: duck_tween.kill()
+	if music_tween: music_tween.kill()
 	music_player.stop()
 	music_player.stream = null
 	cry_player.stream = null
@@ -118,7 +149,7 @@ func play_cue(cue: Dictionary):
 				for defender in cue.get("before",{}).get("players",[]):
 					if int(defender.id)==int(cue.get("target",-1)):
 						var card = defender.get("active",{}).get("card")
-						if card: cry(str(card.name))
+						if card: cry(str(card.get("species",card.name)))
 		"trainer": sound("card",0.85)
 		"draw":
 			for n in range(int(cue.get("count",1))):
@@ -130,11 +161,11 @@ func play_cue(cue: Dictionary):
 			await get_tree().create_timer(minf(0.82,float(cue.duration)/2000)).timeout
 			if token==generation: sound("magic",1.25)
 			await get_tree().create_timer(0.12).timeout
-			if token==generation: cry(str(cue.get("card",{}).get("name","")))
+			if token==generation: cry(str(cue.get("card",{}).get("species",cue.get("card",{}).get("name",""))))
 		"evolve":
 			sound("magic",1.15)
 			await get_tree().create_timer(float(cue.duration)/2000.0).timeout
 			if token==generation and int(cue.get("slot",0))==0:
-				cry(str(cue.get("card",{}).get("name","")))
+				cry(str(cue.get("card",{}).get("species",cue.get("card",{}).get("name",""))))
 		"energy": sound("magic",1.15)
 		"knockout": sound("earth",0.8)

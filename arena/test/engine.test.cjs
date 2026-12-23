@@ -19,7 +19,7 @@ function choose(match) {
   }
   throw new Error('Prompts did not settle.');
 }
-function readyMatch(seed=1) {const match=new Match(players,rng(seed));choose(match);return match;}
+function readyMatch(seed=1) {const match=new Match(players,rng(seed),{classic:true});choose(match);return match;}
 
 test('starter decks are valid 60-card decks and each instance has isolated state',()=>{
   for(const deck of DECKS){assert.equal(deck.cards.length,60);assert.ok(new C.DeckAnalyser(deck.cards).isValid());}
@@ -28,7 +28,7 @@ test('starter decks are valid 60-card decks and each instance has isolated state
   assert.equal(b.state.players[0].active.damage,0);
 });
 test('TV and opponent projections never include hidden hand, deck order, prizes or prompts',()=>{
-  const match=new Match(players,rng(5));
+  const match=new Match(players,rng(5),{classic:true});
   const own=match.view(1),tv=JSON.parse(JSON.stringify(match.view()));
   assert.ok(own.players[0].hand.length>=7);assert.equal(own.players[1].hand,undefined);
   for(const player of tv.players){assert.equal(player.hand,undefined);assert.equal(player.deck,undefined);assert.equal(typeof player.prizes,'number');}
@@ -37,7 +37,7 @@ test('TV and opponent projections never include hidden hand, deck order, prizes 
   assert.throws(()=>match.act(2,{type:'resolve',promptId:own.prompts[0].id,result:[0]}),/not yours/);
 });
 test('setup rejects duplicate choices without mutating the game',()=>{
-  const match=new Match(players,rng(5));
+  const match=new Match(players,rng(5),{classic:true});
   const p=match.view(1).prompts[0],before=JSON.stringify(match.view(1));
   assert.throws(()=>match.act(1,{type:'resolve',promptId:p.id,result:[p.options[0].value,p.options[0].value]}),/only once/);
   assert.equal(JSON.stringify(match.view(1)),before);

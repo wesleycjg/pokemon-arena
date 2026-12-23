@@ -115,7 +115,7 @@ export function useArena() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function join(address: string, code: string, name: string, deck: string) {
+  function join(address: string, code: string, name: string, deck: string, profileToken?:string) {
     if (busyRef.current) return;
     try {
       const base = normaliseServer(address);
@@ -123,13 +123,13 @@ export function useArena() {
       if (!name.trim()) throw new Error('Enter your trainer name.');
       busyRef.current = true; setBusy(true); setError(null);
       const previous = pendingJoin.current;
-      pendingJoin.current = { code: code.trim().toUpperCase(), name: name.trim(), deck,
+      pendingJoin.current = { code: code.trim().toUpperCase(), name: name.trim(), deck, ...(profileToken?{profileToken}:{}),
         joinKey: previous?.code === code.trim().toUpperCase() && previous.name === name.trim() ? previous.joinKey : Crypto.randomUUID() };
       sessionRef.current = null;
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
   }
-  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave', payload: Record<string, unknown> = {}) {
+  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return false;
     if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {

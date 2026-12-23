@@ -3,7 +3,7 @@ const path=require('node:path');
 const {LIBRARY,ROSTER}=require('./engine.cjs');
 async function main(){
  const directory=path.join(__dirname,'public/art');await mkdir(directory,{recursive:true});
- const files=[...LIBRARY.map(c=>({name:`${c.fullName}.jpg`,url:c.fullName==='Mew PR9'?'https://images.pokemontcg.io/basep/9_hires.png':`https://ptcg.ryuu.eu/scans/${c.set}/${encodeURIComponent(c.fullName)}.jpg`})),
+ const files=[...LIBRARY.map(c=>({name:`${c.fullName}.${c.artworkFormat||'jpg'}`,url:c.artworkUrl||(c.fullName==='Mew PR9'?'https://images.pokemontcg.io/basep/9_hires.png':`https://ptcg.ryuu.eu/scans/${c.set}/${encodeURIComponent(c.fullName)}.jpg`)})),
  ...ROSTER.map(p=>({name:`${p.name}.png`,url:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png`}))];
  let cursor=0,failed=0,saved=0;
  await Promise.all(Array.from({length:6},async()=>{while(cursor<files.length){const file=files[cursor++],dest=path.join(directory,file.name);try{

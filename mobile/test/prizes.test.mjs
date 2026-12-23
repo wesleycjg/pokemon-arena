@@ -25,7 +25,7 @@ test('selection preserves supplied prize indices and rejects duplicates, stale o
   const two={...p,min:2,max:2};assert.deepEqual(prizeSelection(two,[5,1]),[5,1]);assert.equal(prizeSelection(two,[1,1]),null);
 });
 test('tapping a face-down option takes that remaining engine prize, including the final card',()=>{
-  let seed=31;const match=new Match([{id:1,name:'A',deck:'ember'},{id:2,name:'B',deck:'tide'}],max=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%max;});
+  let seed=31;const match=new Match([{id:1,name:'A',deck:'ember'},{id:2,name:'B',deck:'tide'}],max=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%max;},{classic:true});
   const counts=new Set();let steps=0;
   while(match.state.phase!==C.GamePhase.FINISHED&&steps++<1600){
     const pending=match.state.prompts.find(p=>p.result===undefined),id=pending?.playerId||match.state.players[match.state.activePlayer].id;
@@ -42,4 +42,15 @@ test('tapping a face-down option takes that remaining engine prize, including th
     }else{const move=chooseDemoMove(view,id);assert.ok(move);match.act(id,move);}
   }
   assert.equal(match.state.phase,C.GamePhase.FINISHED);assert.ok(counts.has(6));assert.ok(counts.has(1));
+});
+
+test('modern ex knockout selects and reveals two actual prizes together',()=>{
+ const {LIBRARY}=require('../../arena/engine.cjs'),get=name=>LIBRARY.find(c=>c.name===name);
+ let seed=5;const m=new Match([{id:1,name:'W',deck:'ember'},{id:2,name:'T',deck:'tide'}],max=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%max;});
+ while(m.state.phase===C.GamePhase.SETUP){const q=m.state.prompts.find(p=>p.result===undefined);m.act(q.playerId,chooseDemoMove(m.view(q.playerId),q.playerId));}
+ m.state.turn=5;const p=m.state.players[m.state.activePlayer],o=m.state.players.find(x=>x!==p);
+ p.active.pokemons.cards=[get('Blastoise ex')];p.active.energies.cards=[get('Basic Water Energy'),get('Basic Water Energy')];p.hand.cards=[get('Basic Water Energy'),get('Basic Water Energy')];o.active.pokemons.cards=[get('Ninetales ex')];
+ m.act(p.id,{type:'attack',name:'Twin Cannons'});let q=m.view(p.id).prompts[0];m.act(p.id,{type:'resolve',promptId:q.id,result:q.options.map(o=>o.value)});
+ q=m.view(p.id).prompts.find(x=>x.type==='Choose prize');assert.equal(q.min,2);const chosen=prizeChoices(q).slice(-2).map(x=>x.value),expected=chosen.map(i=>p.prizes.filter(x=>x.cards.length)[i].cards[0]);
+ m.act(p.id,{type:'resolve',promptId:q.id,result:prizeSelection(q,chosen)});for(const card of expected)assert.ok(p.hand.cards.includes(card));assert.equal(p.getPrizeLeft(),4);
 });

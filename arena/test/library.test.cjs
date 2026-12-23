@@ -1,17 +1,17 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const {randomUUID}=require('node:crypto');
 const {Match,DECKS,C,catalog,validateDeck}=require('../engine.cjs');const {Rooms}=require('../rooms.cjs');
 const get=name=>C.CardManager.getInstance().getCardByName(name);
-function ready(){const m=new Match([{id:1,name:'Wesley',deck:'ember'},{id:2,name:'Taryn',deck:'tide'}],max=>Math.floor(max/2));for(let i=0;i<80;i++){const raw=m.state.prompts.find(p=>p.result===undefined);if(!raw)break;const p=m.view(raw.playerId).prompts[0];const result=p.type==='Choose cards'?p.options.slice(0,p.min).map(o=>o.value):p.type==='Select'?0:true;m.act(raw.playerId,{type:'resolve',promptId:p.id,result});}m.state.phase=C.GamePhase.PLAYER_TURN;m.state.turn=5;return m;}
+function ready(){const m=new Match([{id:1,name:'Wesley',deck:'ember'},{id:2,name:'Taryn',deck:'tide'}],max=>Math.floor(max/2),{classic:true});for(let i=0;i<80;i++){const raw=m.state.prompts.find(p=>p.result===undefined);if(!raw)break;const p=m.view(raw.playerId).prompts[0];const result=p.type==='Choose cards'?p.options.slice(0,p.min).map(o=>o.value):p.type==='Select'?0:true;m.act(raw.playerId,{type:'resolve',promptId:p.id,result});}m.state.phase=C.GamePhase.PLAYER_TURN;m.state.turn=5;return m;}
 test('library has one playable card for every original species and enforces physical deck limits',()=>{
- const c=catalog(),pokemon=c.cards.filter(x=>x.kind==='POKEMON');assert.equal(pokemon.length,151);assert.equal(new Set(pokemon.map(p=>p.dex)).size,151);assert.deepEqual(pokemon.map(c=>c.dex).sort((a,b)=>a-b),Array.from({length:151},(_,i)=>i+1));
- for(const card of pokemon){const deck=[card.fullName,'Charmander BS',...Array(58).fill('Fire Energy BS')];assert.equal(validateDeck(deck).length,60);}
- assert.throws(()=>validateDeck([...Array(5).fill('Pikachu BS'),...Array(55).fill('Lightning Energy BS')]),/four/);assert.throws(()=>validateDeck(Array(60).fill('Fire Energy BS')),/Basic/);assert.throws(()=>validateDeck(['Unknown',...Array(59).fill('Fire Energy BS')]),/library/);
+ const c=catalog(),pokemon=c.cards.filter(x=>x.kind==='POKEMON');assert.equal(pokemon.length,217);assert.equal(new Set(pokemon.map(p=>p.dex)).size,151);assert.deepEqual([...new Set(pokemon.map(c=>c.dex))].sort((a,b)=>a-b),Array.from({length:151},(_,i)=>i+1));
+ for(const card of pokemon){const deck=[card.fullName,'Charmander MEW',...Array(58).fill('Basic Fire Energy SVE')];assert.equal(validateDeck(deck).length,60);}
+ assert.throws(()=>validateDeck([...Array(5).fill('Pikachu MEW'),...Array(55).fill('Basic Lightning Energy SVE')]),/four/);assert.throws(()=>validateDeck(Array(60).fill('Basic Fire Energy SVE')),/Basic/);assert.throws(()=>validateDeck(['Unknown',...Array(59).fill('Basic Fire Energy SVE')]),/library/);
 });
 test('custom decks stay private, survive rematches and cannot change during play',()=>{
  const rooms=new Rooms(),r=rooms.create(),a=rooms.join(r,'Wesley','ember',randomUUID()),b=rooms.join(r,'Taryn','tide',randomUUID()),ia=rooms.identify(r,a.token),ib=rooms.identify(r,b.token),host=rooms.identify(r,r.hostToken);
- const custom={name:'Kanto favourites',cards:['Pikachu BS',...Array(59).fill('Lightning Energy BS')]};rooms.configure(r,ia,{customDeck:custom});custom.cards[0]='Unknown';assert.equal(a.customDeck.cards[0],'Pikachu BS');
- assert.equal(rooms.view(r,ia).customDeck.cards.length,60);assert.equal(rooms.view(r,ib).customDeck,null);assert.equal(rooms.view(r,host).customDeck,undefined);assert.ok(!JSON.stringify(rooms.view(r,host)).includes('Lightning Energy BS'));
- rooms.ready(r,ia);rooms.ready(r,ib);assert.throws(()=>rooms.configure(r,ia,{deck:'ember'}),/lobby/);rooms.concede(r,ia);rooms.rematch(r,ia);rooms.rematch(r,ib);assert.equal(a.customDeck.cards[0],'Pikachu BS');
+ const custom={name:'Kanto favourites',cards:['Pikachu MEW',...Array(59).fill('Basic Lightning Energy SVE')]};rooms.configure(r,ia,{customDeck:custom});custom.cards[0]='Unknown';assert.equal(a.customDeck.cards[0],'Pikachu MEW');
+ assert.equal(rooms.view(r,ia).customDeck.cards.length,60);assert.equal(rooms.view(r,ib).customDeck,null);assert.equal(rooms.view(r,host).customDeck,undefined);assert.ok(!JSON.stringify(rooms.view(r,host)).includes('Basic Lightning Energy SVE'));
+ rooms.ready(r,ia);rooms.ready(r,ib);assert.throws(()=>rooms.configure(r,ia,{deck:'ember'}),/lobby/);rooms.concede(r,ia);rooms.rematch(r,ia);rooms.rematch(r,ib);assert.equal(a.customDeck.cards[0],'Pikachu MEW');
 });
 test('Rain Dance projects only legal Energy destinations and rejects reusing one card',()=>{
  const m=ready(),p=m.state.players[m.state.activePlayer];p.active.pokemons.cards=[get('Blastoise BS')];p.bench[0].pokemons.cards=[get('Squirtle BS')];p.bench[1].pokemons.cards=[get('Charmander BS')];p.hand.cards=[get('Water Energy BS'),get('Fire Energy BS')];

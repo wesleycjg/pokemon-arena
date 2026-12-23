@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Card } from '../types';
 
-export const colors = { ink: '#102439', background: '#0b182b', panel: '#142b43', line: '#31516b',
-  cyan: '#62f2ec', blue: '#348de4', red: '#f18080', gold: '#ffdb69', white: '#f0f6fc', muted: '#9aafc6' };
+export const colors = { ink: '#19253b', background: '#19253b', panel: '#223048', line: '#35415a',
+  cyan: '#9de8d0', blue: '#348de4', red: '#f18080', gold: '#f5f81c', white: '#f4f4f6', muted: '#b2afb9' };
 export const pretty = (value: string) => value.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 export const typeColor = (type?: string) => type === 'FIRE' ? '#ffab69' : type === 'WATER' ? '#68d9ff' :
   type === 'GRASS' ? '#9ce484' : type === 'LIGHTNING' ? '#ffe374' : type === 'PSYCHIC' ? '#d1a1fc' : colors.cyan;
 
 export function CardArt({card, server}: {card: Card; server: string}) {
-  const uri = `${server}/art/${encodeURIComponent(card.fullName)}.jpg`;
+  const uri = `${server}/art/${encodeURIComponent(card.fullName)}.${card.artworkFormat || 'jpg'}`;
   const [failed, setFailed] = useState('');
   return <View style={styles.art}>
-    {failed !== uri ? <Image source={{uri}} resizeMode="contain" style={StyleSheet.absoluteFill}
+    {failed !== uri ? <Image source={{uri}} resizeMode="contain" style={styles.cardImage}
       onError={() => setFailed(uri)} accessibilityLabel={card.name}/> :
       <View style={[styles.fallback, {backgroundColor: card.types.includes('FIRE') ? '#a74d36' : '#276a8f'}]}>
         <Text style={styles.fallbackName}>{card.name}</Text><Text style={styles.fallbackType}>{card.hp ? `${card.hp} HP` : pretty(card.kind)}</Text>
@@ -55,7 +55,10 @@ export function ActionButton({title, onPress, disabled = false, secondary = fals
 }
 
 const styles = StyleSheet.create({
-  art: {width: '100%', height: '100%', borderRadius: 5, overflow: 'hidden', backgroundColor: '#202e42'},
+  // Keep the source's transparent corners and never paint a rectangle behind a
+  // contained image. A clipping mask on a rotated view gives the edge a hard cut.
+  art: {width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center'},
+  cardImage: {width: '100%', height: '100%'},
   fallback: {flex: 1, overflow: 'hidden', padding: 5, justifyContent: 'space-between'}, fallbackName: {fontSize: 11, fontWeight: '900', color: '#fff'},
   fallbackType: {color: '#fff', fontSize: 10}, fallbackSymbol: {fontSize: 36, color: '#ffffffaa', textAlign: 'center'},
   back: {flex: 1, overflow: 'hidden', backgroundColor: '#183e69', borderColor: '#6ba6cd', borderWidth: 0, borderRadius: 5, alignItems: 'center', justifyContent: 'center'},

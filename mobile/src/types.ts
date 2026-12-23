@@ -1,8 +1,9 @@
 export type Card = {
-  name: string; fullName: string; kind: 'POKEMON' | 'ENERGY' | 'TRAINER';
+  name: string; fullName: string; kind: 'POKEMON' | 'ENERGY' | 'TRAINER'; artworkFormat?: 'png' | 'jpg';
+  species?:string;rarity?:string;shiny?:boolean;set?:string;trainerType?:string;
   stage?: string; evolvesFrom?: string; hp?: number; types: string[]; playsAsPokemon?:boolean;
   powers?: {name:string;text:string;usable:boolean}[];
-  attacks: { name: string; damage: string; text: string; cost: string[] }[];
+  attacks: { name: string; damage: string; text: string; cost: string[];useOnBench?:boolean }[];
   text: string; retreat: number; weakness: string[];
 };
 export type Slot = { card: Card | null; hp: number; damage: number; energy: Card[]; conditions: string[] };
@@ -12,11 +13,12 @@ export type Target = { player: number; slot: number; index: number };
 export type ChoiceValue = number | Target | {index:number;name:string} | {from?:Target;to:Target;index?:number};
 export type Choice = { value: ChoiceValue; label: string; card?: Card | null };
 export type Prompt = { id: number; type: string; message: string; min: number; max: number;
-  allowCancel: boolean; options: Choice[]; cards: Card[]; cost: string[] };
-export type Game = { phase: string; turn: number; activePlayer: number; winner: number | 'draw' | null;
-  legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[]; powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
+  allowCancel: boolean; differentTypes?:boolean;options: Choice[]; cards: Card[]; cost: string[] };
+export type Game = { phase: string; format?:string;stadium?:Card|null;turn: number; activePlayer: number; winner: number | 'draw' | null;
+  legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[];benchAttacks?:{slot:number;name:string}[];canUseStadium?:boolean;powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean;
+  collections?:boolean;profileId?:string;
   deckBuilder?:boolean;customDeck?:{name:string;cards:string[]}|null;
   canReplayFromPhone?: boolean; phoneControls?: boolean; replayPlayerIds?: number[];
   players: {id:number; name:string; deck:string; deckName?:string; ready:boolean; online:boolean; isDemo?: boolean}[]; game: Game | null };

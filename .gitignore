@@ -27,7 +27,8 @@ node_modules
 /mobile/assets/card-back.jpg
 /arena/native/.godot/
 /arena/native/.build/
-/arena/native/assets/
+/arena/native/assets/*
+!/arena/native/assets/fonts/
 /native/
 /arena/steam-art/*.png
-/arena/__pycache__/
+**/__pycache__/

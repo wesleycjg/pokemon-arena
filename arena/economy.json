@@ -1,0 +1,8 @@
+{
+  "rewardPerTask": 10,
+  "tiers": {
+    "bronze": {"id":"bronze","name":"Bronze","cost":20,"odds":{"rare":95,"art":3,"shiny":2}},
+    "silver": {"id":"silver","name":"Silver","cost":50,"odds":{"rare":77,"art":15,"shiny":8}},
+    "gold": {"id":"gold","name":"Gold","cost":100,"odds":{"rare":50,"art":25,"shiny":25}}
+  }
+}
