@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {collectionAfterOpening,packRevealItems,snapshotGate} from '../src/collectionModel.ts';
+import {packName,packContents,packAccent} from '../src/packDetails.ts';
 const starter={id:'starter-1',tier:'starter',cards:[...Array(4).fill('Charmander MEW'),...Array(56).fill('Basic Fire Energy SVE'),'Basic Fire Energy SVE','Charizard ex MEW'],openedAt:'2026-12-23T14:00:00Z'};
 const empty={id:'wesley',inventory:{},totalCards:0,uniqueCards:0,packs:[{id:starter.id,tier:'starter'}],decks:[]};
 test('an opening populates the collection from its receipt without depending on another fetch',()=>{
@@ -18,4 +19,10 @@ test('starter reveal includes every awarded card, grouping deck duplicates but p
 });
 test('boosters reveal all eight cards individually, including duplicate pulls',()=>{
  const cards=Array(8).fill('Pikachu MEW'),items=packRevealItems({...starter,tier:'gold',cards});assert.equal(items.length,8);assert.ok(items.every(i=>i.count===1&&!i.bonus));
+});
+test('Energy Pack copy and reveal show ten cards and never re-award duplicate pulls',()=>{
+ const receipt={id:'energy-1',tier:'energy',cards:Array(10).fill('Basic Grass Energy SVE'),openedAt:starter.openedAt},profile={...empty,packs:[{id:receipt.id,tier:receipt.tier}]};
+ assert.equal(packName('energy'),'Energy Pack');assert.match(packContents('energy'),/10 random Basic Energy/);assert.match(packContents('energy'),/Duplicates/);assert.notEqual(packAccent('energy'),packAccent('bronze'));
+ const items=packRevealItems(receipt);assert.equal(items.length,10);assert.ok(items.every(item=>item.count===1&&!item.bonus));
+ const after=collectionAfterOpening(profile,receipt);assert.equal(after.totalCards,10);assert.equal(after.inventory['Basic Grass Energy SVE'],10);assert.deepEqual(collectionAfterOpening(after,receipt),after);
 });

@@ -3,6 +3,7 @@ import {AccessibilityInfo,ActivityIndicator,Animated,Image,Modal,Pressable,Style
 import {SafeAreaView,useSafeAreaInsets} from 'react-native-safe-area-context';
 import {CardArt,CardBack} from './battle/visuals';
 import {packImage,packName} from './PackArt';
+import {packContents} from './packDetails';
 import {packRevealItems} from './collectionModel';
 import type {Card} from './types';
 import type {Pack,Receipt} from './collection';
@@ -38,7 +39,7 @@ export function PackReveal({pack,initialReceipt,cards,server,openPack,error,clos
   <View style={s.header}><Text style={[ui.label,{flex:1}]}>{packName(pack.tier).toUpperCase()}</Text><Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close pack reveal" style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
   <View style={s.center}>
    <Text style={s.title}>{done?'Ready for the arena.':stage==='sealed'?'A new discovery awaits.':stage==='shuffle'?'Here come your cards.':item?.bonus?'A little extra magic.':'Meet your new cards.'}</Text>
-   <Text style={[ui.body,s.caption]}>{stage==='sealed'?(pack.tier==='starter'?'A complete battle deck + two bonus cards.':'Eight cards. A new possibility in every pack.'):done?`${receipt?.cards.length} cards saved to your collection.`:stage==='shuffle'?'Shuffling your new cards…':`${index+1} / ${items.length}${pack.tier==='starter'?' · Matching cards are stacked':''}`}</Text>
+   <Text style={[ui.body,s.caption]}>{stage==='sealed'?packContents(pack.tier):done?`${receipt?.cards.length} cards saved to your collection.`:stage==='shuffle'?'Shuffling your new cards…':`${index+1} / ${items.length}${pack.tier==='starter'?' · Matching cards are stacked':''}`}</Text>
    {(stage==='sealed'||stage==='shuffle')&&<View style={{width:packetWidth,height:packetHeight,marginVertical:16}}>
     {stage==='shuffle'&&[0,1,2,3,4].map(i=><Animated.View key={i} pointerEvents="none" style={[s.dealCard,{width:packetWidth*.72,height:packetWidth*1.008,left:packetWidth*.14,top:packetHeight*.14,opacity:tear,transform:[{translateX:shuffle.interpolate({inputRange:[0,.4,1],outputRange:[0,(i-2)*26,0]})},{translateY:shuffle.interpolate({inputRange:[0,.4,1],outputRange:[30,-16-Math.abs(i-2)*4,0]})},{rotate:shuffle.interpolate({inputRange:[0,.4,1],outputRange:['0deg',`${(i-2)*12}deg`,'0deg']})}]}]}><CardBack/></Animated.View>)}
     <Animated.View pointerEvents="none" style={[s.wrapper,{opacity:tear.interpolate({inputRange:[0,.6,1],outputRange:[1,1,0]}),transform:[{translateY:tear.interpolate({inputRange:[0,1],outputRange:[0,100]})}]}]}>

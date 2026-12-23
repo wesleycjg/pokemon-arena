@@ -15,7 +15,8 @@ test('repeated PiP completions pay once and purchasing cannot double-spend',t=>{
  const receipt=store.open('wesley',pack.id);assert.equal(receipt.cards.length,8);assert.deepEqual(store.open('wesley',pack.id),receipt);
 });
 test('pack odds match all 100 equally likely hit-slot rolls for each tier',()=>{
- for(const [tier,{odds}] of Object.entries(TIERS)){
+ for(const [tier,{odds,kind}] of Object.entries(TIERS)){
+  if(kind==='energy')continue;
   const counts={rare:0,art:0,shiny:0};
   for(let roll=0;roll<100;roll++){let first=true;const s=new CollectionStore({random:max=>{if(first&&max===100){first=false;return roll;}return 0;}});const cards=s.pull(tier);const last=cards.at(-1);for(const type of Object.keys(counts))if(pools[type].some(c=>c.fullName===last))counts[type]++;s.close();}
   assert.deepEqual(counts,odds);

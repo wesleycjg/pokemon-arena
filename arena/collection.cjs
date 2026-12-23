@@ -61,13 +61,15 @@ class CollectionStore {
    tiers:Object.values(TIERS),rewardPerTask:economy.rewardPerTask,rewardsSince:this.db.prepare("SELECT value FROM settings WHERE key='rewards_since'").get().value};
  }
  buy(id,tier,requestId){
-  if(!TIERS[tier]||typeof requestId!=='string'||requestId.length<16||requestId.length>100)throw Error('Choose a booster pack.');
+  if(!Object.hasOwn(TIERS,tier)||typeof requestId!=='string'||requestId.length<16||requestId.length>100)throw Error('Choose a pack.');
   return this.transaction(()=>{const prior=this.db.prepare('SELECT id,tier FROM packs WHERE profile_id=? AND request_id=?').get(id,requestId);if(prior){if(prior.tier!==tier)throw Error('That purchase request was already used.');return {...prior};}
    const pack=TIERS[tier];if(this.balance(id)<pack.cost)throw Error(`You need ${pack.cost-this.balance(id)} more points for ${pack.name}.`);
-   const packId=randomUUID();this.db.prepare('INSERT INTO ledger VALUES(?,?,?,?,?)').run(`pack:${packId}`,id,-pack.cost,`${pack.name} booster`,this.now());
+   const packId=randomUUID();this.db.prepare('INSERT INTO ledger VALUES(?,?,?,?,?)').run(`pack:${packId}`,id,-pack.cost,pack.kind==='energy'?'Energy Pack':`${pack.name} booster`,this.now());
    this.db.prepare('INSERT INTO packs VALUES(?,?,?,?,?,NULL,NULL)').run(packId,id,tier,requestId,this.now());return {id:packId,tier};});
  }
- pull(tier){const pick=pool=>pool[this.random(pool.length)].fullName,roll=this.random(100),odds=TIERS[tier].odds;
+ pull(tier){if(!Object.hasOwn(TIERS,tier))throw Error('Choose a pack.');const pick=pool=>pool[this.random(pool.length)].fullName;
+  if(TIERS[tier].kind==='energy')return Array.from({length:TIERS[tier].cardCount},()=>pick(pools.energy));
+  const roll=this.random(100),odds=TIERS[tier].odds;
   const hit=roll<odds.shiny?'shiny':roll<odds.shiny+odds.art?'art':'rare';
   return [...Array.from({length:4},()=>pick(pools.common)),...Array.from({length:2},()=>pick(pools.uncommon)),pick(pools.energy),pick(pools[hit])];
  }

@@ -1,5 +1,11 @@
 Generated using the built-in image-generation tool on 2026-12-23. The existing app icon supplied the Poké Ball and fanned-card illustration. Foil wrappers are bundled locally for offline previews and pack-opening animations.
 
+## energy
+
+File: `energy-v1.png`. Generated with the built-in image tool from `silver-v1.png`; the RGBA output was copied into this folder with its alpha preserved.
+
+Use case: precise-object-edit. Create a sibling ENERGY PACK sprite for this Pokémon Arena mobile game, editing the reference silver foil wrapper. Preserve the same packet proportions, premium realistic thin foil, finely serrated zigzag top and bottom edges and heat-seal ridges, italic ARENA logo, KANTO COLLECTION lettering, glossy red-and-white Poké Ball and three fanned blue cards illustration. Change the silver foil palette to vibrant turquoise and emerald foil with cyan highlights and gold trim. Change the lower label to exactly 'ENERGY PACK'. Add a small clear line beneath the label reading exactly '10 BASIC ENERGY CARDS'. Keep the main layout and central ball consistent with the existing family. Entire single packet visible from the front, no other objects. Actual alpha transparency outside the silhouette and between the serrated teeth; no solid backdrop, no external shadow. Portrait game asset.
+
 ## starter
 
 File: `starter-v1.png`
