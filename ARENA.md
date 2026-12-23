@@ -353,3 +353,10 @@ With approval to clear the connected room, server release `20261223T215929Z-deck
 The large “A new way to play together” introductory panel and its decorative card fan are removed. Play now starts with the trainer profile and points, followed by unopened packs and stadium controls. The compact app heading, sync notices and menu remain available. Removed the unused panel styles and artwork import.
 
 TypeScript and Expo lint pass. EAS exported and published both iOS bundles with unchanged native fingerprints; delivery was verified for build 4 update `01a2a4f2-921f-7b91-8e6c-6cd5e552b32d` (group `0e5e2176-a7ca-4a60-8c70-33213e679a7a`) and build 3 update `01a2a4f3-2f67-7f95-89cb-c5cff10b5798` (group `646c360c-4b3d-44e1-bb32-aad3861892e1`). Apply **Settings → Check for app updates → Restart**. This is a phone-only update; the Arena server and current room were left running.
+
+
+## Collection Pokédex numbers — 23 December 2026
+
+Each Pokémon entry shows its three-digit Kanto Pokédex number beneath the artwork and above its name, such as **#001** for Bulbasaur. Alternate artwork, ex and shiny prints share the species number. Trainer and Energy entries have no Pokédex label. VoiceOver includes the number, and the existing cached catalog supplies it offline.
+
+TypeScript and Expo lint pass. All 217 Pokémon prints were checked against the Kanto roster, and the remaining 30 cards correctly have no Pokédex number. Both iOS bundles exported and published with unchanged native fingerprints. Preview delivery was verified for build 4 update `01a2a508-29be-755f-a9d3-74196517108b` (group `60cf95ea-c8b0-4e25-afe8-b7dc293effcd`) and build 3 update `01a2a508-ad26-7121-91e6-76bddc7e38e4` (group `74cd84c1-9493-49a6-a708-162bf0b25c1e`). Apply **Settings → Check for app updates → Restart**. No server restart or room reset was required.
