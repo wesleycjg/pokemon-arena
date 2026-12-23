@@ -8,6 +8,8 @@ import {deckIssues,missingEvolutions,type LibraryCard} from './deckRules';
 import {deckTypes,filterDeckCards,type DeckType} from './deckFilters';
 import {loadDecks,saveDeck,type SavedDeck} from './deckStorage';
 import type {CardCatalog} from './cardCatalog';
+import {DeckGuide} from './DeckGuide';
+import {deckComposition} from './deckComposition';
 type Props={catalog:CardCatalog|null;catalogError?:string;reloadCatalog?:()=>void;syncStatus:string;canSelectDeck?:boolean;server:string;busy:boolean;selectDeck:(deck:SavedDeck)=>Promise<boolean>;close:()=>void;inventory:Record<string,number>;accountDecks?:SavedDeck[];saveAccountDeck?:(deck:SavedDeck,baseline?:SavedDeck|null)=>Promise<void>};
 export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSelectDeck=true,server,busy,selectDeck,close,inventory,accountDecks,saveAccountDeck}:Props){
  const saveLock=useRef(false);
@@ -16,6 +18,7 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
  const saved=accountDecks||localSaved;
  useEffect(()=>{let live=true;if(!accountDecks)void loadDecks().then(decks=>{if(live)setLocalSaved(decks);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[accountDecks]);
  const counts=useMemo(()=>{const m=new Map<string,number>();for(const id of draft?.cards||[])m.set(id,(m.get(id)||0)+1);return m;},[draft]);
+ const composition=useMemo(()=>deckComposition(draft?.cards||[],catalog?.cards||[]),[draft,catalog]);
  const unownedInDraft=draft?.cards.some(id=>!(inventory[id]>0));
  const issues=catalog&&draft?[...deckIssues(draft.cards,catalog.cards),...(inventory&&[...counts].some(([id,n])=>n>(inventory[id]||0))?['Your deck includes cards you do not own.']:[])]:[],warnings=catalog&&draft?missingEvolutions(draft.cards,catalog.cards):[];
  const filtered=useMemo(()=>filterDeckCards(catalog?.cards||[],{inventory,kind,type:element,onlyDeck,counts,query}),[catalog,inventory,kind,element,onlyDeck,counts,query]);
@@ -30,6 +33,7 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
   {!catalog?<View style={s.home}>{catalogError?<><Text style={s.body}>{catalogError}</Text><Pressable accessibilityRole="button" onPress={reloadCatalog} style={s.primary}><Text style={s.primaryText}>Retry card library</Text></Pressable></>:<><ActivityIndicator color="#ffdb86"/><Text style={s.body}>Loading your card library…</Text></>}</View>:catalog&&!draft?<ScrollView contentContainerStyle={s.home}>
    <Text style={s.body}>Build a 60-card deck from your own Pokémon, Trainer and Energy cards. Only cards in your collection appear here.</Text>
    <Pressable onPress={()=>create()} style={s.primary}><Text style={s.primaryText}>Create a deck +</Text></Pressable>
+   <DeckGuide/>
    <Text style={s.section}>Your decks</Text>{!saved.length&&<Text style={s.muted}>Your decks are saved with your trainer profile.</Text>}
    {saved.map(d=><Pressable key={d.id} onPress={()=>{setBaseline({...d,cards:[...d.cards]});setDraft({...d,cards:[...d.cards]});setOnlyDeck(true);clearFilters();}} style={s.saved}><View><Text style={s.savedName}>{d.name}</Text><Text style={s.muted}>{d.cards.length}/60 cards · {deckIssues(d.cards,catalog.cards).length?'Draft':'Ready to play'}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
    <Text style={s.section}>Remix a starter deck</Text>{catalog.starters.filter(d=>!inventory||d.cards.every(id=>(inventory[id]||0)>=d.cards.filter(c=>c===id).length)).map(d=><Pressable key={d.id} onPress={()=>create(`${d.name} remix`,d.cards)} style={s.saved}><Text style={s.savedName}>{d.name}</Text><Text style={s.arrow}>+</Text></Pressable>)}
@@ -44,7 +48,7 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
    </ScrollView>}
    <View style={s.filterSummary}><Text style={s.muted}>Owned cards only · {filtered.length} {filtered.length===1?'result':'results'}</Text>{(!!query||element!=='ALL')&&<Pressable onPress={clearFilters} accessibilityLabel="Clear card filters" hitSlop={8}><Text style={s.clearFilters}>Clear filters ×</Text></Pressable>}</View>
    </View>
-   <FlatList data={filtered} keyExtractor={c=>c.fullName} numColumns={3} contentContainerStyle={s.grid} columnWrapperStyle={s.row} initialNumToRender={12} windowSize={5} keyboardShouldPersistTaps="handled" renderItem={({item:c})=>{
+   <FlatList data={filtered} keyExtractor={c=>c.fullName} numColumns={3} contentContainerStyle={s.grid} columnWrapperStyle={s.row} initialNumToRender={12} windowSize={5} keyboardShouldPersistTaps="handled" ListHeaderComponent={<DeckGuide composition={composition}/>} renderItem={({item:c})=>{
     const n=counts.get(c.fullName)||0,sameName=draft.cards.filter(id=>catalog.cards.find(x=>x.fullName===id)?.name===c.name).length,full=draft.cards.length>=60||(!c.basicEnergy&&sameName>=4)||!!inventory&&n>=(inventory[c.fullName]||0);return <View style={s.card}><Pressable onPress={()=>setInspect(c)} accessibilityLabel={`Inspect ${c.name}`}><View style={s.art}><CardArt card={c} server={server}/></View><Text numberOfLines={1} style={s.cardName}>{c.name}</Text><Text style={[s.number,{color:typeColor(c.types[0])}]}>{inventory?`${inventory[c.fullName]||0} owned · ${c.shiny?'Shiny':c.rarity||c.kind}`:c.kind}</Text></Pressable>
     <View style={s.stepper}><Pressable accessibilityLabel={`Remove ${c.name}`} disabled={!n} onPress={()=>adjust(c,-1)} style={[s.step,!n&&s.disabled]}><Text style={s.stepText}>−</Text></Pressable><Text style={s.count}>{n}</Text><Pressable accessibilityLabel={`Add ${c.name}`} disabled={full} onPress={()=>adjust(c,1)} style={[s.step,(full)&&s.disabled]}><Text style={s.stepText}>+</Text></Pressable></View></View>;
    }} ListEmptyComponent={<Text style={s.muted}>{onlyDeck&&!draft.cards.length?'Your deck is empty. Browse your owned cards to add some.':'No owned cards match these filters.'}</Text>}/>
