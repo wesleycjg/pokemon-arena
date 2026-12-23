@@ -85,7 +85,7 @@ func build_menu(canvas):
 	title.text = "STADIUM SETTINGS"
 	title.add_theme_font_size_override("font_size",29)
 	list.add_child(title)
-	for item in [["Music",music],["Attack sounds",sound]]:
+	for item in [["Music",music],["Effects & Pokémon cries",sound]]:
 		var label = Label.new()
 		label.text = item[0]
 		label.add_theme_font_size_override("font_size",22)
@@ -145,7 +145,8 @@ func shutdown():
 	closing = true
 	audio.stop_all()
 	socket.close()
-	await get_tree().create_timer(0.12).timeout
+	# Allow the audio driver to release its last mixed buffer before exit.
+	await get_tree().create_timer(maxf(0.25,AudioServer.get_output_latency()+0.1)).timeout
 	get_tree().quit()
 
 func _process(_delta):
@@ -260,9 +261,11 @@ func self_test():
 func capture(file: String):
 	var fixture_file = ""
 	var move = ""
+	var entrance_time = -1.0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fixture="): fixture_file = arg.trim_prefix("--fixture=")
 		if arg.begins_with("--move="): move = arg.trim_prefix("--move=")
+		if arg.begins_with("--entrance-time="): entrance_time = float(arg.trim_prefix("--entrance-time="))
 	if not fixture_file.is_empty():
 		room = JSON.parse_string(FileAccess.get_file_as_string(fixture_file))
 		hud.room = room
@@ -276,6 +279,15 @@ func capture(file: String):
 			if profile.name==move:
 				stadium.begin({"kind":"attack","title":move,"player":1,"target":2,"profile":profile,"before":room.game,"after":room.game,"duration":2500})
 	await get_tree().create_timer(1.0 if not move.is_empty() else 2.5).timeout
+	if entrance_time>=0:
+		stadium.fx.send_out(Vector3(-4.3,0.11,0))
+		stadium.fx.set_process(false)
+		stadium.fx._process(entrance_time)
+		if "--ball-closeup" in OS.get_cmdline_user_args():
+			stadium.set_process(false)
+			var at = stadium.fx.ball.position
+			stadium.camera.position = at+Vector3(0,0.35,2.3)
+			stadium.camera.look_at(at)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(file)
 	print("NATIVE_CAPTURE_OK "+file+" fps="+str(Engine.get_frames_per_second()))

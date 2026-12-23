@@ -6,7 +6,7 @@ var rng = RandomNumberGenerator.new()
 var light: OmniLight3D
 var textures = {}
 var ball: Node3D
-var ball_lid: MeshInstance3D
+var ball_lid: Node3D
 var ball_start = Vector3.ZERO
 var ball_end = Vector3.ZERO
 
@@ -15,6 +15,7 @@ func clear():
 	pieces.clear()
 	light = null
 	ball = null
+	ball_lid = null
 	elapsed = 0.0
 
 func material(color: Color, sprite = ""):
@@ -96,34 +97,62 @@ func send_out(at: Vector3, reduced=false):
 	add_child(ball)
 	ball_start = Vector3(-8 if at.x<0 else 8,1.2,6)
 	ball_end = at+Vector3(0,0.8,0)
+	# Both shells share the sphere's equator. A Godot hemisphere's height
+	# is its radius, not the diameter used by a full SphereMesh.
+	var radius = 0.32
+	ball_lid = Node3D.new()
+	ball_lid.position.z = -radius
+	ball.add_child(ball_lid)
 	for upper in [true,false]:
 		var mesh = SphereMesh.new()
-		mesh.radius = 0.32
-		mesh.height = 0.64
+		mesh.radius = radius
+		mesh.height = radius
 		mesh.is_hemisphere = true
 		var half = MeshInstance3D.new()
 		half.mesh = mesh
-		half.material_override = material(Color("e7344e") if upper else Color("f3f5fa"))
-		if not upper: half.rotation.z = PI
-		else: ball_lid = half
-		ball.add_child(half)
+		half.material_override = shell_material(Color("e7344e") if upper else Color("f3f5fa"))
+		if upper:
+			ball_lid.add_child(half)
+			half.position.z = radius
+		else:
+			half.rotation.z = PI
+			ball.add_child(half)
 	var rim = MeshInstance3D.new()
 	var torus = TorusMesh.new()
 	torus.inner_radius = 0.30
 	torus.outer_radius = 0.34
 	rim.mesh = torus
-	rim.material_override = material(Color("101a29"))
+	rim.material_override = shell_material(Color("101a29"))
 	ball.add_child(rim)
+	var bezel = MeshInstance3D.new()
+	var bezel_mesh = CylinderMesh.new()
+	bezel_mesh.top_radius = 0.105
+	bezel_mesh.bottom_radius = 0.105
+	bezel_mesh.height = 0.035
+	bezel.mesh = bezel_mesh
+	bezel.position.z = 0.315
+	bezel.rotation.x = PI/2
+	bezel.material_override = shell_material(Color("101a29"))
+	ball.add_child(bezel)
 	var button = MeshInstance3D.new()
-	var sphere = SphereMesh.new()
-	sphere.radius = 0.095
-	sphere.height = 0.19
-	button.mesh = sphere
-	button.position.z = 0.31
-	button.material_override = material(Color.WHITE)
+	var button_mesh = CylinderMesh.new()
+	button_mesh.top_radius = 0.072
+	button_mesh.bottom_radius = 0.072
+	button_mesh.height = 0.018
+	button.mesh = button_mesh
+	button.position.z = 0.34
+	button.rotation.x = PI/2
+	button.material_override = shell_material(Color.WHITE)
 	ball.add_child(button)
 	scatter(Color("c9f4ff"),ball_end,34,0.82,"star_04",2)
 	ring(Color("c9f4ff"),Vector3(at.x,0.18,at.z),Vector3(at.x,0.18,at.z),0.8,0.7,0.3,false,7)
+
+func shell_material(color: Color):
+	var m = StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.22
+	m.metallic = 0.15
+	return m
 
 func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary, reduced: bool):
 	clear()
@@ -268,7 +297,7 @@ func _process(delta):
 		var t = clampf(elapsed/0.8,0,1)
 		ball.position = ball_start.lerp(ball_end,t)+Vector3(0,sin(t*PI)*2.7,0)
 		ball.rotation.z = t*TAU*2
-		ball_lid.rotation.z = -smoothstep(0.8,1.0,elapsed)*1.7
+		ball_lid.rotation.x = -smoothstep(0.8,1.0,elapsed)*1.7
 		ball.visible = elapsed<1.08
 	if is_instance_valid(light): light.light_energy = maxf(0,sin(clampf((elapsed-0.35)/1.4,0,1)*PI))*2
 	for p in pieces:

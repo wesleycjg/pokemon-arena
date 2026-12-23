@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare licensed native VFX/audio (requires curl and ffmpeg; no generation APIs)."""
 from pathlib import Path
-import shutil, subprocess, tempfile, zipfile
+import shutil, subprocess, sys, tempfile, zipfile
 
 root=Path(__file__).resolve().parent
 assets=root/'native/assets'
@@ -39,4 +39,5 @@ with tempfile.TemporaryDirectory(prefix='arena-assets-') as directory:
 card_back=root.parent/'mobile/assets/card-back.jpg'
 if card_back.exists(): shutil.copy2(card_back,assets/'card-back.jpg')
 else: download('https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg',assets/'card-back.jpg')
+subprocess.run([sys.executable,str(root/'prepare-pokemon-cries.py')],check=True)
 print('Native assets prepared. See arena/native/CREDITS.md for their licences and sources.')
