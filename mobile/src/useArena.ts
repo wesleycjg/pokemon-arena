@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import type { Room, Session } from './types';
 import {isNewMatch} from './battle/setupState';
+import {retiredArena} from './collectionConnection';
 
 const SESSION_KEY = 'arena.session.v1';
 type Reply = { ok: boolean; error?: string; token?: string; code?: string };
@@ -98,6 +99,7 @@ export function useArena() {
         const session = JSON.parse(saved) as Session;
         if (!session.token || !session.code) return;
         session.server = normaliseServer(session.server);
+        if(retiredArena(session.server)){void SecureStore.deleteItemAsync(SESSION_KEY);return;}
         sessionRef.current = session;
         connect(session.server);
       } catch { setError('Your previous room could not be restored. Join a new room.'); }

@@ -45,7 +45,7 @@ class CollectionStore {
  profiles(){return this.db.prepare('SELECT id,name,claim_hash IS NOT NULL AS needsPairing FROM profiles ORDER BY id DESC').all();}
  pairing(){return this.profiles().filter(p=>p.needsPairing&&this.hostCodes[p.id]).map(p=>({name:p.name,code:this.hostCodes[p.id]}));}
  claim(id,code){
-  if(typeof code!=='string'||!/^[A-Fa-f0-9]{10}$/.test(code))throw Error('Enter the 10-character pairing code from the TV.');
+  if(typeof code!=='string'||!/^[A-Fa-f0-9]{10}$/.test(code))throw Error('Enter your 10-character profile pairing code.');
   return this.transaction(()=>{const profile=this.db.prepare('SELECT * FROM profiles WHERE id=? AND claim_hash=?').get(id,hash(code.toUpperCase()));if(!profile)throw Error('That profile or pairing code is not available.');
    const token=randomBytes(32).toString('hex');this.db.prepare('INSERT INTO sessions VALUES(?,?)').run(hash(token),id);this.db.prepare('UPDATE profiles SET claim_hash=NULL WHERE id=?').run(id);return {token,profile:this.summary(id)};});
  }
@@ -80,6 +80,11 @@ class CollectionStore {
   return {id:pack.id,tier:pack.tier,cards,openedAt};});}
  assertOwned(id,cards){const inventory=this.inventory(id),count={};for(const card of cards){if(!libraryNames.has(card))throw Error('This card is not in the current collection.');count[card]=(count[card]||0)+1;if(count[card]>(inventory[card]||0))throw Error(`You only own ${inventory[card]||0} copies of ${card}. Open packs to collect more.`);}return cards;}
  assertDeck(id,cards){validateDeck(cards);return this.assertOwned(id,cards);}
+ saveProfile(id,{name}={}){
+  if(typeof name!=='string'||!name.trim()||name.trim().length>24||/[\x00-\x1f\x7f]/.test(name))throw Error('Enter a trainer name of 1–24 characters.');
+  this.db.prepare('UPDATE profiles SET name=? WHERE id=?').run(name.trim(),id);
+  return this.summary(id);
+ }
  saveDeck(id,deck){if(!deck||typeof deck.id!=='string'||deck.id.length>100||typeof deck.name!=='string'||!deck.name.trim()||deck.name.length>32||!Array.isArray(deck.cards)||deck.cards.length>60)throw Error('Choose a deck name and up to 60 cards.');this.assertOwned(id,deck.cards);
   this.db.prepare('INSERT INTO decks VALUES(?,?,?,?) ON CONFLICT(profile_id,id) DO UPDATE SET name=excluded.name,cards=excluded.cards').run(deck.id,id,deck.name.trim(),JSON.stringify(deck.cards));return this.summary(id);}
  reward({taskId,profileId,completedAt}){

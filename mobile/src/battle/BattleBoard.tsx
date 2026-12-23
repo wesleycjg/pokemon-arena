@@ -22,6 +22,7 @@ import { ActionButton, CardArt, CardBack, colors, EnergyBadge, pretty } from './
 type NativeView = ComponentRef<typeof View>;
 type Props = {room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
   error: string | null; clearError: () => void; reportError: (message: string) => void;
+  manageCollection: () => void;
   act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
@@ -321,6 +322,7 @@ export function BattleBoard(props: Props) {
             <Text style={styles.detailEyebrow}>ROOM {room.code} · {game.format||'ARENA'}</Text><Text style={styles.sheetTitle}>Match menu</Text>
             {!!game.stadium&&<ActionButton title={`Use ${game.stadium.name}`} secondary disabled={!canAct||!game.legalMoves?.canUseStadium} onPress={()=>{void props.act({type:'stadium',revision:room.revision});}}/>}
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
+            <ActionButton title="Collection & profile" secondary onPress={props.manageCollection}/>
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
             {finished ? <ActionButton title="Return to lobby" secondary onPress={props.exit}/> : room.phoneControls &&
               <ActionButton title="Concede match" secondary disabled={!connected || busy} onPress={()=>Alert.alert('Concede this match?',

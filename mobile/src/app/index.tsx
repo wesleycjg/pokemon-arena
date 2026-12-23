@@ -11,6 +11,7 @@ import {DeckBuilder} from '../DeckBuilder';
 import {PrizePicker} from '../battle/PrizePicker';
 import {ArenaHome} from '../ArenaHome';
 import {useCollection} from '../collection';
+import {COLLECTION_SERVICE} from '../collectionConnection';
 
 const palette = { ink: '#19253b', paper: '#f4f4f6', cream: '#dfe8f0', gold: '#f5f81c', muted: '#60748a', fire: '#d96541', water: '#348de4' };
 const pretty = (s:string) => s.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
@@ -67,18 +68,19 @@ export default function ArenaScreen() {
   const arena=useArena();
   const {room,server,connected,busy,restoring,error}=arena;
   const params=useLocalSearchParams<{server?:string;room?:string}>();
-  const [address,setAddress]=useState(params.server || '');
+  const [address,setAddress]=useState(params.server || COLLECTION_SERVICE.origin);
   const [code,setCode]=useState(params.room || '');
-  const collection=useCollection(room?server:address||server);
+  const collection=useCollection();
   const [scanning,setScanning]=useState(false);
   const [permission,requestPermission]=useCameraPermissions();
   const [building,setBuilding]=useState(false);
+  const [atHome,setAtHome]=useState(true);
   const [checkingUpdate,setCheckingUpdate]=useState(false);
   const incomingLink = `${params.server || ''}|${params.room || ''}`;
   const [lastLink,setLastLink] = useState(incomingLink);
   if (lastLink !== incomingLink) {
     setLastLink(incomingLink);
-    setAddress(params.server || '');
+    setAddress(params.server || COLLECTION_SERVICE.origin);
     setCode(params.room || '');
   }
   const game=room?.game;
@@ -113,16 +115,16 @@ export default function ArenaScreen() {
     if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
     void arena.command('lobby');
   };
-  if (room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server}
-    connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
+  if (!atHome && room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server}
+    manageCollection={()=>setAtHome(true)} connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
     act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <>
     <ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
       scan={()=>void scan()} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
-      command={arena.command} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>
-    {building&&collection.profile&&<DeckBuilder server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}
-      selectDeck={async deck=>{if(!room){setBuilding(false);return true;}return arena.command('configure',{customDeck:{name:deck.name,cards:deck.cards}});}}/>}
+      resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>
+    {building&&collection.profile&&<DeckBuilder server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} canSelectDeck={!!room&&!room.game} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}
+      selectDeck={async deck=>{if(!room||room.game){setBuilding(false);return true;}return arena.command('configure',{customDeck:{name:deck.name,cards:deck.cards}});}}/>}
     <Modal visible={scanning} animationType="slide" onRequestClose={()=>setScanning(false)}>{scanning&&<RoomScanner scanned={scanned} close={()=>setScanning(false)}/>}</Modal>
   </>;
 }

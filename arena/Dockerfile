@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:22.24.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages ./packages
@@ -8,9 +8,11 @@ COPY arena/package.json arena/package-lock.json ./arena/
 RUN npm ci --prefix arena --workspaces=false
 COPY arena/build-tv.cjs ./arena/
 COPY arena/tv ./arena/tv
+COPY arena/attack-profiles.cjs arena/kanto.json ./arena/
+COPY arena/native/species.json arena/native/kanto_locations.json ./arena/native/
 RUN npm run build:tv --prefix arena
 
-FROM node:22-bookworm-slim
+FROM node:22.24.0-bookworm-slim
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
 WORKDIR /app
 COPY --from=build /app/packages/common/package.json ./packages/common/package.json

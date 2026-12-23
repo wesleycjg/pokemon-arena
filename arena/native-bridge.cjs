@@ -8,10 +8,11 @@ const {pathToFileURL}=require('node:url');
 const {homedir}=require('node:os');
 const QRCode=require('qrcode');
 const {attackProfile}=require('./attack-profiles.cjs');
-async function createNativeBridge({server='http://127.0.0.1:3000',port=3001,sessionFile=path.join(homedir(),'.config/pokemon-arena/native-room.json')}={}){
+async function createNativeBridge({server=process.env.ARENA_SERVER||'http://127.0.0.1:3000',displayToken='',port=3001,sessionFile=path.join(homedir(),'.config/pokemon-arena/native-room.json')}={}){
  const {PublicBattleFeed}=await import(pathToFileURL(path.join(__dirname,'tv/events.mjs')));
  const feed=new PublicBattleFeed();let saved=null,latest=null,joined=false,joining=false,generation=0,info={addresses:[]},qrCode='',qr='',retry;
  try{saved=JSON.parse(await readFile(sessionFile,'utf8'));}catch{}
+ if(saved&&saved.server!==server&&!(saved.server===undefined&&server==='http://127.0.0.1:3000'))saved=null;
  const http=createServer((req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({app:'pokemon-arena-native',version:1,connected:joined}));});
  const wss=new WebSocketServer({server:http,maxPayload:1024,verifyClient:({origin})=>!origin});
  const socket=io(server,{autoConnect:false,transports:['websocket'],reconnection:true});
@@ -23,7 +24,7 @@ async function createNativeBridge({server='http://127.0.0.1:3000',port=3001,sess
   try{
    info=await fetch(`${server}/api/info`,{signal:AbortSignal.timeout(4000)}).then(r=>r.json());
    if(saved){try{await rpc('resume',saved);}catch(e){if(!/expired|not found/i.test(e.message))throw e;saved=null;}}
-   if(!saved){const result=await rpc('host');saved={code:result.code,token:result.token};await mkdir(path.dirname(sessionFile),{recursive:true});await writeFile(`${sessionFile}.tmp`,JSON.stringify(saved),{mode:0o600});await rename(`${sessionFile}.tmp`,sessionFile);}
+   if(!saved){const result=await rpc('host',displayToken?{displayToken}:{});saved={code:result.code,token:result.token,server};await mkdir(path.dirname(sessionFile),{recursive:true});await writeFile(`${sessionFile}.tmp`,JSON.stringify(saved),{mode:0o600});await rename(`${sessionFile}.tmp`,sessionFile);}
    if(epoch!==generation)return;joined=true;broadcast({type:'connection',connected:true});
   }catch(e){broadcast({type:'connection',connected:false,message:'Connecting to your local arena…'});clearTimeout(retry);retry=setTimeout(connect,2000);}finally{joining=false;if(epoch!==generation&&socket.connected&&wss.clients.size){clearTimeout(retry);retry=setTimeout(connect,100);}}
  }
@@ -47,5 +48,9 @@ async function createNativeBridge({server='http://127.0.0.1:3000',port=3001,sess
  });
  return {start:()=>new Promise((ok,no)=>{http.once('error',no);http.listen(port,'127.0.0.1',()=>ok(http.address()));}),close:async()=>{clearTimeout(retry);socket.disconnect();for(const ws of wss.clients)ws.terminate();await new Promise(ok=>wss.close(ok));await new Promise(ok=>http.close(ok));}};
 }
-if(require.main===module){createNativeBridge().then(async bridge=>{await bridge.start();console.log('Native stadium connection ready on loopback port 3001.');for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>bridge.close().then(()=>process.exit(0)));}).catch(e=>{console.error(e.message);process.exit(1);});}
+if(require.main===module){(async()=>{
+ const displayToken=process.env.ARENA_DISPLAY_TOKEN_FILE?(await readFile(process.env.ARENA_DISPLAY_TOKEN_FILE,'utf8')).trim():'';
+ if(process.env.ARENA_DISPLAY_TOKEN_FILE&&!/^[a-f0-9]{64}$/.test(displayToken))throw Error('Invalid display credential file.');
+ const bridge=await createNativeBridge({displayToken});await bridge.start();console.log('Native stadium connection ready on loopback port 3001.');for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>bridge.close().then(()=>process.exit(0)));
+})().catch(e=>{console.error(e.message);process.exit(1);});}
 module.exports={createNativeBridge};

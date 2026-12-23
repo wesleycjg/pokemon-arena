@@ -8,8 +8,9 @@ const { Rooms } = require('./rooms.cjs');
 const { DECKS, explain, catalog } = require('./engine.cjs');
 const { createRoomDemo } = require('./room-demo.cjs');
 const {CollectionStore}=require('./collection.cjs');
+const trustedDisplay=(address,provided,expected)=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)||!!expected&&provided===expected;
 
-function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null } = {}) {
+function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null, displayToken='' } = {}) {
   const app = express();
   const http = createServer(app);
   const rooms = new Rooms({collections});
@@ -39,11 +40,12 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   function collectionRoute(handler){return (req,res)=>{res.set('Cache-Control','no-store');try{if(!collections)throw Error('This arena needs the collections update.');res.json(handler(req));}catch(e){res.status(400).json({error:e.message});}};}
   const account=req=>collections.identify(String(req.headers.authorization||'').replace(/^Bearer /,''));
   app.get('/api/profiles',collectionRoute(()=>({profiles:collections.profiles()})));
-  app.post('/api/profiles/pair',collectionRoute(req=>{const key=req.ip,now=Date.now(),recent=(claims.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8)throw Error('Wait a minute before trying another pairing code.');recent.push(now);claims.set(key,recent);return collections.claim(req.body.profileId,req.body.code);}));
+  app.post('/api/profiles/pair',collectionRoute(req=>{const key=req.ip,now=Date.now();if(claims.size>1000)for(const [address,times] of claims)if(times.at(-1)<now-60000)claims.delete(address);const recent=(claims.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8)throw Error('Wait a minute before trying another pairing code.');recent.push(now);claims.set(key,recent);return collections.claim(req.body.profileId,req.body.code);}));
   app.get('/api/collection',collectionRoute(req=>collections.summary(account(req).id)));
   app.post('/api/collection/buy',collectionRoute(req=>{const {id}=account(req),pack=collections.buy(id,req.body.tier,req.body.requestId);return {pack,profile:collections.summary(id)};}));
   app.post('/api/collection/open',collectionRoute(req=>{const {id}=account(req),receipt=collections.open(id,req.body.packId);return {receipt,profile:collections.summary(id)};}));
   app.post('/api/collection/decks',collectionRoute(req=>collections.saveDeck(account(req).id,req.body.deck)));
+  app.post('/api/collection/profile',collectionRoute(req=>collections.saveProfile(account(req).id,req.body)));
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {
@@ -102,13 +104,15 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
         }
       });
     }
-    on('host', () => {
-      const room = rooms.create({trustedHost:['127.0.0.1','::1','::ffff:127.0.0.1'].includes(socket.conn.remoteAddress)});
+    on('host', payload => {
+      if(socket.data.identity?.role==='host')return {code:socket.data.room.code,token:socket.data.room.hostToken,role:'host'};
+      const room = rooms.create({trustedHost:trustedDisplay(socket.handshake.headers['x-forwarded-for']?'proxied':socket.conn.remoteAddress,payload.displayToken,displayToken)});
       attach(socket, room, rooms.identify(room, room.hostToken));
       return { code: room.code, token: room.hostToken, role: 'host' };
     });
     on('join', payload => {
       const room = rooms.get(payload.code);
+      if(collections&&!payload.profileToken)throw Error('Pair your trainer profile before joining the arena.');
       if(collections&&payload.profileToken){const profile=collections.identify(payload.profileToken);if(room.players.some(p=>p.profileId===profile.id&&p.joinKey!==payload.joinKey))throw Error('That trainer already has a seat in this room.');}
       const player = rooms.join(room, payload.name, payload.deck, payload.joinKey);
       if(collections&&payload.profileToken&&!player.profileId)rooms.linkProfile(room,rooms.identify(room,player.token),payload.profileToken);
@@ -155,8 +159,12 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
 
 if (require.main === module) {
   const directory=process.env.ARENA_DATA||path.join(require('node:os').homedir(),'.local/share/pokemon-arena/data');
+  const {existsSync,readFileSync}=require('node:fs');
+  if(process.env.ARENA_REQUIRE_EXISTING_DATA==='1'&&!existsSync(path.join(directory,'collection.sqlite')))throw Error('The persistent collection database is missing; restore or initialise it before starting this service.');
   const collections=new CollectionStore({file:path.join(directory,'collection.sqlite'),pairingFile:path.join(directory,'profile-pairing.json')});
-  const arena = createArena({collections});
+  const displayToken=process.env.ARENA_DISPLAY_TOKEN_FILE?readFileSync(process.env.ARENA_DISPLAY_TOKEN_FILE,'utf8').trim():'';
+  if(process.env.ARENA_DISPLAY_TOKEN_FILE&&!/^[a-f0-9]{64}$/.test(displayToken))throw Error('Invalid display credential file.');
+  const arena = createArena({collections,displayToken});
   const rewards=require('./pip-rewards.cjs').startPipRewards(collections);
   arena.start().then(({ port }) => {
     console.log(`Pokémon Arena ready. TV: http://localhost:${port}/tv`);
@@ -164,4 +172,4 @@ if (require.main === module) {
   }).catch(error => { console.error(`Cannot start arena: ${error.message}`); process.exit(1); });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {rewards.stop();arena.close().then(() => process.exit(0));});
 }
-module.exports = { createArena };
+module.exports = { createArena, trustedDisplay };

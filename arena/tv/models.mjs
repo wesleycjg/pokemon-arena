@@ -1,14 +1,17 @@
 import * as T from 'three';
+import {modelScale} from './presentation.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const elementColor = type => ({FIRE:0xff8053,WATER:0x5abaff,GRASS:0x8bda87,LIGHTNING:0xffd667,PSYCHIC:0xc59fff,FIGHTING:0xe0a57c,COLORLESS:0xd5e8f0}[type]||0x96c7d5);
-const cache=new Map(),loader=new GLTFLoader();
+const cache=new Map(),users=new Map(),loader=new GLTFLoader();
+function trimCache(){for(const [name,promise] of cache){if(cache.size<=6)break;if(users.get(name))continue;cache.delete(name);promise.then(gltf=>{const materials=new Set(),textures=new Set(),geometry=new Set();gltf.scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);for(const m of o.material?[].concat(o.material):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const g of geometry)g.dispose();for(const m of materials)m.dispose();for(const t of textures){t.source?.data?.close?.();t.dispose();}}).catch(()=>{});}}
+
 export function preloadModel(name){
  if(!cache.has(name))cache.set(name,loader.loadAsync(`/models/${encodeURIComponent(name)}.glb`).catch(e=>{cache.delete(name);throw e;}));
- return cache.get(name);
+ const result=cache.get(name);cache.delete(name);cache.set(name,result);trimCache();return result;
 }
 export class FighterModel{
- constructor(group,name,onFailure){this.root=new T.Group();group.add(this.root);this.name=name;this.alive=true;this.phase='idle';this.ready=this.load(onFailure);}
+ constructor(group,name,onFailure){this.root=new T.Group();group.add(this.root);this.name=name;users.set(name,(users.get(name)||0)+1);this.alive=true;this.phase='idle';this.ready=this.load(onFailure);}
  async load(onFailure){
   try{
    if(this.name==='Mysterious Fossil'){
@@ -16,12 +19,10 @@ export class FighterModel{
    }
    if(this.name==='Clefairy Doll'){this.placeholder();return;}
    const gltf=await preloadModel(this.name);if(!this.alive)return;
-   this.model=clone(gltf.scene);this.root.add(this.model);
-   const box=new T.Box3().setFromObject(this.model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-   const scale=2.9/Math.max(size.y,size.x*.75,size.z*.75,0.001);
-   this.model.scale.setScalar(scale);this.model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-   this.model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   this.mixer=new T.AnimationMixer(this.model);this.clips=gltf.animations;this.play(this.phase);
+   const phase=this.phase;this.model=clone(gltf.scene);
+   const fitted=fitModel(this.model,this.name,gltf.animations);this.root.add(fitted.fit);this.height=fitted.height;this.mixer=fitted.mixer;this.clips=gltf.animations;this.action=fitted.action;
+   this.model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+   this.play(phase);
   }catch{if(this.alive){onFailure?.(this.name);this.placeholder();}}
  }
  placeholder(){
@@ -37,5 +38,16 @@ export class FighterModel{
   if(this.action)this.action.fadeOut(.18);next.fadeIn(.18).play();this.action=next;
  }
  update(dt){this.mixer?.update(dt);}
- dispose(){this.alive=false;this.mixer?.stopAllAction();if(this.owned){this.owned.geometry.dispose();this.owned.material.dispose();}this.root.removeFromParent();}
+ dispose(){if(!this.alive)return;this.alive=false;users.set(this.name,Math.max(0,(users.get(this.name)||1)-1));trimCache();this.model?.traverse(o=>o.isSkinnedMesh&&o.skeleton.dispose());this.mixer?.stopAllAction();if(this.owned){this.owned.geometry.dispose();this.owned.material.dispose();}this.root.removeFromParent();}
+}
+
+// Measure in model space before attaching to the animated entrance root. World
+// bounds inherit the throw's tiny scale and position, producing giant/offscreen fighters.
+export function fitModel(model,name,clips){
+ model.removeFromParent();model.updateMatrixWorld(true);
+ const mixer=new T.AnimationMixer(model),idle=clips.find(c=>c.name==='idle')||clips[0];let action;
+ if(idle){action=mixer.clipAction(idle);action.play();mixer.update(1/60);model.updateMatrixWorld(true);}
+ const box=new T.Box3().setFromObject(model,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=modelScale(name,size);
+ const fit=new T.Group();fit.scale.setScalar(scale);fit.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);fit.add(model);
+ return {fit,mixer,action,height:size.y*scale};
 }

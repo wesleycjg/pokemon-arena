@@ -4,7 +4,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
   constructor({collections=null}={}) { this.rooms = new Map();this.collections=collections; }
-  verifyDeck(player){if(this.collections&&!player.isDemo){if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');this.collections.assertDeck(player.profileId,player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[]);}}
+  verifyDeck(player){if(this.collections&&!player.isDemo){if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');this.collections.assertDeck(player.profileId,player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[]);player.name=this.collections.summary(player.profileId).name;}}
   linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
   create({trustedHost=false}={}) {
     this.expire();

@@ -7,3 +7,10 @@ mobile
 arena/public/art
 arena/public/models
 **/__pycache__
+arena/native/.godot
+arena/native/.build
+arena/native/assets
+native
+arena/steam-art
+**/.env*
+**/credentials.json

@@ -1,5 +1,10 @@
 import * as T from 'three';
 import {FighterModel,elementColor} from './models.mjs';
+import {Scenery} from './scenery.mjs';
+import {BattleEffects} from './effects.mjs';
+import {marbleMaterial} from './marble.mjs';
+import {qualitySettings} from './presentation.mjs';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const smooth=t=>t*t*(3-2*t),clamp=T.MathUtils.clamp;
 function material(color,extra={}){return new T.MeshStandardMaterial({color,roughness:.78,...extra});}
 function mesh(parent,geo,mat,x=0,y=0,z=0){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;}
@@ -7,55 +12,45 @@ function ring(parent,radius,width,color,y=0){const r=mesh(parent,new T.TorusGeom
 function disposeTree(root){root.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});root.removeFromParent();}
 export class Stadium{
  constructor(canvas,{onFailure=()=>{},reduced=false,quality='auto'}={}){
-  this.onFailure=onFailure;this.reduced=reduced;this.quality=quality;this.fighters=new Map();this.benches=new Map();this.clock=new T.Clock();this.elapsed=0;this.cue=null;this.disposed=false;
-  this.renderer=new T.WebGLRenderer({canvas,antialias:quality!=='low',powerPreference:'high-performance'});
-  this.renderer.setPixelRatio(1);this.renderer.shadowMap.enabled=quality!=='low';this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+  this.settings=qualitySettings(quality,navigator.userAgent);this.onFailure=onFailure;this.reduced=reduced;this.quality=quality;this.fighters=new Map();this.benches=new Map();this.clock=new T.Clock();this.elapsed=0;this.cue=null;this.disposed=false;
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  this.renderer.setPixelRatio(1);this.renderer.shadowMap.enabled=this.settings.shadows;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.outputColorSpace=T.SRGBColorSpace;
   this.scene=new T.Scene();this.scene.background=new T.Color(0x081321);this.scene.fog=new T.FogExp2(0x081321,.017);
   this.camera=new T.PerspectiveCamera(42,1,.1,140);this.basePosition=new T.Vector3(0,8.4,19);this.camera.position.copy(this.basePosition);this.target=new T.Vector3(0,1,0);
-  this.scene.add(new T.HemisphereLight(0xc2eaff,0x21203b,2.3));
-  const key=new T.DirectionalLight(0xffeada,3.1);key.position.set(-8,15,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:50});key.shadow.normalBias=.04;this.scene.add(key);
-  const fill=new T.DirectionalLight(0x669dff,2);fill.position.set(10,7,-7);this.scene.add(fill);
+  this.ambient=new T.HemisphereLight(0xc2eaff,0x21203b,1.5);this.scene.add(this.ambient);
+  const pmrem=new T.PMREMGenerator(this.renderer),roomEnvironment=new RoomEnvironment();this.environment=pmrem.fromScene(roomEnvironment,.04);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.45;roomEnvironment.dispose();pmrem.dispose();
+  const key=new T.DirectionalLight(0xffeada,2);this.key=key;key.position.set(-8,15,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:50});key.shadow.normalBias=.04;this.scene.add(key);
+  const fill=new T.DirectionalLight(0x669dff,.7);fill.position.set(10,7,-7);this.scene.add(fill);
   this.effectLight=new T.PointLight(0xffffff,0,15,2);this.scene.add(this.effectLight);
   this.world=new T.Group();this.scene.add(this.world);this.build();
+  this.scenery=new Scenery();this.scene.add(this.scenery);this.setLocation('pallet');
+  this.fx=new BattleEffects();this.scene.add(this.fx);
   this.effects=new T.Group();this.scene.add(this.effects);this.makeParticles();
   this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas);this.resize();
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.onFailure('The graphics context was interrupted. Reload the TV to restore 3D.');});
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
-  this.renderer.setAnimationLoop(()=>this.frame());
+  this.renderer.setAnimationLoop(time=>this.frame(time));
  }
  build(){
-  const w=this.world;
-  mesh(w,new T.CylinderGeometry(11.8,12.4,.7,96),material(0x12273b),0,-.62);
-  mesh(w,new T.CylinderGeometry(11.35,11.35,.15,96),material(0x183f4b,{roughness:.95}),0,-.19);
-  ring(w,11.4,.055,0x8ed9e5,-.08);ring(w,10.6,.025,0x416875,-.08);
-  const mark=new T.Group();w.add(mark);ring(mark,2.4,.055,0xb3d5d4,-.075);ring(mark,.65,.06,0xb3d5d4,-.07);
-  mesh(mark,new T.BoxGeometry(1.7,.01,.075),new T.MeshBasicMaterial({color:0xb3d5d4}),1.52,-.065,0);
-  mesh(mark,new T.BoxGeometry(1.7,.01,.075),new T.MeshBasicMaterial({color:0xb3d5d4}),-1.52,-.065,0);
+  const w=this.world;this.marble=[];this.lines=[];
+  mesh(w,new T.CylinderGeometry(12,12,.6,96),material(0x183449),0,-.45);
+  const floor=marbleMaterial(0x21505b);this.marble.push(floor);
+  mesh(w,new T.CylinderGeometry(11.4,11.4,.12,96),floor,0,-.09);
+  for(const [radius,width] of [[11.4,.055],[10.8,.025],[2.3,.045],[.6,.045]])this.lines.push(ring(w,radius,width,0xf7db91,.02));
+  for(const x of [-1.45,1.45])mesh(w,new T.BoxGeometry(1.65,.02,.07),new T.MeshBasicMaterial({color:0xa1c5ca}),x,.02);
   for(const [i,x] of [-4.3,4.3].entries()){
-   const g=new T.Group();g.position.x=x;w.add(g);mesh(g,new T.CylinderGeometry(2.5,2.6,.18,64),material(i?0x203c59:0x553438),0,-.02);
-   ring(g,2.5,.035,i?0x63c9fc:0xffa071,.08);ring(g,2.22,.012,i?0x527ea1:0x9c655d,.08);
+   const pad=marbleMaterial(i?0x164b5b:0x244651);this.marble.push(pad);
+   mesh(w,new T.CylinderGeometry(2.5,2.5,.04,64),pad,x,-.01);
+   const line=ring(w,2.5,.04,i?0x69d2ff:0xffa572,.1);line.position.x=x;
    this.benches.set(i,new T.Group());w.add(this.benches.get(i));
   }
-  // A continuous bowl of stepped seating, with two colours and aisle gaps.
-  const seatGeo=new T.BoxGeometry(.46,.23,.46),seatMat=material(0x233a53),count=5*96;
-  const stands=new T.InstancedMesh(seatGeo,seatMat,count),matrix=new T.Object3D(),c=new T.Color();let index=0;
-  for(let row=0;row<5;row++)for(let n=0;n<96;n++){
-   const angle=n/96*Math.PI*2,r=14+row*.78;matrix.position.set(Math.cos(angle)*r,1.2+row*.62,Math.sin(angle)*r);
-   matrix.rotation.y=-angle;matrix.scale.set(n%12<2?.1:1,1,1);matrix.updateMatrix();stands.setMatrixAt(index,matrix.matrix);
-   c.setHex(n<48?0x305a77:0x744a50);c.multiplyScalar(.6+(n%7)/12);stands.setColorAt(index++,c);
-  }w.add(stands);
-  ring(w,13.3,.12,0x62b6d1,.7);ring(w,18.1,.12,0x3d697d,4.3);
-  mesh(w,new T.CylinderGeometry(18.7,18.7,5,96,1,true),material(0x111f35,{side:T.DoubleSide}),0,2);
-  for(let n=0;n<12;n++){
-   const a=n/12*Math.PI*2,x=Math.cos(a)*17,z=Math.sin(a)*17;
-   if(z>3)continue; // Keep the foreground clear from the TV camera.
-   mesh(w,new T.CylinderGeometry(.12,.2,9,8),material(0x27354a),x,4,z);
-   const light=mesh(w,new T.BoxGeometry(2.4,.3,.5),new T.MeshBasicMaterial({color:0xcfecff}),x,8.4,z);light.rotation.y=-a+Math.PI/2;
-  }
-  const bannerMat=new T.MeshBasicMaterial({color:0x255b73});
-  for(let n=0;n<32;n++){const a=n/32*Math.PI*2;const p=mesh(w,new T.BoxGeometry(1.9,.4,.06),bannerMat,Math.cos(a)*13.2,.65,Math.sin(a)*13.2);p.rotation.y=-a+Math.PI/2;}
-  this.aura=ring(w,3,.025,0xf8cb78,.11);this.aura.visible=false;
+  this.aura=ring(w,2.8,.025,0xffdf89,.12);this.aura.visible=false;
+ }
+ setLocation(id){if(id===this.venue)return;this.venue=id;this.scenery.build(id);const p=this.scenery.place;
+  this.scene.background=new T.Color(`#${p.sky}`);this.scene.fog=new T.Fog(`#${p.horizon}`,35,120);
+  this.ambient.color.set(`#${p.ambient}`);this.key.color.set(`#${p.sun}`);this.key.intensity=p.energy*2;
+  this.marble.forEach((m,i)=>m.color.set(`#${p.stone}`).multiplyScalar(1-i*.06));this.lines.forEach(l=>l.material.color.set(`#${p.accent}`));
  }
  makeParticles(){
   this.particleCount=140;this.particlePositions=new Float32Array(this.particleCount*3);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.particlePositions,3));
@@ -63,11 +58,12 @@ export class Stadium{
   this.particles=new T.Points(geo,mat);this.particles.frustumCulled=false;this.effects.add(this.particles);
   this.shock=ring(this.effects,.7,.055,0xffffff,1.4);this.shock.visible=false;
  }
- resize(){const w=this.renderer.domElement.clientWidth||1920,h=this.renderer.domElement.clientHeight||1080;const scale=Math.min(1,1920/w);this.renderer.setSize(w*scale,h*scale,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
+ resize(){const w=this.renderer.domElement.clientWidth||1920,h=this.renderer.domElement.clientHeight||1080;const scale=Math.min(1,this.settings.maxWidth/w);this.renderer.setSize(w*scale,h*scale,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  sync(game,{preserve=false}={}){
   this.game=game;const players=game?.players||[{id:1,active:{card:{name:'Charizard',types:['FIRE']}},bench:[]},{id:2,active:{card:{name:'Blastoise',types:['WATER']}},bench:[]}];
+  for(const [id,f] of this.fighters)if(!players.some(p=>p.id===id)){f.dispose();this.fighters.delete(id);}
   for(const [index,p] of players.entries()){
-   const name=p.active.card?.name,old=this.fighters.get(p.id);
+   const name=p.active.card?.species||p.active.card?.name,old=this.fighters.get(p.id);
    if(old?.name!==name&&!preserve){old?.dispose();this.fighters.delete(p.id);if(name){const model=new FighterModel(this.scene,name,n=>this.onFailure(`Model unavailable: ${n}`));model.index=index;model.root.position.set(index?4.3:-4.3,.08,0);model.root.rotation.y=index?-Math.PI/2:Math.PI/2;this.fighters.set(p.id,model);}}
    if(!preserve)this.syncBench(index,p.bench||[]);
   }
@@ -85,12 +81,19 @@ export class Stadium{
  start(cue){
   this.cue=cue;this.cueTime=this.elapsed;this.sync(cue.kind==='entrance'?cue.after:cue.before);
   const actor=this.fighters.get(cue.player);actor?.play(cue.kind==='attack'?'attack':cue.kind==='knockout'?'knockout':cue.kind==='entrance'?'entrance':'idle');
+  const target=this.fighters.get(cue.target),at=new T.Vector3(actor?.index?4.3:-4.3,0,0);
+  this.fx.clear();
+  if(cue.kind==='attack')this.fx.attack(cue.profile,new T.Vector3(at.x,Math.max(.5,(actor?.height||2)*.55),0),new T.Vector3(target?.index?4.3:-4.3,Math.max(.5,(target?.height||2)*.55),0),{low:this.settings.low,reduced:this.reduced});
+  else if(cue.kind==='entrance')this.fx.sendOut(at,this.reduced);
+  else if(['evolve','energy','knockout','result'].includes(cue.kind))this.fx.burst(at.add(new T.Vector3(0,1,0)),cue.kind==='knockout'?0x9cdfff:cue.kind==='result'?0xffdf89:elementColor(cue.card?.types?.[0]),this.reduced);
   if(cue.kind==='evolve')this.swapAt=.65;else this.swapAt=null;
  }
- finish(){this.cue=null;this.effectLight.intensity=0;this.particles.material.opacity=0;this.shock.visible=false;for(const f of this.fighters.values()){f.root.scale.setScalar(1);f.play('idle');}}
- frame(){
-  if(this.disposed)return;const dt=Math.min(this.clock.getDelta(),.06);if(document.hidden)return;this.elapsed+=dt;
+ finish(){this.cue=null;this.fx.clear();this.effectLight.intensity=0;this.particles.material.opacity=0;this.shock.visible=false;for(const f of this.fighters.values()){f.root.scale.setScalar(1);f.play('idle');}}
+ frame(time=performance.now()){
+  if(this.disposed)return;if(this.settings.low&&time-(this.lastFrame||0)<32)return;this.lastFrame=time;const dt=Math.min(this.clock.getDelta(),.06);if(document.hidden)return;this.elapsed+=dt;
+  this.scenery.update(this.elapsed,this.reduced,this.settings.low);
   const t=this.elapsed,cue=this.cue,p=cue?clamp((t-this.cueTime)/(cue.duration/1000),0,1):0;
+  this.fx.update(cue?(t-this.cueTime):0);
   for(const f of this.fighters.values()){
    f.update(dt);f.root.position.set(f.index?4.3:-4.3,.08,0);f.root.scale.setScalar(1);f.root.rotation.z=0;
   }
@@ -103,14 +106,14 @@ export class Stadium{
     const wind=Math.sin(clamp(p/.5,0,1)*Math.PI),hit=clamp((p-.46)/.2,0,1);
     if(actor&&!this.reduced)actor.root.position.x+=dir*wind*(cue.style==='impact'||cue.style==='slash'?2:.5);
     if(target&&!this.reduced&&p>.48&&p<.75){target.root.position.x-=dir*Math.sin(hit*25)*.18;target.root.rotation.z=Math.sin(hit*20)*.08;}
-    this.attackParticles(cue,p,x,-x);
+    if(p>.3&&p<.8&&!this.reduced&&cue.profile?.shake){this.camera.position.x+=Math.sin(p*180)*cue.profile.shake;}
    }else if(cue.kind==='knockout'&&actor&&cue.slot===0){
     const shrink=1-smooth(clamp((p-.55)/.45,0,1));actor.root.scale.setScalar(Math.max(.001,shrink));
     this.burst(x,p,0x9cdfff);
    }else if(cue.kind==='evolve'){
     this.burst(x,p,0xffdf94);if(p>.5&&this.swapAt){this.sync(cue.after);this.swapAt=null;}
    }else if(cue.kind==='energy')this.burst(x,p,elementColor(cue.card?.types?.[0]));
-   else if(cue.kind==='entrance'&&actor){actor.root.scale.setScalar(this.reduced?1:smooth(Math.min(1,p*3)));this.burst(x,p,0x94d7ff);}
+   else if(cue.kind==='entrance'&&actor){actor.root.scale.setScalar(this.reduced?1:Math.max(.001,smooth(clamp((p-.45)/.3,0,1))));}
    else if(cue.kind==='result'&&!this.reduced){this.camera.position.set(x*.6,6.2,14);this.target.set(x*.65,1.3,0);this.burst(x,p,0xffd770);}
   }
   this.aura.material.color.setHex(Math.sin(t*1.7)>0?0xf8cb78:0xeac16e);this.camera.lookAt(this.target);this.renderer.render(this.scene,this.camera);
@@ -134,5 +137,5 @@ export class Stadium{
   for(let i=0;i<this.particleCount;i++){const n=i/this.particleCount,a=i*2.399+p*5,r=(.5+n)*Math.sin(p*Math.PI);this.particlePositions[i*3]=x+Math.cos(a)*r;this.particlePositions[i*3+1]=.2+n*3+p;this.particlePositions[i*3+2]=Math.sin(a)*r;}
   this.particles.geometry.attributes.position.needsUpdate=true;this.effectLight.color.setHex(color);this.effectLight.position.set(x,2,0);this.effectLight.intensity=Math.sin(p*Math.PI)*12;
  }
- dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.effects);this.renderer.dispose();}
+ dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.scenery.dispose();this.fx.clear();this.environment.dispose();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.effects);this.renderer.dispose();}
 }
