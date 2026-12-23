@@ -56,7 +56,6 @@ function FanCard(props: HandCard & Gestures & {server: string; hidden: boolean; 
       accessibilityLabel={`${props.card.name}, ${props.count} ${props.count === 1 ? 'card' : 'copies'}${props.playable ? ', playable' : ''}. ${focused ? 'Tap to inspect or drag up to play.' : 'Tap to bring to the centre.'}`}
       style={[styles.face, props.playable && styles.playable]}>
       <CardArt card={props.card} server={props.server}/>
-      {props.playable && <View style={styles.notch}/>}
     </Pressable>
     {props.count > 1 && <View pointerEvents="none" style={[styles.stackCount, props.playable && styles.stackCountPlayable]}><Text style={styles.stackCountText}>{props.count}</Text></View>}
   </Animated.View>;
@@ -103,19 +102,20 @@ export function FanHand(props: Gestures & {cards: HandCard[]; width: number; ser
         cancel={props.cancel} inspect={props.inspect}/>)}
     </Animated.ScrollView>
     {!!focusedCard?.count && <View style={styles.caption}><Text numberOfLines={1} style={styles.captionName}>{focusedCard.card.name}</Text>
+      {focusedCard.playable && <Text style={styles.playableLabel}>PLAYABLE</Text>}
       <Text style={styles.captionCount}>{focused + 1} / {stacks.length} stacks</Text></View>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  hand: {overflow: 'visible'}, card: {position: 'absolute', padding: 2}, face: {flex: 1, borderRadius: 7, borderWidth: 2, borderColor: '#7890a2',
-    shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: {width: 0, height: 3}},
-  stackUnder: {...StyleSheet.absoluteFill, left: -4, right: 6, top: -4, bottom: 6, borderRadius: 7, borderWidth: 1, borderColor: '#9ab0c2', transform: [{rotate: '-2deg'}]},
-  stackCount: {position: 'absolute', top: -14, right: 8, height: 22, minWidth: 28, paddingHorizontal: 7, borderRadius: 11, backgroundColor: '#17384d', borderWidth: 1, borderColor: '#91b2c6', alignItems: 'center', justifyContent: 'center', zIndex: 3},
-  stackCountPlayable: {borderColor: colors.cyan}, stackCountText: {color: colors.white, fontSize: 12, fontWeight: '900'},
-  playable: {borderColor: colors.cyan, shadowColor: colors.cyan, shadowOpacity: 0.9, shadowRadius: 8},
-  notch: {position: 'absolute', top: -8, left: '40%', width: '20%', height: 6, borderRadius: 4, backgroundColor: colors.cyan},
+  hand: {overflow: 'visible'}, card: {position: 'absolute', padding: 2}, face: {flex: 1, borderRadius: 5, backgroundColor: colors.ink,
+    shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: {width: 0, height: 3}},
+  stackUnder: {...StyleSheet.absoluteFill, left: -4, right: 6, top: -4, bottom: 6, borderRadius: 5, transform: [{rotate: '-2deg'}]},
+  stackCount: {position: 'absolute', top: -14, right: 8, height: 22, minWidth: 28, paddingHorizontal: 7, borderRadius: 11, backgroundColor: '#203b51', alignItems: 'center', justifyContent: 'center', zIndex: 3},
+  stackCountPlayable: {backgroundColor: '#1e5f64'}, stackCountText: {color: colors.white, fontSize: 12, fontWeight: '900'},
+  playable: {shadowColor: colors.cyan, shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: {width: 0, height: 0}},
   empty: {position: 'absolute', top: 40, left: 0, right: 0, textAlign: 'center', color: colors.muted, padding: 35, fontSize: 13},
   caption: {height: 24, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22},
-  captionName: {color: colors.white, fontSize: 12, fontWeight: '800', maxWidth: '75%'}, captionCount: {color: colors.muted, fontSize: 10},
+  captionName: {color: colors.white, fontSize: 12, fontWeight: '800', flexShrink: 1}, captionCount: {color: colors.muted, fontSize: 10},
+  playableLabel: {color: colors.cyan, fontSize: 9, fontWeight: '800', letterSpacing: 0.7},
 });

@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   movesButton: {borderWidth: 1, borderColor: colors.cyan, minHeight: 40, borderRadius: 8, paddingHorizontal: 10, justifyContent: 'center'}, movesButtonText: {color: colors.cyan, fontSize: 10, fontWeight: '900'},
   turnButton: {backgroundColor: colors.gold, paddingHorizontal: 12, minHeight: 38, borderRadius: 8, justifyContent: 'center'}, turnButtonText: {color: colors.ink, fontSize: 9, fontWeight: '900'}, disabled: {opacity: 0.28},
   handHeader: {paddingHorizontal: 18, paddingTop: 5, paddingBottom: 2, flexDirection: 'row', justifyContent: 'space-between'}, handTitle: {color: colors.white, fontSize: 9, letterSpacing: 1, fontWeight: '900'}, handCount: {color: colors.cyan}, handHint: {color: colors.muted, fontSize: 8},
-  dragCard: {position: 'absolute', top: 0, left: 0, borderRadius: 8, borderWidth: 2, borderColor: colors.cyan, zIndex: 100, elevation: 20,
+  dragCard: {position: 'absolute', top: 0, left: 0, borderRadius: 5, backgroundColor: colors.ink, zIndex: 100, elevation: 20,
     shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 18, shadowOffset: {width: 0, height: 10}},
   scrim: {flex: 1, backgroundColor: '#020913b8', justifyContent: 'flex-end'}, sheet: {maxHeight: '96%', backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: colors.line},
   sheetHeader: {height: 52, flexShrink: 0, justifyContent: 'center', alignItems: 'center'}, closeButton: {position: 'absolute', right: 10, top: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center'}, closeText: {color: colors.white, fontSize: 32, lineHeight: 36, fontWeight: '600'},
