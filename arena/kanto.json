@@ -2,756 +2,907 @@
   {
     "id": 1,
     "name": "Bulbasaur",
-    "slug": "bulbasaur"
+    "slug": "bulbasaur",
+    "heightMeters": 0.7
   },
   {
     "id": 2,
     "name": "Ivysaur",
-    "slug": "ivysaur"
+    "slug": "ivysaur",
+    "heightMeters": 1.0
   },
   {
     "id": 3,
     "name": "Venusaur",
-    "slug": "venusaur"
+    "slug": "venusaur",
+    "heightMeters": 2.0
   },
   {
     "id": 4,
     "name": "Charmander",
-    "slug": "charmander"
+    "slug": "charmander",
+    "heightMeters": 0.6
   },
   {
     "id": 5,
     "name": "Charmeleon",
-    "slug": "charmeleon"
+    "slug": "charmeleon",
+    "heightMeters": 1.1
   },
   {
     "id": 6,
     "name": "Charizard",
-    "slug": "charizard"
+    "slug": "charizard",
+    "heightMeters": 1.7
   },
   {
     "id": 7,
     "name": "Squirtle",
-    "slug": "squirtle"
+    "slug": "squirtle",
+    "heightMeters": 0.5
   },
   {
     "id": 8,
     "name": "Wartortle",
-    "slug": "wartortle"
+    "slug": "wartortle",
+    "heightMeters": 1.0
   },
   {
     "id": 9,
     "name": "Blastoise",
-    "slug": "blastoise"
+    "slug": "blastoise",
+    "heightMeters": 1.6
   },
   {
     "id": 10,
     "name": "Caterpie",
-    "slug": "caterpie"
+    "slug": "caterpie",
+    "heightMeters": 0.3
   },
   {
     "id": 11,
     "name": "Metapod",
-    "slug": "metapod"
+    "slug": "metapod",
+    "heightMeters": 0.7
   },
   {
     "id": 12,
     "name": "Butterfree",
-    "slug": "butterfree"
+    "slug": "butterfree",
+    "heightMeters": 1.1
   },
   {
     "id": 13,
     "name": "Weedle",
-    "slug": "weedle"
+    "slug": "weedle",
+    "heightMeters": 0.3
   },
   {
     "id": 14,
     "name": "Kakuna",
-    "slug": "kakuna"
+    "slug": "kakuna",
+    "heightMeters": 0.6
   },
   {
     "id": 15,
     "name": "Beedrill",
-    "slug": "beedrill"
+    "slug": "beedrill",
+    "heightMeters": 1.0
   },
   {
     "id": 16,
     "name": "Pidgey",
-    "slug": "pidgey"
+    "slug": "pidgey",
+    "heightMeters": 0.3
   },
   {
     "id": 17,
     "name": "Pidgeotto",
-    "slug": "pidgeotto"
+    "slug": "pidgeotto",
+    "heightMeters": 1.1
   },
   {
     "id": 18,
     "name": "Pidgeot",
-    "slug": "pidgeot"
+    "slug": "pidgeot",
+    "heightMeters": 1.5
   },
   {
     "id": 19,
     "name": "Rattata",
-    "slug": "rattata"
+    "slug": "rattata",
+    "heightMeters": 0.3
   },
   {
     "id": 20,
     "name": "Raticate",
-    "slug": "raticate"
+    "slug": "raticate",
+    "heightMeters": 0.7
   },
   {
     "id": 21,
     "name": "Spearow",
-    "slug": "spearow"
+    "slug": "spearow",
+    "heightMeters": 0.3
   },
   {
     "id": 22,
     "name": "Fearow",
-    "slug": "fearow"
+    "slug": "fearow",
+    "heightMeters": 1.2
   },
   {
     "id": 23,
     "name": "Ekans",
-    "slug": "ekans"
+    "slug": "ekans",
+    "heightMeters": 2.0
   },
   {
     "id": 24,
     "name": "Arbok",
-    "slug": "arbok"
+    "slug": "arbok",
+    "heightMeters": 3.5
   },
   {
     "id": 25,
     "name": "Pikachu",
-    "slug": "pikachu"
+    "slug": "pikachu",
+    "heightMeters": 0.4
   },
   {
     "id": 26,
     "name": "Raichu",
-    "slug": "raichu"
+    "slug": "raichu",
+    "heightMeters": 0.8
   },
   {
     "id": 27,
     "name": "Sandshrew",
-    "slug": "sandshrew"
+    "slug": "sandshrew",
+    "heightMeters": 0.6
   },
   {
     "id": 28,
     "name": "Sandslash",
-    "slug": "sandslash"
+    "slug": "sandslash",
+    "heightMeters": 1.0
   },
   {
     "id": 29,
     "name": "Nidoran Female",
-    "slug": "nidoran-f"
+    "slug": "nidoran-f",
+    "heightMeters": 0.4
   },
   {
     "id": 30,
     "name": "Nidorina",
-    "slug": "nidorina"
+    "slug": "nidorina",
+    "heightMeters": 0.8
   },
   {
     "id": 31,
     "name": "Nidoqueen",
-    "slug": "nidoqueen"
+    "slug": "nidoqueen",
+    "heightMeters": 1.3
   },
   {
     "id": 32,
     "name": "Nidoran Male",
-    "slug": "nidoran-m"
+    "slug": "nidoran-m",
+    "heightMeters": 0.5
   },
   {
     "id": 33,
     "name": "Nidorino",
-    "slug": "nidorino"
+    "slug": "nidorino",
+    "heightMeters": 0.9
   },
   {
     "id": 34,
     "name": "Nidoking",
-    "slug": "nidoking"
+    "slug": "nidoking",
+    "heightMeters": 1.4
   },
   {
     "id": 35,
     "name": "Clefairy",
-    "slug": "clefairy"
+    "slug": "clefairy",
+    "heightMeters": 0.6
   },
   {
     "id": 36,
     "name": "Clefable",
-    "slug": "clefable"
+    "slug": "clefable",
+    "heightMeters": 1.3
   },
   {
     "id": 37,
     "name": "Vulpix",
-    "slug": "vulpix"
+    "slug": "vulpix",
+    "heightMeters": 0.6
   },
   {
     "id": 38,
     "name": "Ninetales",
-    "slug": "ninetales"
+    "slug": "ninetales",
+    "heightMeters": 1.1
   },
   {
     "id": 39,
     "name": "Jigglypuff",
-    "slug": "jigglypuff"
+    "slug": "jigglypuff",
+    "heightMeters": 0.5
   },
   {
     "id": 40,
     "name": "Wigglytuff",
-    "slug": "wigglytuff"
+    "slug": "wigglytuff",
+    "heightMeters": 1.0
   },
   {
     "id": 41,
     "name": "Zubat",
-    "slug": "zubat"
+    "slug": "zubat",
+    "heightMeters": 0.8
   },
   {
     "id": 42,
     "name": "Golbat",
-    "slug": "golbat"
+    "slug": "golbat",
+    "heightMeters": 1.6
   },
   {
     "id": 43,
     "name": "Oddish",
-    "slug": "oddish"
+    "slug": "oddish",
+    "heightMeters": 0.5
   },
   {
     "id": 44,
     "name": "Gloom",
-    "slug": "gloom"
+    "slug": "gloom",
+    "heightMeters": 0.8
   },
   {
     "id": 45,
     "name": "Vileplume",
-    "slug": "vileplume"
+    "slug": "vileplume",
+    "heightMeters": 1.2
   },
   {
     "id": 46,
     "name": "Paras",
-    "slug": "paras"
+    "slug": "paras",
+    "heightMeters": 0.3
   },
   {
     "id": 47,
     "name": "Parasect",
-    "slug": "parasect"
+    "slug": "parasect",
+    "heightMeters": 1.0
   },
   {
     "id": 48,
     "name": "Venonat",
-    "slug": "venonat"
+    "slug": "venonat",
+    "heightMeters": 1.0
   },
   {
     "id": 49,
     "name": "Venomoth",
-    "slug": "venomoth"
+    "slug": "venomoth",
+    "heightMeters": 1.5
   },
   {
     "id": 50,
     "name": "Diglett",
-    "slug": "diglett"
+    "slug": "diglett",
+    "heightMeters": 0.2
   },
   {
     "id": 51,
     "name": "Dugtrio",
-    "slug": "dugtrio"
+    "slug": "dugtrio",
+    "heightMeters": 0.7
   },
   {
     "id": 52,
     "name": "Meowth",
-    "slug": "meowth"
+    "slug": "meowth",
+    "heightMeters": 0.4
   },
   {
     "id": 53,
     "name": "Persian",
-    "slug": "persian"
+    "slug": "persian",
+    "heightMeters": 1.0
   },
   {
     "id": 54,
     "name": "Psyduck",
-    "slug": "psyduck"
+    "slug": "psyduck",
+    "heightMeters": 0.8
   },
   {
     "id": 55,
     "name": "Golduck",
-    "slug": "golduck"
+    "slug": "golduck",
+    "heightMeters": 1.7
   },
   {
     "id": 56,
     "name": "Mankey",
-    "slug": "mankey"
+    "slug": "mankey",
+    "heightMeters": 0.5
   },
   {
     "id": 57,
     "name": "Primeape",
-    "slug": "primeape"
+    "slug": "primeape",
+    "heightMeters": 1.0
   },
   {
     "id": 58,
     "name": "Growlithe",
-    "slug": "growlithe"
+    "slug": "growlithe",
+    "heightMeters": 0.7
   },
   {
     "id": 59,
     "name": "Arcanine",
-    "slug": "arcanine"
+    "slug": "arcanine",
+    "heightMeters": 1.9
   },
   {
     "id": 60,
     "name": "Poliwag",
-    "slug": "poliwag"
+    "slug": "poliwag",
+    "heightMeters": 0.6
   },
   {
     "id": 61,
     "name": "Poliwhirl",
-    "slug": "poliwhirl"
+    "slug": "poliwhirl",
+    "heightMeters": 1.0
   },
   {
     "id": 62,
     "name": "Poliwrath",
-    "slug": "poliwrath"
+    "slug": "poliwrath",
+    "heightMeters": 1.3
   },
   {
     "id": 63,
     "name": "Abra",
-    "slug": "abra"
+    "slug": "abra",
+    "heightMeters": 0.9
   },
   {
     "id": 64,
     "name": "Kadabra",
-    "slug": "kadabra"
+    "slug": "kadabra",
+    "heightMeters": 1.3
   },
   {
     "id": 65,
     "name": "Alakazam",
-    "slug": "alakazam"
+    "slug": "alakazam",
+    "heightMeters": 1.5
   },
   {
     "id": 66,
     "name": "Machop",
-    "slug": "machop"
+    "slug": "machop",
+    "heightMeters": 0.8
   },
   {
     "id": 67,
     "name": "Machoke",
-    "slug": "machoke"
+    "slug": "machoke",
+    "heightMeters": 1.5
   },
   {
     "id": 68,
     "name": "Machamp",
-    "slug": "machamp"
+    "slug": "machamp",
+    "heightMeters": 1.6
   },
   {
     "id": 69,
     "name": "Bellsprout",
-    "slug": "bellsprout"
+    "slug": "bellsprout",
+    "heightMeters": 0.7
   },
   {
     "id": 70,
     "name": "Weepinbell",
-    "slug": "weepinbell"
+    "slug": "weepinbell",
+    "heightMeters": 1.0
   },
   {
     "id": 71,
     "name": "Victreebel",
-    "slug": "victreebel"
+    "slug": "victreebel",
+    "heightMeters": 1.7
   },
   {
     "id": 72,
     "name": "Tentacool",
-    "slug": "tentacool"
+    "slug": "tentacool",
+    "heightMeters": 0.9
   },
   {
     "id": 73,
     "name": "Tentacruel",
-    "slug": "tentacruel"
+    "slug": "tentacruel",
+    "heightMeters": 1.6
   },
   {
     "id": 74,
     "name": "Geodude",
-    "slug": "geodude"
+    "slug": "geodude",
+    "heightMeters": 0.4
   },
   {
     "id": 75,
     "name": "Graveler",
-    "slug": "graveler"
+    "slug": "graveler",
+    "heightMeters": 1.0
   },
   {
     "id": 76,
     "name": "Golem",
-    "slug": "golem"
+    "slug": "golem",
+    "heightMeters": 1.4
   },
   {
     "id": 77,
     "name": "Ponyta",
-    "slug": "ponyta"
+    "slug": "ponyta",
+    "heightMeters": 1.0
   },
   {
     "id": 78,
     "name": "Rapidash",
-    "slug": "rapidash"
+    "slug": "rapidash",
+    "heightMeters": 1.7
   },
   {
     "id": 79,
     "name": "Slowpoke",
-    "slug": "slowpoke"
+    "slug": "slowpoke",
+    "heightMeters": 1.2
   },
   {
     "id": 80,
     "name": "Slowbro",
-    "slug": "slowbro"
+    "slug": "slowbro",
+    "heightMeters": 1.6
   },
   {
     "id": 81,
     "name": "Magnemite",
-    "slug": "magnemite"
+    "slug": "magnemite",
+    "heightMeters": 0.3
   },
   {
     "id": 82,
     "name": "Magneton",
-    "slug": "magneton"
+    "slug": "magneton",
+    "heightMeters": 1.0
   },
   {
     "id": 83,
     "name": "Farfetch'd",
-    "slug": "farfetchd"
+    "slug": "farfetchd",
+    "heightMeters": 0.8
   },
   {
     "id": 84,
     "name": "Doduo",
-    "slug": "doduo"
+    "slug": "doduo",
+    "heightMeters": 1.4
   },
   {
     "id": 85,
     "name": "Dodrio",
-    "slug": "dodrio"
+    "slug": "dodrio",
+    "heightMeters": 1.8
   },
   {
     "id": 86,
     "name": "Seel",
-    "slug": "seel"
+    "slug": "seel",
+    "heightMeters": 1.1
   },
   {
     "id": 87,
     "name": "Dewgong",
-    "slug": "dewgong"
+    "slug": "dewgong",
+    "heightMeters": 1.7
   },
   {
     "id": 88,
     "name": "Grimer",
-    "slug": "grimer"
+    "slug": "grimer",
+    "heightMeters": 0.9
   },
   {
     "id": 89,
     "name": "Muk",
-    "slug": "muk"
+    "slug": "muk",
+    "heightMeters": 1.2
   },
   {
     "id": 90,
     "name": "Shellder",
-    "slug": "shellder"
+    "slug": "shellder",
+    "heightMeters": 0.3
   },
   {
     "id": 91,
     "name": "Cloyster",
-    "slug": "cloyster"
+    "slug": "cloyster",
+    "heightMeters": 1.5
   },
   {
     "id": 92,
     "name": "Gastly",
-    "slug": "gastly"
+    "slug": "gastly",
+    "heightMeters": 1.3
   },
   {
     "id": 93,
     "name": "Haunter",
-    "slug": "haunter"
+    "slug": "haunter",
+    "heightMeters": 1.6
   },
   {
     "id": 94,
     "name": "Gengar",
-    "slug": "gengar"
+    "slug": "gengar",
+    "heightMeters": 1.5
   },
   {
     "id": 95,
     "name": "Onix",
-    "slug": "onix"
+    "slug": "onix",
+    "heightMeters": 8.8
   },
   {
     "id": 96,
     "name": "Drowzee",
-    "slug": "drowzee"
+    "slug": "drowzee",
+    "heightMeters": 1.0
   },
   {
     "id": 97,
     "name": "Hypno",
-    "slug": "hypno"
+    "slug": "hypno",
+    "heightMeters": 1.6
   },
   {
     "id": 98,
     "name": "Krabby",
-    "slug": "krabby"
+    "slug": "krabby",
+    "heightMeters": 0.4
   },
   {
     "id": 99,
     "name": "Kingler",
-    "slug": "kingler"
+    "slug": "kingler",
+    "heightMeters": 1.3
   },
   {
     "id": 100,
     "name": "Voltorb",
-    "slug": "voltorb"
+    "slug": "voltorb",
+    "heightMeters": 0.5
   },
   {
     "id": 101,
     "name": "Electrode",
-    "slug": "electrode"
+    "slug": "electrode",
+    "heightMeters": 1.2
   },
   {
     "id": 102,
     "name": "Exeggcute",
-    "slug": "exeggcute"
+    "slug": "exeggcute",
+    "heightMeters": 0.4
   },
   {
     "id": 103,
     "name": "Exeggutor",
-    "slug": "exeggutor"
+    "slug": "exeggutor",
+    "heightMeters": 2.0
   },
   {
     "id": 104,
     "name": "Cubone",
-    "slug": "cubone"
+    "slug": "cubone",
+    "heightMeters": 0.4
   },
   {
     "id": 105,
     "name": "Marowak",
-    "slug": "marowak"
+    "slug": "marowak",
+    "heightMeters": 1.0
   },
   {
     "id": 106,
     "name": "Hitmonlee",
-    "slug": "hitmonlee"
+    "slug": "hitmonlee",
+    "heightMeters": 1.5
   },
   {
     "id": 107,
     "name": "Hitmonchan",
-    "slug": "hitmonchan"
+    "slug": "hitmonchan",
+    "heightMeters": 1.4
   },
   {
     "id": 108,
     "name": "Lickitung",
-    "slug": "lickitung"
+    "slug": "lickitung",
+    "heightMeters": 1.2
   },
   {
     "id": 109,
     "name": "Koffing",
-    "slug": "koffing"
+    "slug": "koffing",
+    "heightMeters": 0.6
   },
   {
     "id": 110,
     "name": "Weezing",
-    "slug": "weezing"
+    "slug": "weezing",
+    "heightMeters": 1.2
   },
   {
     "id": 111,
     "name": "Rhyhorn",
-    "slug": "rhyhorn"
+    "slug": "rhyhorn",
+    "heightMeters": 1.0
   },
   {
     "id": 112,
     "name": "Rhydon",
-    "slug": "rhydon"
+    "slug": "rhydon",
+    "heightMeters": 1.9
   },
   {
     "id": 113,
     "name": "Chansey",
-    "slug": "chansey"
+    "slug": "chansey",
+    "heightMeters": 1.1
   },
   {
     "id": 114,
     "name": "Tangela",
-    "slug": "tangela"
+    "slug": "tangela",
+    "heightMeters": 1.0
   },
   {
     "id": 115,
     "name": "Kangaskhan",
-    "slug": "kangaskhan"
+    "slug": "kangaskhan",
+    "heightMeters": 2.2
   },
   {
     "id": 116,
     "name": "Horsea",
-    "slug": "horsea"
+    "slug": "horsea",
+    "heightMeters": 0.4
   },
   {
     "id": 117,
     "name": "Seadra",
-    "slug": "seadra"
+    "slug": "seadra",
+    "heightMeters": 1.2
   },
   {
     "id": 118,
     "name": "Goldeen",
-    "slug": "goldeen"
+    "slug": "goldeen",
+    "heightMeters": 0.6
   },
   {
     "id": 119,
     "name": "Seaking",
-    "slug": "seaking"
+    "slug": "seaking",
+    "heightMeters": 1.3
   },
   {
     "id": 120,
     "name": "Staryu",
-    "slug": "staryu"
+    "slug": "staryu",
+    "heightMeters": 0.8
   },
   {
     "id": 121,
     "name": "Starmie",
-    "slug": "starmie"
+    "slug": "starmie",
+    "heightMeters": 1.1
   },
   {
     "id": 122,
     "name": "Mr. Mime",
-    "slug": "mr-mime"
+    "slug": "mr-mime",
+    "heightMeters": 1.3
   },
   {
     "id": 123,
     "name": "Scyther",
-    "slug": "scyther"
+    "slug": "scyther",
+    "heightMeters": 1.5
   },
   {
     "id": 124,
     "name": "Jynx",
-    "slug": "jynx"
+    "slug": "jynx",
+    "heightMeters": 1.4
   },
   {
     "id": 125,
     "name": "Electabuzz",
-    "slug": "electabuzz"
+    "slug": "electabuzz",
+    "heightMeters": 1.1
   },
   {
     "id": 126,
     "name": "Magmar",
-    "slug": "magmar"
+    "slug": "magmar",
+    "heightMeters": 1.3
   },
   {
     "id": 127,
     "name": "Pinsir",
-    "slug": "pinsir"
+    "slug": "pinsir",
+    "heightMeters": 1.5
   },
   {
     "id": 128,
     "name": "Tauros",
-    "slug": "tauros"
+    "slug": "tauros",
+    "heightMeters": 1.4
   },
   {
     "id": 129,
     "name": "Magikarp",
-    "slug": "magikarp"
+    "slug": "magikarp",
+    "heightMeters": 0.9
   },
   {
     "id": 130,
     "name": "Gyarados",
-    "slug": "gyarados"
+    "slug": "gyarados",
+    "heightMeters": 6.5
   },
   {
     "id": 131,
     "name": "Lapras",
-    "slug": "lapras"
+    "slug": "lapras",
+    "heightMeters": 2.5
   },
   {
     "id": 132,
     "name": "Ditto",
-    "slug": "ditto"
+    "slug": "ditto",
+    "heightMeters": 0.3
   },
   {
     "id": 133,
     "name": "Eevee",
-    "slug": "eevee"
+    "slug": "eevee",
+    "heightMeters": 0.3
   },
   {
     "id": 134,
     "name": "Vaporeon",
-    "slug": "vaporeon"
+    "slug": "vaporeon",
+    "heightMeters": 1.0
   },
   {
     "id": 135,
     "name": "Jolteon",
-    "slug": "jolteon"
+    "slug": "jolteon",
+    "heightMeters": 0.8
   },
   {
     "id": 136,
     "name": "Flareon",
-    "slug": "flareon"
+    "slug": "flareon",
+    "heightMeters": 0.9
   },
   {
     "id": 137,
     "name": "Porygon",
-    "slug": "porygon"
+    "slug": "porygon",
+    "heightMeters": 0.8
   },
   {
     "id": 138,
     "name": "Omanyte",
-    "slug": "omanyte"
+    "slug": "omanyte",
+    "heightMeters": 0.4
   },
   {
     "id": 139,
     "name": "Omastar",
-    "slug": "omastar"
+    "slug": "omastar",
+    "heightMeters": 1.0
   },
   {
     "id": 140,
     "name": "Kabuto",
-    "slug": "kabuto"
+    "slug": "kabuto",
+    "heightMeters": 0.5
   },
   {
     "id": 141,
     "name": "Kabutops",
-    "slug": "kabutops"
+    "slug": "kabutops",
+    "heightMeters": 1.3
   },
   {
     "id": 142,
     "name": "Aerodactyl",
-    "slug": "aerodactyl"
+    "slug": "aerodactyl",
+    "heightMeters": 1.8
   },
   {
     "id": 143,
     "name": "Snorlax",
-    "slug": "snorlax"
+    "slug": "snorlax",
+    "heightMeters": 2.1
   },
   {
     "id": 144,
     "name": "Articuno",
-    "slug": "articuno"
+    "slug": "articuno",
+    "heightMeters": 1.7
   },
   {
     "id": 145,
     "name": "Zapdos",
-    "slug": "zapdos"
+    "slug": "zapdos",
+    "heightMeters": 1.6
   },
   {
     "id": 146,
     "name": "Moltres",
-    "slug": "moltres"
+    "slug": "moltres",
+    "heightMeters": 2.0
   },
   {
     "id": 147,
     "name": "Dratini",
-    "slug": "dratini"
+    "slug": "dratini",
+    "heightMeters": 1.8
   },
   {
     "id": 148,
     "name": "Dragonair",
-    "slug": "dragonair"
+    "slug": "dragonair",
+    "heightMeters": 4.0
   },
   {
     "id": 149,
     "name": "Dragonite",
-    "slug": "dragonite"
+    "slug": "dragonite",
+    "heightMeters": 2.2
   },
   {
     "id": 150,
     "name": "Mewtwo",
-    "slug": "mewtwo"
+    "slug": "mewtwo",
+    "heightMeters": 2.0
   },
   {
     "id": 151,
     "name": "Mew",
-    "slug": "mew"
+    "slug": "mew",
+    "heightMeters": 0.4
   }
 ]

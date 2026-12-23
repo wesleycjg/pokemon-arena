@@ -16,6 +16,20 @@ test('new copies of an existing card still arrive at their actual hand index', (
   assert.deepEqual(addedCards([a, b, a], [a, b, a, a]), [{card: a, index: 3}]);
   assert.deepEqual(addedCards([a, b, a], [b, a]), []);
 });
+test('Bill draws both actual cards in order, including a duplicate of the played Trainer', () => {
+  const feed=new AcquisitionFeed(),game=initial();game.activePlayer=1;
+  game.players[0].deckCount=40;game.players[0].hand=[card('Bill'),card('Fire Energy')];observe(feed,game);
+  game.players[0].deckCount=38;game.players[0].hand=[card('Fire Energy'),card('Bill'),card('Fire Energy')];
+  game.logs.push({id:11,kind:'LOG_PLAYER_PLAYS_ITEM',text:'Wesley plays Bill.'});
+  const cues=observe(feed,game);assert.deepEqual(cues.map(c=>[c.card.name,c.index]),[['Bill',1],['Fire Energy',2]]);
+  assert.match(cues[0].caption,/Bill.*1 OF 2/);assert.deepEqual(observe(feed,game),[]);
+});
+test('Professor Oak animates the new hand even when some names match discarded cards', () => {
+  const feed=new AcquisitionFeed(),game=initial();game.activePlayer=1;game.players[0].deckCount=40;observe(feed,game);
+  game.players[0].deckCount=33;game.players[0].hand=Array.from({length:7},()=>card('Fire Energy'));
+  game.logs.push({id:11,kind:'LOG_PLAYER_PLAYS_ITEM',text:'Wesley plays Professor Oak.'});
+  const cues=observe(feed,game);assert.equal(cues.length,7);assert.deepEqual(cues.map(c=>c.index),[0,1,2,3,4,5,6]);
+});
 test('only a confirmed own turn draw animates, once, without inventing a draw when the deck is empty', () => {
   const feed = new AcquisitionFeed(), game = initial(); observe(feed, game);
   game.turn++; game.activePlayer = 1; game.players[0].hand.push(card('Fire Energy'));

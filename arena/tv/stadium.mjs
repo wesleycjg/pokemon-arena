@@ -49,6 +49,7 @@ export class Stadium{
   mesh(w,new T.CylinderGeometry(18.7,18.7,5,96,1,true),material(0x111f35,{side:T.DoubleSide}),0,2);
   for(let n=0;n<12;n++){
    const a=n/12*Math.PI*2,x=Math.cos(a)*17,z=Math.sin(a)*17;
+   if(z>3)continue; // Keep the foreground clear from the TV camera.
    mesh(w,new T.CylinderGeometry(.12,.2,9,8),material(0x27354a),x,4,z);
    const light=mesh(w,new T.BoxGeometry(2.4,.3,.5),new T.MeshBasicMaterial({color:0xcfecff}),x,8.4,z);light.rotation.y=-a+Math.PI/2;
   }

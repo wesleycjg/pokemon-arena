@@ -1,0 +1,21 @@
+# Native stadium assets
+
+The native renderer and choreography code are part of this repository's MIT-licensed application. Godot 4.8 is MIT licensed: [Godot licence](https://godotengine.org/license/). The Linux export contains the Godot runtime; it does not launch a browser.
+
+Downloaded assets are prepared by `arena/prepare-native-assets.py` and remain outside Git in `arena/native/assets/`.
+
+| Asset | Author / source | Licence |
+| --- | --- | --- |
+| Fire, smoke, spark, ring and star particle sprites | [Kenney Particle Pack](https://kenney.nl/assets/particle-pack), downloaded from the [space-shooter-3d mirror](https://github.com/nealholt/space-shooter-3d/tree/main/Assets/Textures/kenney_particle-pack) | CC0 |
+| Card movement and slash sounds | [Kenney RPG sounds](https://opengameart.org/content/50-rpg-sound-effects) | CC0 |
+| Water splash | [rubberduck, 40 water/splash/slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | CC0 |
+| Rocks, glass, air and impact | [rubberduck, 100 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | CC0 |
+| Magic and electrical sounds | [JaggedStone, Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) | CC0 |
+| Fire sound (trimmed and faded) | [PagDev, Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | CC0 |
+| Lobby, battle and victory music | [Juhani Junkala, 5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action), Title Screen / Level 1 / Ending | CC0 |
+
+The music is existing licensed original chiptune music; it is not an official Pokémon soundtrack. Audio is converted to Ogg Vorbis for the game. Independent music/effects volume controls are saved on the host.
+
+Pokémon model/card sources and ownership are documented in `ARENA.md`. The card back comes from the [official TCG site](https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg). Canonical heights are derived from the [PokeAPI Pokémon CSV](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon.csv), whose height values are decimetres. The visual scale is 2.8 world units per metre, with minimum 0.4 and maximum 4.8 units, and a width/depth cap of 6.8 units for exceptionally large models.
+
+Steam's collage artwork was supplied by Wesley as `Khuze7t.png`; it is used unchanged for the personal Steam installation. The original generated stadium concept images are retained as visual references for the marble floor and lighting, not as Pokémon artwork. This remains an unofficial personal fan project.

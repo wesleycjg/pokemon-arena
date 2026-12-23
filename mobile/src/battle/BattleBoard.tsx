@@ -194,7 +194,8 @@ export function BattleBoard(props: Props) {
     opening ? status : prompt && !isActiveChoice(prompt) ? prompt.message : canAct ? 'Slide your hand to read each card. Lift a glowing card to play it.' : null);
   const hint = props.error || (help !== dismissedHint ? help : null);
   const dismissHint = () => {if (props.error) props.clearError(); else setDismissedHint(help);};
-  const arrival = !feedback.blocksChoices && !showDeal ? acquisitions.cue : null;
+  const trainerPlaying = feedback.cue?.kind === 'move' && feedback.cue.action === 'trainer';
+  const arrival = !feedback.blocksChoices && !trainerPlaying && !showDeal ? acquisitions.cue : null;
   const activeChoice = isActiveChoice(prompt);
   const shortStatus = !connected ? 'RECONNECTING' : busy ? 'PLAYING…' : opening ? 'SETUP' : finished ? 'MATCH OVER' :
     animationBlocked ? 'RESOLVING…' : prompt ? 'CHOOSE A CARD' : canAct ? 'YOUR TURN' : 'OPPONENT’S TURN';
@@ -281,7 +282,7 @@ export function BattleBoard(props: Props) {
       {showDeal && <OpeningDeal cards={me.hand!} server={server} width={screenWidth} height={rootHeight} reduceMotion={reduceMotion}
         complete={() => setIntro({phase: game.phase, done: true})}/>}
       {arrival && <CardArrival key={arrival.id} card={arrival.card} kind={arrival.kind} server={server} width={screenWidth} height={rootHeight}
-        source={arrival.kind === 'prize' ? prizePoint : deckPoint} reduceMotion={reduceMotion} complete={() => acquisitions.complete(arrival.id)}/>}
+        source={arrival.kind === 'prize' ? prizePoint : deckPoint} caption={arrival.caption} reduceMotion={reduceMotion} complete={() => acquisitions.complete(arrival.id)}/>}
     </View>
 
     <Modal visible={!!prompt && !opening && hiddenPrompt !== prompt.id && !sheet && !animationBlocked && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>

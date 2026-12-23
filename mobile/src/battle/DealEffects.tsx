@@ -28,7 +28,7 @@ export function CardArrival(props: FlightProps) {
         Animated.timing(travel, {toValue: 1, duration: reduceMotion ? 0 : kind === 'opening' ? 170 : 460, easing: Easing.out(Easing.cubic), useNativeDriver: true}),
         Animated.sequence([Animated.delay(reduceMotion ? 0 : kind === 'opening' ? 25 : 160), Animated.timing(flip, {toValue: 1, duration: reduceMotion ? 0 : kind === 'opening' ? 150 : 460, useNativeDriver: true})]),
       ]),
-      Animated.delay(kind === 'prize' ? 0 : kind === 'opening' ? 75 : 1000),
+      Animated.delay(kind === 'prize' ? 0 : kind === 'opening' ? 75 : 180),
     ]);
     animation.start(({finished}) => {if (finished) {setReady(true); if (kind !== 'prize') send();}});
     return () => {animation.stop(); travel.stopAnimation();};

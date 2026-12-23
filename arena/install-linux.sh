@@ -18,6 +18,19 @@ RestartSec=2
 [Install]
 WantedBy=default.target
 SERVICE
+cat > "$HOME/.config/systemd/user/pokemon-arena-tv-bridge.service" <<SERVICE
+[Unit]
+Description=Pokémon Arena native TV connection
+After=pokemon-arena.service
+Requires=pokemon-arena.service
+[Service]
+WorkingDirectory=$arena_root
+ExecStart=$arena_root/runtime/bin/node $arena_root/arena/native-bridge.cjs
+Restart=on-failure
+RestartSec=2
+[Install]
+WantedBy=default.target
+SERVICE
 cat > "$HOME/.local/share/applications/pokemon-arena.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
@@ -27,8 +40,9 @@ Exec=$HOME/.local/bin/pokemon-arena-tv
 Icon=$arena_root/arena/public/icon.svg
 Terminal=false
 Categories=Game;
-StartupWMClass=msedge
+StartupWMClass=PokemonArena
 DESKTOP
 systemctl --user daemon-reload
 systemctl --user enable --now pokemon-arena.service
+systemctl --user enable --now pokemon-arena-tv-bridge.service
 printf '%s\n' 'Pokémon Arena installed. Open it from Steam or your applications menu.'

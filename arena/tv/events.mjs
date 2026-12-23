@@ -46,6 +46,17 @@ export class PublicBattleFeed {
     cues.push(...kos);
     for(const p of game.players){
       const old=before.players.find(x=>x.id===p.id);if(!old)continue;
+      const trainer=fresh.find(l=>['LOG_PLAYER_PLAYS_ITEM','LOG_PLAYER_PLAYS_SUPPORTER'].includes(l.kind)&&l.text.startsWith(`${p.name} plays `));
+      if(trainer){
+        const card=p.discard.find(c=>trainer.text===`${p.name} plays ${c.name}.`);
+        cues.push({id:`trainer:${trainer.id}`,kind:'trainer',player:p.id,card,title:card?.name||trainer.text,before,after:game,duration:1100});
+      }
+      // Deck/hand counts are public. Card identities remain exclusively on the owner's phone.
+      const drawn=Math.min(Math.max(0,old.deckCount-p.deckCount),Math.max(0,p.handCount-old.handCount+(trainer?1:0)));
+      const oak=trainer&&trainer.text===`${p.name} plays Professor Oak.`;
+      const count=oak?Math.min(p.handCount,Math.max(0,old.deckCount-p.deckCount)):drawn;
+      if(count>0&&before.phase!=='SETUP'&&game.phase!=='SETUP')
+        cues.push({id:`draw:${p.id}:${fresh.at(-1)?.id}:${p.deckCount}`,kind:'draw',player:p.id,count,title:`${p.name} draws ${count}`,before,after:game,duration:650+count*160});
       for(const [index,s] of slots(p).entries()){
         const was=slots(old)[index];
         if(s.card&&was.card&&s.card.evolvesFrom===was.card.name&&s.card.fullName!==was.card.fullName)
@@ -55,9 +66,17 @@ export class PublicBattleFeed {
       }
       if(p.active.card&&before.phase!=='SETUP'&&game.phase!=='SETUP'&&p.active.card.evolvesFrom!==old.active.card?.name&&
         (p.active.card.fullName!==old.active.card?.fullName||fresh.some(l=>l.kind==='LOG_PLAYER_RETREATS'&&l.text.startsWith(`${p.name} retreats `))))
-        cues.push({id:`send:${p.id}:${fresh.at(-1)?.id}`,kind:'entrance',player:p.id,card:p.active.card,title:`${p.name} sends out ${p.active.card.name}`,before,after:game,duration:1150});
+        cues.push({id:`send:${p.id}:${fresh.at(-1)?.id}`,kind:'entrance',player:p.id,card:p.active.card,title:`${p.name} sends out ${p.active.card.name}`,before,after:game,duration:1800});
     }
-    if(before.phase==='SETUP'&&game.phase!=='SETUP')cues.push({id:`begin:${game.turn}`,kind:'begin',title:'Let the battle begin',before,after:game,duration:1800});
+    if(before.phase==='SETUP'&&game.phase!=='SETUP'){
+      let stage={...game,players:game.players.map(p=>({...p,active:emptySlot()}))};
+      for(const p of game.players){
+        if(!p.active.card)continue;
+        const after={...stage,players:stage.players.map(x=>x.id===p.id?{...x,active:p.active}:x)};
+        cues.push({id:`opening:${p.id}:${game.turn}`,kind:'entrance',player:p.id,card:p.active.card,title:`${p.name} sends out ${p.active.card.name}`,before:stage,after,duration:1800});
+        stage=after;
+      }
+    }
     if(game.phase==='FINISHED'&&before.phase!=='FINISHED')cues.push({id:`result:${game.turn}`,kind:'result',title:game.winner==='draw'?'An even match':`${game.players.find(p=>p.id===game.winner)?.name||'Trainer'} wins`,player:game.winner,before,after:game,duration:3000});
     return {reset:false,cues};
   }

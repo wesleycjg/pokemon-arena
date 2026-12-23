@@ -21,7 +21,9 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 - Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
-- The TV is a Three.js 3D stadium: animated Pokémon face off with attacks, elemental particles, camera movement, evolution, knockouts and winner cues. Public card overlays show HP, Energy, conditions, benches and counts. Its room opens/restores automatically; all match controls stay on the phone. Rendering is capped at 1920 pixels wide; Low graphics disables shadows. The classic 2D fallback remains at `/tv?view=classic`.
+- Steam launches a native Godot 4.8 Linux game with its own bundled runtime. The stadium has a polished teal marble floor, luminous court markings, reflection probes and grandstands behind the battle. Pokémon use Pokédex height proportions with caps for giants. Poké Balls arc into the arena and open before an Active Pokémon appears. A menu provides separate music/effect volume, Reduce Motion, Low graphics, window/fullscreen and Return to Steam.
+- The native TV uses 170 named move profiles built from elemental choreography families: flame jets, fireballs, fire spirals, water streams, bubbles, waves, whirlpools, rocks, ground eruptions, ice shards, lightning, beams, psychic rings, leaves, vines, poison clouds, slashes, bites and physical hits. Related moves share primitives but vary their arrangement, count, size, timing and sound. Public overlays show HP, Energy, benches, prizes and deck counts. Trainer reveals precede face-down draw flights. Original licensed chiptune music and recorded effects are bundled for offline play; sources are in [native credits](arena/native/CREDITS.md).
+- The Three.js browser stadium remains at `/tv` for development and older clients, with the classic 2D view at `/tv?view=classic`. Neither is used by the Steam launcher.
 - The Kanto collection contains one implemented card for each of the 151 original Pokémon, plus Trainer and Energy cards (190 library cards total). The phone deck builder supports search, filters, copies, saved drafts and 60-card validation. Saved decks remain on that iPhone; custom card lists are private to their owner. Both starters can be remixed. Pokémon Powers and additional effect choices are available from Battle details. Fossils and Clefairy Doll enter an empty Bench and can be discarded through their confirmed card action.
 - The phone lobby changes decks, adds/removes a built-in demo opponent, and readies each trainer. The match menu can concede with confirmation. Exit to lobby keeps the room and saved seat; leaving a room frees that seat for another trainer. Replay needs both votes and never requires a TV click.
 - Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. Both phones can request Replay after the game ends or return to the same lobby.
@@ -71,7 +73,18 @@ Optional flags: `--deck tide` and `--server http://<BC250-LAN-IP>:3000`. This ex
 
 The installed BC-250 server is at `http://192.168.0.235:3000`. The isolated application lives in `/home/wes/.local/share/pokemon-arena`, including its own Node 22.24.0 runtime, 151 GLB models and 341 local image files. The user service `pokemon-arena.service` starts at login and survives closing the TV window. Matches remain memory-only.
 
-`arena/install-linux.sh` registers the service, desktop entry and `~/.local/bin/pokemon-arena-tv` launcher. It expects a built application with `runtime/bin/node`. The launcher uses the installed Edge Flatpak with a separate profile, falling back to Chromium or Firefox. It opens `/tv` in kiosk mode and supports Steam’s normal exit/overlay controls. No firmware or driver changes are needed. The game's rendering and frame rate still need the physical TV check.
+`arena/install-linux.sh` registers the rules service, loopback-only `pokemon-arena-tv-bridge.service`, desktop entry and `~/.local/bin/pokemon-arena-tv` launcher. The launcher executes `native/PokemonArena.x86_64`, an embedded-PCK Linux ELF executable, and keeps Steam's overlay environment. It uses no browser, webview or browser profile. The bridge adapts the public Socket.IO host projection to native WebSocket on `127.0.0.1:3001`; it never forwards player commands. Host credentials are stored with mode 0600 in `~/.config/pokemon-arena/native-room.json`, and relaunching the native game resumes that room while the rules service remains alive. Existing phone sessions and the Mac server are unaffected by installing the bridge.
+
+Build on Linux with the official Godot 4.8 editor and matching `linux_release.x86_64` export template (verify the official download checksums):
+
+```sh
+python3 arena/prepare-native-assets.py  # curl and ffmpeg required
+GODOT_BIN=/path/to/Godot_v4.8-stable_linux.x86_64 \
+GODOT_RELEASE_TEMPLATE=/path/to/linux_release.x86_64 bash arena/build-native.sh
+bash arena/install-linux.sh
+```
+
+The 151 GLBs and card images remain in `arena/public/models` and `arena/public/art`; download them using the existing asset scripts. Native assets are bundled in the executable, while the larger models/art are loaded from that local installation. No firmware or driver changes are required. The supplied Pokémon collage is installed with `arena/install-steam-art.py`; it changes only this game's custom Steam images and backs up previous artwork.
 
 `arena/add-steam-shortcut.py` adds one non-Steam game, verifies a lossless VDF round trip, backs up the original file, and refuses to write while Steam is running. Existing games are preserved. `arena/register-steam-when-closed.sh` can wait for Steam to exit before registering the game. The current Steam account’s config is `~/.local/share/Steam/userdata/145500573/config/shortcuts.vdf`.
 
@@ -79,6 +92,7 @@ Open **Pokémon Arena** in Steam. Update the iPhone from **Check for app updates
 
 ```sh
 systemctl --user status pokemon-arena.service
+systemctl --user status pokemon-arena-tv-bridge.service
 journalctl --user -u pokemon-arena.service --since today
 ```
 
@@ -137,6 +151,8 @@ The [focused Pokémon details OTA](https://expo.dev/accounts/wesleycjgpreview/pr
 
 The [Kanto deck-builder OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/b6fea462-6794-45a2-a896-eda1a668ec54) was published on 23 December 2026. Update `01a2a247-e97d-7cb7-9482-1daa63594e6b` was verified at the preview endpoint with the unchanged build-3 runtime. It adds the 151-species library, saved deck building, Pokémon Powers and additional effect choices, including Fossil placement and discard. Apply **Check for app updates → Restart**; no reinstall is needed. The BC-250 server supplies the library, local artwork and rules. Change room and scan the new TV code if the phone is still paired with the Mac.
 
+The [Trainer draw OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/48e35661-dd6e-4ad4-ac4b-1a1faf9e0c54) was published on 23 December 2026. Update `01a2a275-0ce1-7398-937a-a18c3947fbab` was verified at the preview delivery endpoint with unchanged runtime `f04786bd85b81214ea198c062bc264f102c811d0`. Bill and Professor Oak now show the played Trainer before each drawn card flips and flies into the owner's hand, including duplicate card names. Non-prize draws have a shorter face-up pause. No reinstall or rules-server restart is needed.
+
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
 ```sh
@@ -150,6 +166,10 @@ EAS_NO_VCS=1 EAS_PROJECT_ROOT="$PWD" npx --yes eas-cli@28.5.0 update --channel p
 For a native change, run `EAS_NO_VCS=1 EAS_PROJECT_ROOT="$PWD" npx --yes eas-cli@28.5.0 build --platform ios --profile preview` from that prepared directory instead. Check the published OTA runtime against the installed build; fingerprint policy intentionally prevents incompatible updates from being delivered. Wesley has installed build 3 and played against the demo. The latest gestures and animation timing still need a physical-device check, and a two-iPhone/TV playtest remains outstanding.
 
 ## Verification
+
+The native release passed 26 Arena tests and 43 mobile tests, native TypeScript, Expo lint and iOS export. New coverage checks native host privacy and room restoration, ignored display-client commands, all 170 move profiles, Trainer-before-draw sequencing, Bill drawing another Bill, and Oak replacing the hand. The preview OTA manifest was verified against the installed runtime. A Godot test loaded all 151 GLBs and exercised all 170 profiles and the Poké Ball trajectory without script errors. Actual OpenGL frames were rendered on the BC-250 GPU and inspected for the marble floor, model proportions and Flamethrower. The short captures reported 55–60 FPS after startup; this is not a sustained performance benchmark. Live iPhone gesture timing, sound levels on the TV and a two-player hardware match still need Wesley's playtest.
+
+The Linux build was verified as an x86-64 ELF with embedded Godot project data. The bridge is a separate service, so the existing rules process and matches were not restarted. The native game creates/restores its own TV room; phones previously paired to the browser TV should scan its new code once. Artwork installation uses the original supplied collage and preserves other Steam entries and images.
 
 ```sh
 npm run arena:verify
