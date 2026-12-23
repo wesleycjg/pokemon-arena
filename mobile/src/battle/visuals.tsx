@@ -5,6 +5,8 @@ import type { Card } from '../types';
 export const colors = { ink: '#102439', background: '#0b182b', panel: '#142b43', line: '#31516b',
   cyan: '#62f2ec', blue: '#348de4', red: '#f18080', gold: '#ffdb69', white: '#f0f6fc', muted: '#9aafc6' };
 export const pretty = (value: string) => value.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+export const typeColor = (type?: string) => type === 'FIRE' ? '#ffab69' : type === 'WATER' ? '#68d9ff' :
+  type === 'GRASS' ? '#9ce484' : type === 'LIGHTNING' ? '#ffe374' : type === 'PSYCHIC' ? '#d1a1fc' : colors.cyan;
 
 export function CardArt({card, server}: {card: Card; server: string}) {
   const uri = `${server}/art/${encodeURIComponent(card.fullName)}.jpg`;
@@ -56,7 +58,7 @@ const styles = StyleSheet.create({
   art: {width: '100%', height: '100%', borderRadius: 5, overflow: 'hidden', backgroundColor: '#202e42'},
   fallback: {flex: 1, overflow: 'hidden', padding: 5, justifyContent: 'space-between'}, fallbackName: {fontSize: 11, fontWeight: '900', color: '#fff'},
   fallbackType: {color: '#fff', fontSize: 10}, fallbackSymbol: {fontSize: 36, color: '#ffffffaa', textAlign: 'center'},
-  back: {flex: 1, overflow: 'hidden', backgroundColor: '#183e69', borderColor: '#6ba6cd', borderWidth: 2, borderRadius: 5, alignItems: 'center', justifyContent: 'center'},
+  back: {flex: 1, overflow: 'hidden', backgroundColor: '#183e69', borderColor: '#6ba6cd', borderWidth: 0, borderRadius: 5, alignItems: 'center', justifyContent: 'center'},
   energies: {flexDirection: 'row', gap: 3, flexWrap: 'wrap'}, energy: {width: 22, height: 22, borderRadius: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#ffffff66'},
   energySmall: {width: 14, height: 14, borderRadius: 7}, energyText: {color: '#fff', fontWeight: '900', fontSize: 10}, moreEnergy: {color: colors.white, fontSize: 9},
   energyBadge: {height: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 6, backgroundColor: '#0b1d30', borderWidth: 1, borderColor: '#547088'},

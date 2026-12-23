@@ -1,9 +1,11 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import {AccessibilityInfo, Animated, Easing, StyleSheet, Text, View} from 'react-native';
 import type {BattleCue} from './feedback';
-import {CardArt, colors} from './visuals';
+import type {Rect} from './interaction';
+import {CardArt, colors, typeColor} from './visuals';
+import {CardPlayEffects} from './CardPlayEffects';
 
-const tint = (cue: BattleCue) => cue.element === 'FIRE' ? '#ffab63' : cue.element === 'WATER' ? '#74deff' : colors.gold;
+const tint = (cue: BattleCue) => typeColor(cue.element);
 
 export function ActiveMotion({cue, reduceMotion, children}: {cue: BattleCue | null; reduceMotion: boolean; children: ReactNode}) {
   const [motion] = useState(() => new Animated.Value(0));
@@ -32,20 +34,21 @@ export function BattleNotice({cue}: {cue: BattleCue | null}) {
   </View>;
 }
 
-export function BattleEffects({cue, width, activeTop, activeHeight, server, reduceMotion, complete}: {
-  cue: BattleCue; width: number; activeTop: number; activeHeight: number; server: string; reduceMotion: boolean; complete: (id: string) => void;
+export function BattleEffects({cue, width, activeTop, activeHeight, server, reduceMotion, complete, slots = []}: {
+  cue: BattleCue; width: number; activeTop: number; activeHeight: number; server: string; reduceMotion: boolean; complete: (id: string) => void; slots?: Rect[];
 }) {
   const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(`${cue.kind === 'attack' ? cue.incoming ? 'Opponent attack. ' : 'Your attack. ' : ''}${cue.title}. ${cue.detail}`);
     progress.setValue(0);
-    const animation = Animated.timing(progress, {toValue: 1, duration: cue.kind === 'attack' ? 2100 : cue.kind === 'knockout' && reduceMotion ? 900 : 1500,
+    const duration = cue.kind === 'move' ? reduceMotion ? 650 : cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : reduceMotion ? 900 : 1500;
+    const animation = Animated.timing(progress, {toValue: 1, duration,
       easing: Easing.linear, useNativeDriver: true, isInteraction: false});
     animation.start(({finished}) => {if (finished) complete(cue.id);});
     return () => animation.stop();
   }, [cue, reduceMotion, progress, complete]);
   if (cue.kind === 'knockout') return <Elimination cue={cue} progress={progress} width={width} activeTop={activeTop} activeHeight={activeHeight} server={server} reduceMotion={reduceMotion}/>;
-  if (cue.kind !== 'attack') return null;
+  if (cue.kind === 'move') return <CardPlayEffects cue={cue} progress={progress} width={width} slots={slots} server={server} reduceMotion={reduceMotion}/>;
   const middle = activeTop + activeHeight / 2, color = tint(cue);
   const impact = progress.interpolate({inputRange: [0, 0.2, 0.24, 0.4, 0.62, 1], outputRange: [0, 0, 0.9, 0.5, 0, 0]});
   const targetWidth = activeHeight / 1.4;
@@ -57,6 +60,10 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
           {scale: progress.interpolate({inputRange: [0, 0.23, 1], outputRange: [0.4, 1.8, 1.8]})}]}]}/>
       <Animated.View style={[styles.ring, {left: width / 2 - 48, top: (cue.incoming ? middle : 0) - 48, borderColor: color, opacity: impact,
         transform: [{scale: progress.interpolate({inputRange: [0, 0.2, 0.55, 1], outputRange: [0.3, 0.3, 2.8, 2.8]})}]}]}/>
+      {Array.from({length: 10}, (_, i) => <Animated.View key={i} style={[styles.fragment, {left: width/2, top: cue.incoming ? middle : 12,
+        backgroundColor: color, opacity: impact, borderRadius: cue.element === 'WATER' ? 8 : 2, width: i % 2 ? 5 : 9, height: cue.element === 'FIRE' ? 16 : 9,
+        transform: [{translateX: progress.interpolate({inputRange: [0,0.24,0.6,1], outputRange: [0,0,Math.cos(i*Math.PI/5)*105,Math.cos(i*Math.PI/5)*105]})},
+          {translateY: progress.interpolate({inputRange: [0,0.24,0.6,1], outputRange: [0,0,Math.sin(i*Math.PI/5)*90,Math.sin(i*Math.PI/5)*90]})}, {rotate: `${i*36}deg`}]}]}/>)}
     </>}
     {cue.incoming && <Animated.View style={{position: 'absolute', left: width / 2 - targetWidth / 2 - 3, top: activeTop - 3,
       width: targetWidth + 6, height: activeHeight + 6, borderWidth: 3, borderRadius: 8, borderColor: color,

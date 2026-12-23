@@ -78,13 +78,14 @@ test('zero-damage attacks animate, but poison/checkup damage alone does not inve
   logAttack(game);const [cue]=observe(feed,game);assert.equal(cue.damage,0);assert.equal(cue.kind,'attack');
   assert.doesNotMatch(cue.detail,/\d+ damage/);
 });
-test('other opponent plays get a notice, private draws and own ordinary plays do not',()=>{
+test('both trainers get play effects while opponent private draws stay private',()=>{
   const feed=new BattleFeed(),game=initial();observe(feed,game);
   game.logs.push({id:11,kind:'LOG_PLAYER_ATTACHES_CARD',text:'Taryn attaches a Water Energy to the Squirtle.'});
   const [cue]=observe(feed,game);assert.equal(cue.kind,'move');assert.match(cue.detail,/Water Energy/);
   game.logs.push({id:12,kind:'LOG_PLAYER_DRAWS_CARD',text:'Taryn draws a card.'});assert.deepEqual(observe(feed,game),[]);
   game.activePlayer=1;observe(feed,game);
-  game.logs.push({id:13,kind:'LOG_PLAYER_PLAYS_ITEM',text:'Wesley plays Bill.'});assert.deepEqual(observe(feed,game),[]);
+  game.logs.push({id:13,kind:'LOG_PLAYER_PLAYS_ITEM',text:'Wesley plays Bill.'});
+  const [own]=observe(feed,game);assert.equal(own.action,'trainer');assert.equal(own.incoming,false);
 });
 test('win, loss and draw are explicit and only appear when the engine finishes',()=>{
   const game=initial();assert.equal(matchOutcome(game,1),null);

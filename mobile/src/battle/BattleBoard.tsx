@@ -8,13 +8,15 @@ import { useCardDrag } from './useCardDrag';
 import {useBattleFeedback} from './useBattleFeedback';
 import {ActiveMotion, BattleEffects, BattleNotice} from './BattleEffects';
 import {MatchResult} from './MatchResult';
+import {CardFocus} from './CardFocus';
+import {ArenaAtmosphere} from './ArenaAtmosphere';
 import {ActivePicker} from './ActivePicker';
 import {PrizePicker} from './PrizePicker';
 import {FloatingHint} from './FloatingHint';
 import {OpeningDeal, CardArrival} from './DealEffects';
 import {isActiveChoice} from './acquisitions';
 import {useAcquisitions} from './useAcquisitions';
-import { ActionButton, CardArt, CardBack, colors, EnergyBadge, EnergyDots, pretty } from './visuals';
+import { ActionButton, CardArt, CardBack, colors, EnergyBadge, pretty } from './visuals';
 
 type NativeView = ComponentRef<typeof View>;
 type Props = {room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
@@ -55,15 +57,6 @@ function SheetHeader({close, light = false}: {close: () => void; light?: boolean
       <Text style={[styles.closeText, light && {color: colors.ink}]}>×</Text>
     </Pressable>
   </View>;
-}
-
-function AttackList({card, canAttack, available, onAttack}: {card: Card; canAttack?: boolean; available?: string[]; onAttack?: (name: string) => void}) {
-  return <>{card.attacks.map(attack => <View key={attack.name} style={styles.attackRow}>
-    <View style={styles.detailHeader}><Text style={[styles.attackName, styles.flex]}>{attack.name}</Text><Text style={styles.attackDamage}>{attack.damage || '—'}</Text></View>
-    <View style={styles.attackCost}><Text style={styles.detailEyebrow}>ENERGY COST</Text><EnergyDots types={attack.cost}/></View>
-    {!!attack.text && <Text style={styles.detailText}>{attack.text}</Text>}
-    {onAttack && <ActionButton title={`Use ${attack.name}`} disabled={!canAttack || (!!available && !available.includes(attack.name))} onPress={() => onAttack(attack.name)}/>}
-  </View>)}</>;
 }
 
 export function BattleBoard(props: Props) {
@@ -204,6 +197,33 @@ export function BattleBoard(props: Props) {
   const shortStatus = !connected ? 'RECONNECTING' : busy ? 'PLAYING…' : opening ? 'SETUP' : finished ? 'MATCH OVER' :
     animationBlocked ? 'RESOLVING…' : prompt ? 'CHOOSE A CARD' : canAct ? 'YOUR TURN' : 'OPPONENT’S TURN';
 
+  const focusCard = selectedCard?.card || (sheet?.kind === 'moves' ? me.active.card : null);
+  const inspectedSlot = sheet?.kind === 'moves' ? me.active : selectedCard?.own && selectedCard.slot !== undefined ? mySlots[selectedCard.slot] : undefined;
+  const focusSlot = inspectedSlot?.card?.fullName === focusCard?.fullName ? inspectedSlot : undefined;
+  const focusFresh = sheet?.kind === 'moves' || currentInspection;
+  const focusActive = sheet?.kind === 'moves' || (selectedCard?.own && selectedCard.slot === 0 && !opening);
+  const focusRevision = sheet?.kind === 'moves' ? room.revision : selectedCard?.revision ?? room.revision;
+  const focusActions = (selectedCard?.handIndex !== undefined || (opening && selectedCard?.own) || focusActive || (selectedCard && !focusFresh)) ? <>
+    {selectedCard?.handIndex !== undefined && <>
+      <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
+      {!handTargets.length && <Text style={styles.detailText}>{playBlockedReason(game, me, selectedCard.handIndex, plan)}</Text>}
+      {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' ? 'Play Trainer' :
+        `${selectedCard.card.kind === 'ENERGY' ? 'Attach to' : selectedCard.card.evolvesFrom ? 'Evolve' : 'Place in'} ${slot === 0 ? 'Active Spot' : `Bench ${slot}`}${mySlots[slot].card ? ` · ${mySlots[slot].card?.name}` : ''}`}
+        onPress={() => place(selectedCard.handIndex!, slot, selectedCard.revision)}/>)}</>}
+    {opening && selectedCard?.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
+      const next = [...plan]; next[selectedCard.slot!] = null; setDraft({promptId: opening.id, slots: next}); setSheet(null);
+    }}/>}
+    {focusActive && <>
+      <Text style={styles.detailEyebrow}>RETREAT · {focusCard?.retreat || 0} ENERGY</Text>
+      {me.bench.map((slot, i) => slot.card && <ActionButton key={i} title={`Retreat to ${slot.card.name}`} secondary
+        disabled={!canAct || !focusFresh || (!!game.legalMoves && !game.legalMoves.retreat.includes(i))}
+        onPress={() => {void props.act({type: 'retreat', index: i, revision: focusRevision}).then(accepted => {if (accepted) setSheet(null);});}}/>)}
+    </>}
+    {!focusFresh && <Text style={styles.detailText}>The board has changed. Close this card and select it again to play.</Text>}
+  </> : undefined;
+  const slotFrames = [{x: boardSize.width / 2 - activeWidth / 2, y: layout.activeTop, width: activeWidth, height: activeHeight},
+    ...Array.from({length: 5}, (_, i) => ({x: 16 + i * (boardSize.width - 32 - benchWidth) / 4, y: layout.benchTop, width: benchWidth, height: benchHeight}))];
+
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
     <View ref={root} onLayout={e => {setRootHeight(e.nativeEvent.layout.height); measure();}} style={styles.root}>
       <View style={styles.topbar}><View><Text style={styles.brand}>POKÉMON <Text style={styles.brandAccent}>ARENA</Text></Text>
@@ -213,7 +233,7 @@ export function BattleBoard(props: Props) {
 
       <View collapsable={false} ref={node => register(6, node)} onLayout={e => {setBoardSize(e.nativeEvent.layout); measure();}} style={styles.playmat}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <View style={styles.blueGlow}/><View style={styles.outerRing}/><View style={styles.innerRing}/>
+          <ArenaAtmosphere element={mySlots[0].card?.types[0]} myTurn={game.activePlayer === me.id} reduceMotion={reduceMotion}/><View style={styles.outerRing}/><View style={styles.innerRing}/>
           <View style={styles.centerLine}/><View style={styles.centerBall}><View style={styles.centerDot}/></View>
           <Text style={styles.matWord}>BATTLE CLUB</Text>
         </View>
@@ -229,7 +249,7 @@ export function BattleBoard(props: Props) {
         <View pointerEvents="none" style={styles.turnChip}><Text style={styles.turnText}>{game.phase === 'SETUP' ? 'SETUP' : game.phase === 'FINISHED' ? 'FINAL' : `TURN ${game.turn}`}</Text></View>
         {drag?.targets.includes(6) && <View pointerEvents="none" style={[styles.trainerDrop, hover === 6 && styles.hoverSlot]}><Text style={styles.trainerDropText}>RELEASE TO PLAY TRAINER</Text></View>}
         {feedback.cue && <BattleEffects key={feedback.cue.id} cue={feedback.cue} width={boardSize.width} activeTop={layout.activeTop} activeHeight={activeHeight}
-          server={server} reduceMotion={reduceMotion} complete={feedback.complete}/>}
+          server={server} reduceMotion={reduceMotion} complete={feedback.complete} slots={slotFrames}/>}
       </View>
 
       <View style={styles.commandBar}>
@@ -267,44 +287,10 @@ export function BattleBoard(props: Props) {
         }}/> : props.renderPrompt(prompt))}</ScrollView>
         <Pressable onPress={() => setHiddenPrompt(prompt?.id ?? null)} style={styles.inspectBoard} accessibilityRole="button"><Text style={[styles.inspectBoardText, activeChoice && {color: colors.muted}]}>Inspect board ↓</Text></Pressable></View><FloatingHint message={props.error} error dismiss={props.clearError}/><BattleNotice cue={feedback.cue}/></View>
     </Modal>
-    <Modal visible={!!sheet && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+    <Modal visible={!!sheet && !focusCard && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
-          {selectedCard ? <>
-            <View style={styles.detailHeader}><View style={styles.flex}><Text style={styles.detailEyebrow}>{selectedCard.card.evolvesFrom ? `EVOLVES FROM ${selectedCard.card.evolvesFrom.toUpperCase()}` : pretty(selectedCard.card.stage || selectedCard.card.kind)}</Text>
-              <Text style={styles.sheetTitle}>{selectedCard.card.name}</Text></View><Text style={styles.detailHP}>{selectedCard.card.hp ? `${selectedCard.card.hp} HP` : ''}</Text></View>
-            <View style={[styles.detailCard, {width: Math.min(screenWidth - 44, 360), height: Math.min(screenWidth - 44, 360) * 1.4}]}><CardArt card={selectedCard.card} server={server}/></View>
-            {!!selectedCard.card.text && <Text style={styles.detailText}>{selectedCard.card.text}</Text>}
-            <AttackList card={selectedCard.card} canAttack={canAct && currentInspection} available={game.legalMoves?.attacks}
-              onAttack={selectedCard.own && selectedCard.slot === 0 && !opening ? attack : undefined}/>
-            {selectedCard.handIndex !== undefined && <>
-              <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
-              {!handTargets.length && <Text style={styles.detailText}>{playBlockedReason(game, me, selectedCard.handIndex, plan)}</Text>}
-              {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' ? 'Play Trainer' :
-                `${selectedCard.card.kind === 'ENERGY' ? 'Attach to' : selectedCard.card.evolvesFrom ? 'Evolve' : 'Place in'} ${slot === 0 ? 'Active Spot' : `Bench ${slot}`}${mySlots[slot].card ? ` · ${mySlots[slot].card?.name}` : ''}`}
-                onPress={() => place(selectedCard.handIndex!, slot, selectedCard.revision)}/>)}</>}
-            {opening && selectedCard.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
-              const next = [...plan]; next[selectedCard.slot!] = null; setDraft({promptId: opening.id, slots: next}); setSheet(null);
-            }}/>}
-            {!opening && selectedCard.own && selectedCard.slot === 0 && <>
-              <Text style={styles.detailEyebrow}>RETREAT · {selectedCard.card.retreat} ENERGY</Text>
-              {me.bench.map((slot, i) => slot.card && <ActionButton key={i} title={`Retreat to ${slot.card.name}`} secondary
-                disabled={!canAct || !currentInspection || (game.legalMoves && !game.legalMoves.retreat.includes(i))}
-                onPress={() => {void props.act({type: 'retreat', index: i, revision: selectedCard.revision}); setSheet(null);}}/>)}</>}
-            {!currentInspection && <Text style={styles.detailText}>The board has changed. Close this card and select it again to play.</Text>}
-          </> : sheet?.kind === 'moves' && me.active.card ? <>
-            <Text style={styles.detailEyebrow}>YOUR ACTIVE POKÉMON</Text><Text style={styles.sheetTitle}>{me.active.card.name}’s moves</Text>
-            <View style={styles.attachedEnergy}><Text style={styles.detailText}>{me.active.energy.length} Energy attached</Text><EnergyDots types={me.active.energy.flatMap(card => card.types)}/></View>
-            {!!me.active.conditions.length && <Text style={styles.detailText}>{me.active.conditions.map(pretty).join(' · ')}</Text>}
-            <AttackList card={me.active.card} canAttack={canAct} available={game.legalMoves?.attacks} onAttack={attack}/>
-            {!canAct ? <Text style={styles.detailText}>You can attack on your turn after completing any pending choices.</Text> :
-              game.legalMoves?.attacks.length === 0 && <Text style={styles.detailText}>No attack is available right now. Check the Energy costs and any Special Conditions.</Text>}
-            <Text style={styles.detailEyebrow}>RETREAT · {me.active.card.retreat} ENERGY</Text>
-            {me.bench.map((slot, i) => slot.card && <ActionButton key={i} secondary title={`Retreat to ${slot.card.name}`}
-              disabled={!canAct || (!!game.legalMoves && !game.legalMoves.retreat.includes(i))}
-              onPress={() => {void props.act({type: 'retreat', index: i, revision: room.revision}).then(accepted => {if (accepted) setSheet(null);});}}/>)}
-            <ActionButton title="View full card" secondary onPress={() => setSheet({kind: 'card', card: me.active.card!, own: true, slot: 0, revision: room.revision})}/>
-          </> : sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
+          {sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
             <Text style={styles.detailEyebrow}>ROOM {room.code} · CLASSICS</Text><Text style={styles.sheetTitle}>Match menu</Text>
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
@@ -324,6 +310,10 @@ export function BattleBoard(props: Props) {
         </ScrollView></View><FloatingHint message={props.error} error dismiss={props.clearError}/><BattleNotice cue={feedback.cue}/>
       </View>
     </Modal>
+    {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
+      card={focusCard} slot={focusSlot} initialMode={sheet?.kind === 'moves' ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
+      close={() => setSheet(null)} canAttack={canAct && focusFresh} available={game.legalMoves?.attacks} attack={focusActive ? attack : undefined}
+      actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
     <MatchResult game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
