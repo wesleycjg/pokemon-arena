@@ -4,6 +4,7 @@ import {Scenery} from './scenery.mjs';
 import {BattleEffects} from './effects.mjs';
 import {marbleMaterial} from './marble.mjs';
 import {qualitySettings} from './presentation.mjs';
+import {AdaptiveResolution,FramePacer,cueElapsed} from './performance.mjs';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const smooth=t=>t*t*(3-2*t),clamp=T.MathUtils.clamp;
 function material(color,extra={}){return new T.MeshStandardMaterial({color,roughness:.78,...extra});}
@@ -13,19 +14,20 @@ function disposeTree(root){root.traverse(o=>{o.geometry?.dispose();if(o.material
 export class Stadium{
  constructor(canvas,{onFailure=()=>{},reduced=false,quality='auto'}={}){
   this.settings=qualitySettings(quality,navigator.userAgent);this.onFailure=onFailure;this.reduced=reduced;this.quality=quality;this.fighters=new Map();this.benches=new Map();this.clock=new T.Clock();this.elapsed=0;this.cue=null;this.disposed=false;
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  this.resolution=new AdaptiveResolution(this.settings);this.pacer=new FramePacer(this.settings.fps);
+  this.renderer=new T.WebGLRenderer({canvas,antialias:this.settings.antialias,powerPreference:'high-performance'});
   this.renderer.setPixelRatio(1);this.renderer.shadowMap.enabled=this.settings.shadows;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.outputColorSpace=T.SRGBColorSpace;
   this.scene=new T.Scene();this.scene.background=new T.Color(0x081321);this.scene.fog=new T.FogExp2(0x081321,.017);
   this.camera=new T.PerspectiveCamera(42,1,.1,140);this.basePosition=new T.Vector3(0,8.4,19);this.camera.position.copy(this.basePosition);this.target=new T.Vector3(0,1,0);
   this.ambient=new T.HemisphereLight(0xc2eaff,0x21203b,1.5);this.scene.add(this.ambient);
-  const pmrem=new T.PMREMGenerator(this.renderer),roomEnvironment=new RoomEnvironment();this.environment=pmrem.fromScene(roomEnvironment,.04);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.45;roomEnvironment.dispose();pmrem.dispose();
+  if(!this.settings.low){const pmrem=new T.PMREMGenerator(this.renderer),roomEnvironment=new RoomEnvironment();this.environment=pmrem.fromScene(roomEnvironment,.04);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.45;roomEnvironment.dispose();pmrem.dispose();}
   const key=new T.DirectionalLight(0xffeada,2);this.key=key;key.position.set(-8,15,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:50});key.shadow.normalBias=.04;this.scene.add(key);
   const fill=new T.DirectionalLight(0x669dff,.7);fill.position.set(10,7,-7);this.scene.add(fill);
-  this.effectLight=new T.PointLight(0xffffff,0,15,2);this.scene.add(this.effectLight);
+  this.effectLight=new T.PointLight(0xffffff,0,15,2);if(!this.settings.low)this.scene.add(this.effectLight);
   this.world=new T.Group();this.scene.add(this.world);this.build();
-  this.scenery=new Scenery();this.scene.add(this.scenery);this.setLocation('pallet');
-  this.fx=new BattleEffects();this.scene.add(this.fx);
+  this.scenery=new Scenery(this.settings);this.scene.add(this.scenery);this.setLocation('pallet');
+  this.fx=new BattleEffects(this.settings);this.scene.add(this.fx);
   this.effects=new T.Group();this.scene.add(this.effects);this.makeParticles();
   this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas);this.resize();
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.onFailure('The graphics context was interrupted. Reload the TV to restore 3D.');});
@@ -35,12 +37,12 @@ export class Stadium{
  build(){
   const w=this.world;this.marble=[];this.lines=[];
   mesh(w,new T.CylinderGeometry(12,12,.6,96),material(0x183449),0,-.45);
-  const floor=marbleMaterial(0x21505b);this.marble.push(floor);
+  const floor=marbleMaterial(0x21505b,this.settings);this.marble.push(floor);
   mesh(w,new T.CylinderGeometry(11.4,11.4,.12,96),floor,0,-.09);
   for(const [radius,width] of [[11.4,.055],[10.8,.025],[2.3,.045],[.6,.045]])this.lines.push(ring(w,radius,width,0xf7db91,.02));
   for(const x of [-1.45,1.45])mesh(w,new T.BoxGeometry(1.65,.02,.07),new T.MeshBasicMaterial({color:0xa1c5ca}),x,.02);
   for(const [i,x] of [-4.3,4.3].entries()){
-   const pad=marbleMaterial(i?0x164b5b:0x244651);this.marble.push(pad);
+   const pad=marbleMaterial(i?0x164b5b:0x244651,this.settings);this.marble.push(pad);
    mesh(w,new T.CylinderGeometry(2.5,2.5,.04,64),pad,x,-.01);
    const line=ring(w,2.5,.04,i?0x69d2ff:0xffa572,.1);line.position.x=x;
    this.benches.set(i,new T.Group());w.add(this.benches.get(i));
@@ -53,18 +55,18 @@ export class Stadium{
   this.marble.forEach((m,i)=>m.color.set(`#${p.stone}`).multiplyScalar(1-i*.06));this.lines.forEach(l=>l.material.color.set(`#${p.accent}`));
  }
  makeParticles(){
-  this.particleCount=140;this.particlePositions=new Float32Array(this.particleCount*3);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.particlePositions,3));
+  this.particleCount=this.settings.low?40:140;this.particlePositions=new Float32Array(this.particleCount*3);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.particlePositions,3));
   const mat=new T.PointsMaterial({color:0xffc36c,size:.14,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false});
   this.particles=new T.Points(geo,mat);this.particles.frustumCulled=false;this.effects.add(this.particles);
   this.shock=ring(this.effects,.7,.055,0xffffff,1.4);this.shock.visible=false;
  }
- resize(){const w=this.renderer.domElement.clientWidth||1920,h=this.renderer.domElement.clientHeight||1080;const scale=Math.min(1,this.settings.maxWidth/w);this.renderer.setSize(w*scale,h*scale,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
+ resize(){const w=this.renderer.domElement.clientWidth||1920,h=this.renderer.domElement.clientHeight||1080;const scale=Math.min(1,this.resolution.width/w);this.renderer.setSize(w*scale,h*scale,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  sync(game,{preserve=false}={}){
   this.game=game;const players=game?.players||[{id:1,active:{card:{name:'Charizard',types:['FIRE']}},bench:[]},{id:2,active:{card:{name:'Blastoise',types:['WATER']}},bench:[]}];
   for(const [id,f] of this.fighters)if(!players.some(p=>p.id===id)){f.dispose();this.fighters.delete(id);}
   for(const [index,p] of players.entries()){
    const name=p.active.card?.species||p.active.card?.name,old=this.fighters.get(p.id);
-   if(old?.name!==name&&!preserve){old?.dispose();this.fighters.delete(p.id);if(name){const model=new FighterModel(this.scene,name,n=>this.onFailure(`Model unavailable: ${n}`));model.index=index;model.root.position.set(index?4.3:-4.3,.08,0);model.root.rotation.y=index?-Math.PI/2:Math.PI/2;this.fighters.set(p.id,model);}}
+   if(old?.name!==name&&!preserve){old?.dispose();this.fighters.delete(p.id);if(name){const model=new FighterModel(this.scene,name,n=>this.onFailure(`Model unavailable: ${n}`),this.settings);model.index=index;model.root.position.set(index?4.3:-4.3,.08,0);model.root.rotation.y=index?-Math.PI/2:Math.PI/2;this.fighters.set(p.id,model);}}
    if(!preserve)this.syncBench(index,p.bench||[]);
   }
   this.aura.visible=!!game&&game.phase!=='FINISHED'&&game.phase!=='SETUP';this.aura.position.x=players.findIndex(p=>p.id===game?.activePlayer)===1?4.3:-4.3;
@@ -79,7 +81,7 @@ export class Stadium{
   }
  }
  start(cue){
-  this.cue=cue;this.cueTime=this.elapsed;this.sync(cue.kind==='entrance'?cue.after:cue.before);
+  this.cue=cue;this.cueStarted=performance.now();this.sync(cue.kind==='entrance'?cue.after:cue.before);
   const actor=this.fighters.get(cue.player);actor?.play(cue.kind==='attack'?'attack':cue.kind==='knockout'?'knockout':cue.kind==='entrance'?'entrance':'idle');
   const target=this.fighters.get(cue.target),at=new T.Vector3(actor?.index?4.3:-4.3,0,0);
   this.fx.clear();
@@ -90,10 +92,14 @@ export class Stadium{
  }
  finish(){this.cue=null;this.fx.clear();this.effectLight.intensity=0;this.particles.material.opacity=0;this.shock.visible=false;for(const f of this.fighters.values()){f.root.scale.setScalar(1);f.play('idle');}}
  frame(time=performance.now()){
-  if(this.disposed)return;if(this.settings.low&&time-(this.lastFrame||0)<32)return;this.lastFrame=time;const dt=Math.min(this.clock.getDelta(),.06);if(document.hidden)return;this.elapsed+=dt;
+  if(this.disposed)return;
+  if(document.hidden){this.pacer.reset();this.resolution.reset();this.clock.getDelta();return;}
+  if(!this.pacer.ready(time))return;
+  if(this.resolution.sample(time))this.resize();
+  const dt=Math.min(this.clock.getDelta(),.25);this.elapsed+=dt;
   this.scenery.update(this.elapsed,this.reduced,this.settings.low);
-  const t=this.elapsed,cue=this.cue,p=cue?clamp((t-this.cueTime)/(cue.duration/1000),0,1):0;
-  this.fx.update(cue?(t-this.cueTime):0);
+  const t=this.elapsed,cue=this.cue,elapsed=cue?cueElapsed(time,this.cueStarted):0,p=cue?clamp(elapsed/(cue.duration/1000),0,1):0;
+  this.fx.update(elapsed);
   for(const f of this.fighters.values()){
    f.update(dt);f.root.position.set(f.index?4.3:-4.3,.08,0);f.root.scale.setScalar(1);f.root.rotation.z=0;
   }
@@ -137,5 +143,5 @@ export class Stadium{
   for(let i=0;i<this.particleCount;i++){const n=i/this.particleCount,a=i*2.399+p*5,r=(.5+n)*Math.sin(p*Math.PI);this.particlePositions[i*3]=x+Math.cos(a)*r;this.particlePositions[i*3+1]=.2+n*3+p;this.particlePositions[i*3+2]=Math.sin(a)*r;}
   this.particles.geometry.attributes.position.needsUpdate=true;this.effectLight.color.setHex(color);this.effectLight.position.set(x,2,0);this.effectLight.intensity=Math.sin(p*Math.PI)*12;
  }
- dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.scenery.dispose();this.fx.clear();this.environment.dispose();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.effects);this.renderer.dispose();}
+ dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.scenery.dispose();this.fx.clear();this.environment?.dispose();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.effects);this.renderer.dispose();}
 }

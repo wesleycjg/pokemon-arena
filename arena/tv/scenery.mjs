@@ -1,12 +1,14 @@
 import * as T from 'three';
 import {locations} from './presentation.mjs';
+import {batchStatic} from './batching.mjs';
 export class Scenery extends T.Group{
- constructor(){super();this.motion=[];this.waterMaterials=[];this.owned=new Set();}
+ constructor({low=false}={}){super();this.low=low;this.motion=[];this.waterMaterials=[];this.owned=new Set();}
  dispose(){for(const a of this.owned)a.dispose();this.owned.clear();this.clear();this.motion=[];this.waterMaterials=[];}
  build(id){this.dispose();this.place=locations.find(p=>p.id===id)||locations[0];let seed=[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),9);this.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};this.materials=new Map();
- this.box([160,.2,130],this.place.ground,[0,-.95,-30]);this[id==='viridian'?'forest':id]();}
+ this.box([160,.2,130],this.place.ground,[0,-.95,-30]);this[id==='viridian'?'forest':id]();
+ if(this.low){this.motion=this.motion.filter((o,i)=>i%3===0);batchStatic(this,new Set(this.motion.map(o=>o.m)),this.owned);}}
  color(c,light=0){return new T.Color(typeof c==='string'?`#${c}`:c).lerp(new T.Color(light<0?0:0xffffff),Math.abs(light));}
- material(c,glow=false){const color=c instanceof T.Color?c:this.color(c),key=color.getHexString()+glow;if(!this.materials.has(key)){const m=new T.MeshStandardMaterial({color,roughness:.8,emissive:glow?color:0,emissiveIntensity:glow?.7:0});this.materials.set(key,m);this.owned.add(m);}return this.materials.get(key);}
+ material(c,glow=false){const color=c instanceof T.Color?c:this.color(c),key=color.getHexString()+glow;if(!this.materials.has(key)){const options={color,emissive:glow?color:0,emissiveIntensity:glow?.7:0},m=this.low?new T.MeshLambertMaterial(options):new T.MeshStandardMaterial({...options,roughness:.8});this.materials.set(key,m);this.owned.add(m);}return this.materials.get(key);}
  shape(geo,c,at,size=[1,1,1],glow=false){this.owned.add(geo);const mesh=new T.Mesh(geo,this.material(c,glow));mesh.position.set(...at);mesh.scale.set(...size);this.add(mesh);return mesh;}
  box(size,c,at,glow=false){return this.shape(new T.BoxGeometry(...size),c,at,[1,1,1],glow);}
  sphere(size,c,at,glow=false){return this.shape(new T.SphereGeometry(1,16,8),c,at,size,glow);}
@@ -28,5 +30,5 @@ export class Scenery extends T.Group{
  seafoam(){this.water([0,-.68,-20],[140,100],'367b9f');for(let n=0;n<12;n++){const at=[-33+n*6,1,-24-this.random()*8];this.rock(at,[4.4,4+this.random()*4,4],'9fc6d7');this.rock([at[0],4.1,at[2]],[4.3,1,4.1],'e3f0f1');}for(const x of [-18,-11,13,20])this.crystals([x,-.5,-15],'9ce4ed',5);for(let n=0;n<6;n++)this.hill([-25+n*10,-.65,-12-this.random()*6],[2.5,.3,1.6],'e3f3f3');this.motes('ecfaff',36,true);}
  cinnabar(){this.water([0,-.68,-30],[140,90],'685578');this.hill([2,-.7,-34],[22,1.4,12],'56515a');this.cone(11,13,'57505a',[2,5,-36],12,2.5);this.cone(2.7,.25,'ed9760',[2,11.5,-36],16,2.5).material=this.material('ef9d66',true);for(let n=0;n<5;n++){const m=this.sphere([2+n*.5,1.4,1.7],'8c7885',[2+n*.5,13+n*1.1,-37]);this.motion.push({m,at:m.position.clone(),drift:[.4,.25,0],phase:n*.8,speed:.25});}for(const x of [-16,16]){this.rock([x,0,-15],[5,2.2,4],'4b454f');this.water([x,.25,-15],[2,7],'c65c36',true);}this.house([-10,0,-22],1.4,'9c5048',true);for(let n=0;n<7;n++)this.rock([-28+n*9,-.25,-27],[3,1.6,2.6],'65545c');this.motes('ffd09a',16);}
  indigo(){for(let n=0;n<10;n++)this.cone(9,12+this.random()*7,'6d7899',[-47+n*11,2,-46-this.random()*10],7);for(let row=0;row<4;row++)for(let n=0;n<28;n++){const a=Math.PI+(n+.5)/28*Math.PI,r=14.5+row*1.3,at=[Math.cos(a)*r,.3+row*.7,Math.sin(a)*r-4];this.box([r*Math.PI/28+.05,.65,1.15],'566887',at).rotation.y=-a-Math.PI/2;this.box([r*Math.PI/28,.045,.05],'efcf8d',[at[0],at[1]+.35,at[2]+.45],true).rotation.y=-a-Math.PI/2;}this.box([15,7,4],'c3c9d5',[0,3,-28]);this.box([17,.7,5],'72829f',[0,7,-28]);this.box([4.5,5,.1],'344c73',[0,2.8,-25.9]);for(const x of [-6,6]){this.cone(.42,8,'dbe0e4',[x,3.5,-25],12,.42);this.box([1.5,3.5,.12],x<0?'9981c5':'c56e6b',[x,4.2,-24.5]);}this.sphere([.9,.9,.9],'f6d18b',[0,6.7,-25.7],true);this.clouds();}
- update(t,reduced,low){for(const m of this.waterMaterials)m.uniforms.time.value=reduced?0:t;for(const [i,o] of this.motion.entries()){o.m.visible=!low||i%2===0;const a=t*o.speed+o.phase;o.m.position.copy(o.at);if(!reduced)o.m.position.add(new T.Vector3(...o.drift).multiply(new T.Vector3(Math.sin(a),Math.cos(a*.7),Math.sin(a*.8))));}}
+ update(t,reduced){for(const m of this.waterMaterials)m.uniforms.time.value=reduced?0:t;for(const o of this.motion){const a=t*o.speed+o.phase;o.m.position.copy(o.at);if(!reduced){o.m.position.x+=o.drift[0]*Math.sin(a);o.m.position.y+=o.drift[1]*Math.cos(a*.7);o.m.position.z+=o.drift[2]*Math.sin(a*.8);}}}
 }

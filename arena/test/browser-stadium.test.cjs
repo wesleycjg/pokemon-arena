@@ -3,7 +3,7 @@ test('browser uses native species scale, scenery tour and move recipes',async()=
  const {modelScale,locations,VenueRotation,qualitySettings,attackProfile}=await import('../tv/presentation.mjs');
  assert.equal(locations.length,8);const box={x:1,y:1,z:1};assert.ok(modelScale('Charmander',box)<modelScale('Magmar',box));assert.ok(modelScale('Charizard',box)>modelScale('Charmeleon',box));assert.ok(modelScale('Onix',box)<=4.8);
  const r=new VenueRotation();assert.equal(r.observe('ROOM',null).id,'pallet');assert.equal(r.observe('ROOM',{phase:'SETUP',turn:0}).id,'pallet');r.observe('ROOM',{phase:'FINISHED',turn:20});assert.equal(r.observe('ROOM',{phase:'SETUP',turn:0}).id,'viridian');assert.equal(r.observe('ROOM',{phase:'SETUP',turn:0}).id,'viridian');
- assert.equal(new VenueRotation(r.state).observe('ROOM',{phase:'PLAYER_TURN',turn:1}).id,'viridian');assert.equal(r.observe('NEW',null).id,'pallet');assert.equal(qualitySettings('auto','Silk/130').maxWidth,1280);assert.equal(qualitySettings('high','Silk/130').maxWidth,1920);
+ assert.equal(new VenueRotation(r.state).observe('ROOM',{phase:'PLAYER_TURN',turn:1}).id,'viridian');assert.equal(r.observe('NEW',null).id,'pallet');assert.equal(qualitySettings('auto','Silk/130').maxWidth,960);assert.equal(qualitySettings('high','Silk/130').maxWidth,1920);
  for(const name of ['Flamethrower','Hydro Pump','Collect','Thunderbolt','Dig'])assert.deepEqual(attackProfile(name),require('../attack-profiles.cjs').attackProfile(name));
 });
 test('all eight browser scenery sets build without foreground obstructions and dispose cleanly',async()=>{
