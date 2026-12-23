@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {ActivityIndicator, Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
+import {ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {StatusBar} from 'expo-status-bar';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {Card, Slot} from '../types';
@@ -7,6 +7,8 @@ import {CardArt, colors, pretty, typeColor} from './visuals';
 import {FloatingHint} from './FloatingHint';
 import type {BattleCue} from './feedback';
 import {energyGroups, readableRuleText, selectedAttack, stageLabel} from './cardDetails';
+import {CachedArtwork} from '../CachedArtwork';
+import {pokemonArtworkUri} from '../artworkCacheModel';
 
 type RetreatChoice = {index: number; slot: Slot; enabled: boolean};
 type Mode = 'card' | 'moves' | 'retreat';
@@ -19,11 +21,9 @@ type Props = {
 };
 
 function PokemonPortrait({card, server}: {card: Card; server: string}) {
-  const uri = `${server}/art/${encodeURIComponent(card.species||card.name)}.png`;
-  const [failed, setFailed] = useState('');
-  return <View style={[styles.portrait, {backgroundColor: `${typeColor(card.types[0])}12`}]}>
-    {failed === uri ? <View style={styles.portraitFallback}><CardArt card={card} server={server}/></View> :
-      <Image source={{uri}} resizeMode="contain" style={styles.portraitImage} onError={() => setFailed(uri)} accessibilityLabel={card.name}/>}
+  return <View style={[styles.portrait,{backgroundColor:`${typeColor(card.types[0])}12`}]}>
+    <CachedArtwork uri={pokemonArtworkUri(server,card.species||card.name)} resizeMode="contain" style={styles.portraitImage} accessibilityLabel={card.name}
+      fallback={<View style={styles.portraitFallback}><CardArt card={card} server={server}/></View>}/>
   </View>;
 }
 

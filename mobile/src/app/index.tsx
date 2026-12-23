@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import {RoomScanner} from '../RoomScanner';
 import { useLocalSearchParams } from 'expo-router';
@@ -12,9 +12,9 @@ import {PrizePicker} from '../battle/PrizePicker';
 import {ArenaHome} from '../ArenaHome';
 import {useCollection} from '../collection';
 import {COLLECTION_SERVICE} from '../collectionConnection';
+import {CardArt} from '../battle/visuals';
 
 const palette = { ink: '#19253b', paper: '#f4f4f6', cream: '#dfe8f0', gold: '#f5f81c', muted: '#60748a', fire: '#d96541', water: '#348de4' };
-const pretty = (s:string) => s.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
 type Action = (payload: Record<string,unknown>) => Promise<boolean>;
 
 function Button({title,onPress,disabled=false,secondary=false}:{title:string;onPress:()=>void;disabled?:boolean;secondary?:boolean}) {
@@ -27,10 +27,9 @@ function Energy({types}:{types:string[]}) {
   return <View style={styles.energyRow}>{types.map((t,i)=><View key={i} style={[styles.energy,{backgroundColor:t==='FIRE'?palette.fire:t==='WATER'?palette.water:'#87938b'}]}><Text style={styles.energyText}>{t==='COLORLESS'?'★':t[0]}</Text></View>)}</View>;
 }
 function CardTile({card,server,onPress,selected=false,order}:{card:Card;server:string;onPress?:()=>void;selected?:boolean;order?:number}) {
-  const [failed,setFailed]=useState(false);
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${card.name}${card.hp?`, ${card.hp} HP`:''}`} accessibilityState={{selected}}
     style={[styles.card,selected&&styles.cardSelected]}>
-    <View style={styles.cardImage}>{!failed ? <Image onError={()=>setFailed(true)} source={{uri:`${server}/art/${encodeURIComponent(card.fullName)}.${card.artworkFormat||'jpg'}`}} style={styles.cardScan} resizeMode="contain" /> : <View style={styles.cardFallback}><Text style={styles.cardTitle}>{card.name}</Text><Text>{card.hp?`${card.hp} HP`:pretty(card.kind)}</Text><Energy types={card.types}/></View>}</View>
+    <View style={styles.cardImage}><CardArt card={card} server={server}/></View>
     <Text numberOfLines={1} style={styles.cardTitle}>{card.name}</Text>
     {!!order&&<View style={styles.orderBadge}><Text style={styles.badgeText}>{order}</Text></View>}
   </Pressable>;
