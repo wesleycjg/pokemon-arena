@@ -239,3 +239,13 @@ The collection/theme release is published to `preview` for both installed iOS ru
 - Build 3 runtime `f04786bd85b81214ea198c062bc264f102c811d0`: update `01a2a329-8edc-7a12-9202-298575d9507b`, group `c1cb87e8-b61d-46c7-95f2-5619c00b714b`.
 
 Both update manifests were checked directly against the Expo delivery endpoint. Use Settings or Match menu → Check for app updates → Restart. Scan the TV's room code after the approved server restart, pair the trainer profile, then open the Starter Arena Pack from Packs. The two starter packs were issued unopened; verification did not claim either profile or consume any user cards/points.
+
+### Pack reveal and foil-wrapper update (23 December 2026)
+
+Opening a pack now returns both its saved receipt and the updated inventory in one response. The phone shows the sealed pack before requesting the opening, rejects stale collection polls, refreshes when brought back to the foreground, and remembers the collection arena independently of a match. An interrupted reveal can be replayed from **Packs → Opened packs** without awarding more cards. Card-library loading failures have an explicit retry instead of falsely prompting an owner to open a starter.
+
+All four pack tiers use local foil-wrapper artwork based on the app icon, including crimped seals and serrated edges. Opening tears the seal, performs a short shuffle and reveals thin, flipping cards. A starter's full 60-card deck appears as duplicate stacks, followed by its two bonus pulls. Artwork and generation prompts are in `mobile/assets/packs/README.md`.
+
+The user's failed Wesley starter opening was reset with a SQLite backup, returning that same pack to unopened. Taryn's pack, paired sessions and points were preserved. The rules service was updated while the arena was idle; the TV reconnected in room `PZJ5CR`. Tests passed: 42 Arena integrations, 57 mobile behaviors, TypeScript/lint and iOS export, plus eight collection/PiP checks on the BC-250. Final touch interaction and reveal appearance require an iPhone check.
+
+Preview delivery was verified for both installed runtimes: build 4 update `01a2a346-4aa8-734f-9de0-7c1b82bc7ac5` (group `b3bd4b7b-4226-4b36-8c75-16ca3c4b107f`), and build 3 update `01a2a347-1ff3-7109-9485-32010c2b0cfd` (group `cf94eeec-a645-42cd-88e4-e0e415c2edae`). Apply **Settings → Check for app updates → Restart**, then open the starter from **Packs**. No reinstall is needed.

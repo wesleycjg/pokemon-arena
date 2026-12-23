@@ -31,3 +31,14 @@ test('collection ownership is enforced for configured decks, readiness and both 
 });
 
 test('profile pairing codes are withheld from LAN-created host rooms',t=>{const collections=new CollectionStore();t.after(()=>collections.close());const rooms=new Rooms({collections}),room=rooms.create();assert.equal(rooms.view(room,rooms.identify(room,room.hostToken)).profilePairing,undefined);});
+
+test('pack HTTP response includes the updated inventory and recoverable receipt without another request',async t=>{
+ const {createArena}=require('../server.cjs'),collections=new CollectionStore(),arena=createArena({host:'127.0.0.1',port:0,collections});
+ const {port}=await arena.start();t.after(async()=>{await arena.close();collections.close();});
+ const paired=collections.claim('wesley',collections.initialPairing.wesley),other=collections.claim('taryn',collections.initialPairing.taryn),pack=paired.profile.packs[0];
+ const request=async(path,token,body)=>{const r=await fetch(`http://127.0.0.1:${port}/api/${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,cache:r.headers.get('cache-control'),body:await r.json()};};
+ const opened=await request('collection/open',paired.token,{packId:pack.id});assert.equal(opened.status,200);assert.equal(opened.cache,'no-store');assert.equal(opened.body.profile.totalCards,62);assert.equal(opened.body.profile.packs.length,0);assert.deepEqual(opened.body.profile.openedPacks,[opened.body.receipt]);assert.equal(opened.body.profile.decks[0].cards.length,60);
+ const retry=await request('collection/open',paired.token,{packId:pack.id});assert.deepEqual(retry.body,opened.body);
+ const recovered=await request('collection',paired.token);assert.deepEqual(recovered.body.openedPacks,[opened.body.receipt]);assert.equal(recovered.body.totalCards,62);
+ const taryn=await request('collection',other.token);assert.equal(taryn.body.openedPacks.length,0);assert.equal(taryn.body.packs.length,1);assert.equal((await request('collection/open',other.token,{packId:pack.id})).status,400);
+});

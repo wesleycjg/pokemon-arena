@@ -41,8 +41,8 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.get('/api/profiles',collectionRoute(()=>({profiles:collections.profiles()})));
   app.post('/api/profiles/pair',collectionRoute(req=>{const key=req.ip,now=Date.now(),recent=(claims.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8)throw Error('Wait a minute before trying another pairing code.');recent.push(now);claims.set(key,recent);return collections.claim(req.body.profileId,req.body.code);}));
   app.get('/api/collection',collectionRoute(req=>collections.summary(account(req).id)));
-  app.post('/api/collection/buy',collectionRoute(req=>({pack:collections.buy(account(req).id,req.body.tier,req.body.requestId)})));
-  app.post('/api/collection/open',collectionRoute(req=>({receipt:collections.open(account(req).id,req.body.packId)})));
+  app.post('/api/collection/buy',collectionRoute(req=>{const {id}=account(req),pack=collections.buy(id,req.body.tier,req.body.requestId);return {pack,profile:collections.summary(id)};}));
+  app.post('/api/collection/open',collectionRoute(req=>{const {id}=account(req),receipt=collections.open(id,req.body.packId);return {receipt,profile:collections.summary(id)};}));
   app.post('/api/collection/decks',collectionRoute(req=>collections.saveDeck(account(req).id,req.body.deck)));
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {

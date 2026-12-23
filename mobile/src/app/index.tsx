@@ -118,8 +118,8 @@ export default function ArenaScreen() {
     act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <>
-    <ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server} setAddress={setAddress} code={code} setCode={setCode}
-      scan={()=>void scan()} join={()=>arena.join(address||server,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
+    <ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
+      scan={()=>void scan()} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
       command={arena.command} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>
     {building&&collection.profile&&<DeckBuilder server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}
       selectDeck={async deck=>{if(!room){setBuilding(false);return true;}return arena.command('configure',{customDeck:{name:deck.name,cards:deck.cards}});}}/>}

@@ -55,6 +55,7 @@ class CollectionStore {
  summary(id){const p=this.db.prepare('SELECT id,name,starter_deck FROM profiles WHERE id=?').get(id);if(!p)throw Error('Unknown trainer.');const inventory=this.inventory(id);
   return {id:p.id,name:p.name,starterDeck:p.starter_deck,points:this.balance(id),inventory,totalCards:Object.values(inventory).reduce((n,v)=>n+v,0),uniqueCards:Object.keys(inventory).length,
    packs:this.db.prepare('SELECT id,tier,created_at AS createdAt FROM packs WHERE profile_id=? AND opened_at IS NULL ORDER BY created_at').all(id),
+   openedPacks:this.db.prepare('SELECT id,tier,cards,opened_at AS openedAt FROM packs WHERE profile_id=? AND opened_at IS NOT NULL ORDER BY opened_at DESC LIMIT 20').all(id).map(p=>({...p,cards:JSON.parse(p.cards)})),
    decks:this.db.prepare('SELECT id,name,cards FROM decks WHERE profile_id=? ORDER BY name').all(id).map(d=>({...d,cards:JSON.parse(d.cards)})),
    history:this.db.prepare('SELECT delta,reason,created_at AS createdAt FROM ledger WHERE profile_id=? ORDER BY rowid DESC LIMIT 20').all(id),
    tiers:Object.values(TIERS),rewardPerTask:economy.rewardPerTask,rewardsSince:this.db.prepare("SELECT value FROM settings WHERE key='rewards_since'").get().value};
