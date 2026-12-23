@@ -18,7 +18,12 @@ The music is existing licensed original chiptune music; it is not an official Po
 
 The eight Kanto-inspired arena backdrops are procedural geometry and shaders authored for this application, with no extracted map assets. Their locations follow [Kanto's towns and landmarks](https://bulbapedia.bulbagarden.net/wiki/Kanto). Marble, water, clouds, crystals and ambient motion are rendered locally by Godot.
 
-Damaging attacks reuse the defending species' anime vocalisation after impact, including knockouts. These are the same recordings credited below, not newly generated pain sounds. Prevented damage does not trigger a reaction.
+Damaging attacks use separate, short nonverbal hurt recordings, including knockouts. Entrance names are never used for damage. `arena/prepare-hit-reactions.py` trims, pitch-edits, fades and normalises the existing recordings into six variants, chosen by the defender's canonical height with alternating takes. Sources:
+
+- [Ogrebane, Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack), CC0: monster-2, 3, 4, 5 and 7 recordings.
+- [Iwan ‘qubodup’ Gabovitch, Squeaky Rat](https://opengameart.org/content/squeaky-rat), CC0: the pain recording, derived from Zabuhailo's CC0 sample as credited on that page.
+
+These are edited creature sound effects, not official Pokémon pain recordings. Prevented damage stays silent. Cancellation, effect-volume mute and music ducking apply to both voice players.
 
 Species-specific entrance and active evolution voices use [Galladito/RojoY’s HQ Pokémon Anime Cries pack](https://forums.pokemmo.com/index.php?/topic/86447-hq-pokemon-anime-cries-gen-1-5/), [RealCries.zip](https://www.mediafire.com/file/bwtoaxbvt2fnage/RealCries.zip/file). `arena/prepare-pokemon-cries.py` verifies the archive SHA-256, reads only its numbered Kanto WAV entries, normalises their levels and converts them to Ogg Vorbis without changing pitch. It creates an explicit species-to-ID index from `arena/kanto.json`. The 151 clips stay outside Git and are bundled in the personal offline build. These are anime character vocalisations, including names and characteristic roars; they are not the main-series electronic game cries. The Pokémon recordings remain the property of their respective rights holders and are not covered by this application's MIT licence or the CC0 effects licences above. The music briefly lowers while a character speaks.
 

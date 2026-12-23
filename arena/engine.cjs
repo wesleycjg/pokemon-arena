@@ -271,7 +271,9 @@ class Match {
       prompts: s.prompts.filter(p => p.result === undefined && p.playerId === playerId).map(p => promptView(p, s)),
       waitingFor: [...new Set(s.prompts.filter(p => p.result === undefined).map(p => p.playerId))],
       logs: s.logs.filter(l => !l.client || l.client === playerId).slice(-30).map(l =>
-        ({ id: l.id, kind: l.message, text: explain(l.message, l.params, 'GAME_LOGS') })) };
+        ({ id: l.id, kind: l.message, text: explain(l.message, l.params, 'GAME_LOGS'),
+          // Counts and the public effect name only; drawn identities stay in the owner's hand.
+          ...(l.params?.drawCount ? {draw: {player: l.params.drawPlayer, count: l.params.drawCount, source: l.params.drawSource}} : {}) })) };
   }
 }
 

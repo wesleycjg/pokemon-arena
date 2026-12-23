@@ -3,6 +3,9 @@ extends SceneTree
 # Isolated native geometry/audio regression; never connects to the live room.
 # godot --headless --path arena/native --script res://test_entrance.gd
 func _initialize():
+	create_timer(30).timeout.connect(func():
+		push_error("Entrance/audio regression timed out")
+		quit(1))
 	call_deferred("run")
 
 func run():
@@ -69,24 +72,44 @@ func run():
 	audio.cancel()
 	var attack = {"kind":"attack","duration":2500,"target":2,"damage":20,"profile":{"sound":"fire"},"before":{"players":[{"id":1,"active":{"card":{"name":"Charmander"}}},{"id":2,"active":{"card":{"name":"Squirtle"}}}]}}
 	audio.play_cue(attack)
-	await create_timer(1.1).timeout
-	assert(audio.cry_player.playing and audio.cry_player.stream==audio.stream("cries/7"),"The defender must react to damage")
+	await create_timer(1.0).timeout
+	assert(audio.hurt_player.playing and not audio.cry_player.playing and audio.hurt_player.stream==audio.stream("reactions/small-1"),"The defender must react to damage")
 	audio.cancel()
 	attack.damage = 0
 	audio.play_cue(attack)
 	await create_timer(1.1).timeout
-	assert(not audio.cry_player.playing,"Prevented damage must not trigger a hurt voice")
+	assert(not audio.hurt_player.playing and not audio.cry_player.playing,"Prevented damage must not trigger a hurt voice")
 	audio.cancel()
 	attack.damage = null
 	attack.knockedOut = true
 	audio.play_cue(attack)
-	await create_timer(1.1).timeout
-	assert(audio.cry_player.playing and audio.cry_player.stream==audio.stream("cries/7"),"A knockout uses the pre-hit defender")
+	await create_timer(1.0).timeout
+	assert(audio.hurt_player.playing and not audio.cry_player.playing and audio.hurt_player.stream==audio.stream("reactions/small-2"),"A knockout uses the pre-hit defender")
 	audio.cancel()
+	assert(not audio.hurt_player.playing)
+	assert(audio.reaction_size("Charmander")=="small")
+	assert(audio.reaction_size("Charmeleon")=="medium")
+	assert(audio.reaction_size("Charizard")=="large")
+	for size in ["small","medium","large"]:
+		for number in [1,2]:
+			var reaction = audio.stream("reactions/"+size+"-"+str(number))
+			assert(reaction and reaction.get_length()>0.1 and reaction.get_length()<0.9)
+	audio.play_cue(attack)
+	audio.cancel()
+	await create_timer(1.1).timeout
+	assert(not audio.hurt_player.playing,"Cancelled attacks must not react later")
+	audio.set_volumes(0.3,0.0)
+	audio.hurt("Charizard")
+	assert(not audio.hurt_player.playing,"Effects mute includes hurt reactions")
+	audio.set_volumes(0.3,0.7)
+	audio.hurt("Charizard")
+	assert(audio.hurt_player.stream==audio.stream("reactions/large-1"))
+	await create_timer(1.1).timeout
+	assert(not audio.hurt_player.playing and is_equal_approx(audio.music_duck,1.0))
 	audio.cry("Pikachu")
 	await create_timer(audio.cry_player.stream.get_length()+0.3).timeout
 	assert(not audio.cry_player.playing and is_equal_approx(audio.music_duck,1.0))
-	print("ENTRANCE_TEST_OK spherical_shells=",shells," voices=",audio.cry_species.size()," timing=ready cancellation=ready mute=ready reduced_motion=ready evolution=ready longest_voice=",longest)
+	print("ENTRANCE_TEST_OK spherical_shells=",shells," voices=",audio.cry_species.size()," timing=ready cancellation=ready mute=ready reduced_motion=ready evolution=ready hurt_reactions=6 longest_voice=",longest)
 	audio.stop_all()
 	fx.clear()
 	await process_frame

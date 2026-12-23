@@ -2,6 +2,9 @@ extends Node
 
 var music_player: AudioStreamPlayer
 var cry_player: AudioStreamPlayer
+var hurt_player: AudioStreamPlayer
+var reaction_counts = {}
+var species_heights = JSON.parse_string(FileAccess.get_file_as_string("res://species.json"))
 var cry_species = {}
 var music_duck = 1.0
 var duck_tween: Tween
@@ -24,7 +27,10 @@ func _ready():
 		if current_music=="lobby": play_lobby_track())
 	cry_player = AudioStreamPlayer.new()
 	add_child(cry_player)
-	cry_player.finished.connect(func(): duck_music(1.0))
+	cry_player.finished.connect(refresh_voice_duck)
+	hurt_player = AudioStreamPlayer.new()
+	add_child(hurt_player)
+	hurt_player.finished.connect(refresh_voice_duck)
 	var cry_index = "res://assets/cries/index.json"
 	if FileAccess.file_exists(cry_index):
 		cry_species = JSON.parse_string(FileAccess.get_file_as_string(cry_index))
@@ -46,8 +52,10 @@ func set_volumes(music: float, sounds: float):
 	effect_volume = sounds
 	set_music_duck(music_duck)
 	cry_player.volume_db = linear_to_db(maxf(0.0001,sounds*0.85))
+	hurt_player.volume_db = linear_to_db(maxf(0.0001,sounds*0.8))
 	if sounds<=0:
 		cry_player.stop()
+		hurt_player.stop()
 		duck_music(1.0)
 	for p in effects: p.volume_db = linear_to_db(maxf(0.0001,sounds*0.65))
 
@@ -68,6 +76,24 @@ func cry(pokemon: String):
 	cry_player.pitch_scale = 1.0
 	cry_player.play()
 	duck_music(0.4)
+
+func refresh_voice_duck():
+	duck_music(0.4 if cry_player.playing else 0.65 if hurt_player.playing else 1.0)
+
+func reaction_size(pokemon: String) -> String:
+	var height = float(species_heights.get(pokemon,1.0))
+	return "small" if height<0.8 else "medium" if height<1.5 else "large"
+
+func hurt(pokemon: String):
+	if effect_volume<=0: return
+	var count = int(reaction_counts.get(pokemon,0))
+	var sample = stream("reactions/"+reaction_size(pokemon)+"-"+str(count%2+1))
+	if not sample: return
+	reaction_counts[pokemon] = count+1
+	hurt_player.stream = sample
+	hurt_player.pitch_scale = 0.98+float(abs(pokemon.hash())%7)*0.007
+	hurt_player.play()
+	refresh_voice_duck()
 
 func set_scene(battle: bool, finished: bool):
 	var key = "victory" if finished else "battle" if battle else "lobby"
@@ -119,6 +145,7 @@ func cancel():
 	generation += 1
 	for p in effects: p.stop()
 	cry_player.stop()
+	hurt_player.stop()
 	duck_music(1.0)
 
 func stop_all():
@@ -128,6 +155,7 @@ func stop_all():
 	music_player.stop()
 	music_player.stream = null
 	cry_player.stream = null
+	hurt_player.stream = null
 	for p in effects: p.stream = null
 	streams.clear()
 
@@ -144,12 +172,12 @@ func play_cue(cue: Dictionary):
 			# has already been removed from the latest state by a knockout.
 			await get_tree().create_timer(0.18).timeout
 			var damage = cue.get("damage")
-			var hurt = cue.get("knockedOut",false) or ((damage is float or damage is int) and damage>0)
-			if token==generation and hurt:
+			var took_damage = cue.get("knockedOut",false) or ((damage is float or damage is int) and damage>0)
+			if token==generation and took_damage:
 				for defender in cue.get("before",{}).get("players",[]):
 					if int(defender.id)==int(cue.get("target",-1)):
 						var card = defender.get("active",{}).get("card")
-						if card: cry(str(card.get("species",card.name)))
+						if card: hurt(str(card.get("species",card.name)))
 		"trainer": sound("card",0.85)
 		"draw":
 			for n in range(int(cue.get("count",1))):

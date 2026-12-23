@@ -68,7 +68,7 @@ class ArenaStore extends C.Store {
     if(e instanceof C.PutDamageEffect&&e.damage>0){
       const owner=C.StateUtils.findOwner(state,e.target),defender=e.target,card=defender.getPokemonCard();
       if(owner!==e.player&&!e.attackEffect.arenaIgnoreDefence){
-        if(marked(defender,'shield',state.turn)||marked(defender,'immune',state.turn)||marked(defender,'basicShield',state.turn)&&e.source.getPokemonCard()?.stage===C.Stage.BASIC||ability(defender,'Mimic Barrier')&&energyCount(defender)===energyCount(e.source)||card?.tera&&defender!==owner.active)e.damage=0;
+        if(marked(defender,'shield',state.turn)||marked(defender,'immune',state.turn)||marked(defender,'basicShield',state.turn)&&e.source.getPokemonCard()?.stage===C.Stage.BASIC||ability(defender,'Mimic Barrier')&&energyCount(defender)===energyCount(e.player.active)||card?.tera&&defender!==owner.active)e.damage=0;
         if(ability(defender,'Solid Shell')||ability(defender,'Domed Armor'))e.damage-=30;
         if(tool(defender,'Rigid Band')&&card?.stage===C.Stage.STAGE_1)e.damage-=30;
         for(const amount of [30,80])if(marked(defender,`reduce${amount}`,state.turn))e.damage-=amount;
@@ -76,14 +76,15 @@ class ArenaStore extends C.Store {
       e.damage=Math.max(0,e.damage);
       if(e.damage>0&&owner!==e.player)this.attackDamage.set(defender,{turn:state.turn,base:e.attackEffect,source:e.source});
     }
-    if(e instanceof C.AttackEffect&&e.source.getPokemonCard()?.modern151){
-      return run(this,state,attack(this,state,e),()=>{
-        if(marked(e.source,'bonus120',state.turn))e.damage+=120;
-        if(marked(e.source,'excited60',state.turn)&&e.attack.name==='Excited Punch')e.damage+=60;
-        if(name(e.source)==='Marowak')e.damage+=e.player.bench.filter(s=>ability(s,'Cheering Bone')).length*30;
-        if(marked(e.source,'minus20',state.turn))e.damage=Math.max(0,e.damage-20);
-      });
+    // Damage modifiers apply only to an attack that actually deals damage to
+    // the opposing Active, before Weakness. Targeted attacks use this path too.
+    if(e instanceof C.DealDamageEffect&&e.damage>0&&e.target===e.opponent.active){
+      if(marked(e.source,'bonus120',state.turn))e.damage+=120;
+      if(marked(e.source,'excited60',state.turn)&&e.attack.name==='Excited Punch')e.damage+=60;
+      if(name(e.source)==='Marowak')e.damage+=e.player.bench.filter(s=>ability(s,'Cheering Bone')).length*30;
+      if(marked(e.source,'minus20',state.turn))e.damage=Math.max(0,e.damage-20);
     }
+    if(e instanceof C.AttackEffect&&e.source.getPokemonCard()?.modern151)return run(this,state,attack(this,state,e));
     if(e instanceof C.AfterAttackEffect)return run(this,state,afterAttack(this,state,e.attackEffect));
     if(e instanceof C.PowerEffect&&e.card.modern151)return run(this,state,power(this,state,e));
     if(e instanceof C.TrainerEffect&&e.trainerCard.modern151){
@@ -147,7 +148,11 @@ class ArenaStore extends C.Store {
       if(owner!==e.player){
         if(s===owner.active&&(ability(s,'Counterattack')||marked(s,'reflect',state.turn))){
           if(ability(s,'Counterattack'))e.source.damage+=30;
-          if(marked(s,'reflect',state.turn))e.source.damage+=e.damage;
+          if(marked(s,'reflect',state.turn)){
+            const reflected=new C.AttackEffect(owner,e.player,{name:'Reflective Barrier',cost:[],damage:'',text:''},s);
+            const counters=new C.PutCountersEffect(reflected,e.damage);counters.target=e.source;
+            this.reduceEffect(state,counters);
+          }
         }
         const hp=new C.CheckHpEffect(owner,s);this.reduceEffect(state,hp);
         if(s.damage>=hp.hp&&ability(s,'Guts'))run(this,state,(function*(){if(yield* flip(owner))s.damage=hp.hp-10;})());

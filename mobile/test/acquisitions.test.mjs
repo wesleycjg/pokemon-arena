@@ -116,3 +116,31 @@ test('real supported-deck games reveal every taken prize and actual turn draw on
   }
   assert.equal(match.state.phase, C.GamePhase.FINISHED); assert.ok(draws > 10 && prizes >= 6 && promotions > 0);
 });
+
+const {fixture,get}=require('../../arena/test/support/modern-audit.cjs');
+for(const [pokemon,attack,count,coins]of [['Ponyta','Collect',1,[]],["Farfetch'd",'Package Deal' ,2,[]],['Kangaskhan ex','Triple Draw',3,[]],['Magikarp','Splashy Splash',2,[true,true,false]]])test(`modern ${attack} animates every drawn copy after the turn ends`,()=>{
+ const f=fixture(pokemon,coins),feed=new AcquisitionFeed();f.p.hand.cards=[get('Basic Water Energy')];
+ feed.observe(f.m.view(1),1,'ABC234',true);f.run(attack);
+ const view=f.m.view(1),cues=feed.observe(view,1,'ABC234',true);
+ assert.equal(view.activePlayer,2);assert.equal(cues.length,count);assert.deepEqual(cues.map(c=>c.index),Array.from({length:count},(_,i)=>i+1));
+ assert.ok(cues.every(c=>c.card.name==='Basic Water Energy'&&c.caption.startsWith(attack)));
+ assert.deepEqual(feed.observe(view,1,'ABC234',true),[]);assert.equal(f.m.view(2).players[0].hand,undefined);
+ assert.ok(f.m.view(null).logs.every(log=>!log.draw||Object.keys(log.draw).every(k=>['player','count','source'].includes(k))));
+});
+for(const [pokemon,power,count]of [['Mew ex','Restart',2],['Dodrio','Zooming Draw',1]])test(`${power} uses actual draw receipts`,()=>{
+ const f=fixture(pokemon),feed=new AcquisitionFeed();f.p.hand.cards=[get('Basic Water Energy')];feed.observe(f.m.view(1),1,'ABC234',true);
+ f.m.act(1,{type:'power',name:power,slot:0});f.resolve();const cues=feed.observe(f.m.view(1),1,'ABC234',true);
+ assert.equal(cues.length,count);assert.ok(cues.every(c=>c.caption.startsWith(power)));
+});
+test("Daisy's Help animates both cards, including a copy of the played Supporter",()=>{
+ const f=fixture('Ponyta'),feed=new AcquisitionFeed();f.p.hand.cards=[get("Daisy's Help")];f.p.deck.cards=[get("Daisy's Help"),get('Basic Water Energy'),...f.p.deck.cards];
+ feed.observe(f.m.view(1),1,'ABC234',true);f.m.act(1,{type:'play',handIndex:0,slot:0});f.resolve();
+ const cues=feed.observe(f.m.view(1),1,'ABC234',true);assert.deepEqual(cues.map(c=>c.card.name),["Daisy's Help",'Basic Water Energy']);
+});
+test('empty-deck Collect never invents an arrival',()=>{
+ const f=fixture('Ponyta'),feed=new AcquisitionFeed();f.p.deck.cards=[];feed.observe(f.m.view(1),1,'ABC234',true);f.run('Collect');assert.deepEqual(feed.observe(f.m.view(1),1,'ABC234',true),[]);
+});
+test('Collect also animates against a pre-update host without structured receipts',()=>{
+ const f=fixture('Ponyta'),feed=new AcquisitionFeed();feed.observe(f.m.view(1),1,'ABC234',true);f.run('Collect');const view=f.m.view(1);view.logs.forEach(log=>delete log.draw);
+ const cues=feed.observe(view,1,'ABC234',true);assert.equal(cues.length,1);assert.equal(cues[0].card.name,'Basic Water Energy');
+});

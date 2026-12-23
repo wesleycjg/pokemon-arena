@@ -27,6 +27,24 @@ export function arrivalCues(before: Game, game: Game, me: number, room: string):
     log.text === `${player.name} draws a card.` && game.activePlayer === me);
   // The chosen prize becomes public to this phone only after the server puts it in its hand.
   const prizes = before.phase !== 'SETUP' ? Math.max(0, old.prizes - player.prizes) : 0;
+  const effectDraws = game.logs.flatMap(log => {
+    if (log.id <= lastId) return [];
+    if (log.draw) return log.draw.player === me && log.draw.count > 0 ? [{id: log.id, draw: log.draw}] : [];
+    // Older hosts already log modern draws, but have no structured receipt.
+    // Keep this OTA useful before the TV server has been restarted.
+    const prefix = `${player.name} draws `;
+    const legacy = log.kind === 'LOG_TEXT' && log.text.startsWith(prefix) ? /^(\d+) cards?\.$/.exec(log.text.slice(prefix.length)) : null;
+    return legacy ? [{id: log.id, draw: {player: me, count: Number(legacy[1]), source: undefined}}] : [];
+  });
+  const effectCount = Math.min(player.hand.length, Math.max(0, old.deckCount - player.deckCount),
+    effectDraws.reduce((count, log) => count + log.draw!.count, 0));
+  // Attack draws arrive after the turn has passed to the opponent. Use explicit
+  // server receipts and the appended copies, including cards already in a stack.
+  if (effectCount && !prizes) return player.hand.slice(-effectCount).map((card, ordinal) => ({
+    id: `${room}:effect:${effectDraws.map(log => log.id).join('-')}:${ordinal}`, kind: 'draw', card,
+    index: player.hand!.length - effectCount + ordinal, handStamp: handStamp(player.hand),
+    caption: `${effectDraws.at(-1)!.draw!.source || 'DRAW'} · CARD ${ordinal + 1} OF ${effectCount}`,
+  }));
   const trainer = game.logs.find(log => log.id > lastId && ['LOG_PLAYER_PLAYS_ITEM', 'LOG_PLAYER_PLAYS_SUPPORTER'].includes(log.kind) &&
     log.text.startsWith(`${player.name} plays `));
   const trainerName = trainer?.text.slice(`${player.name} plays `.length).replace(/\.$/, '');

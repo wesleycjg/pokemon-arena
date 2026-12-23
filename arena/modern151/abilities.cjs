@@ -20,11 +20,11 @@ function* power(store,state,e){
     case 'Tranquil Flower':{const [picked]=yield* target(p,p,occupied(p).filter(x=>x.damage));heal(store,state,p,picked,60);break;}
     case 'Revealing Echo':yield* show(p,o.hand.cards,"Opponent's hand");break;
     case 'Rocket Call':yield* search(state,p,c=>c.name==="Giovanni's Charisma",1);break;
-    case 'Zooming Draw':s.damage+=10;draw(store,state,p,1);break;
+    case 'Zooming Draw':s.damage+=10;draw(store,state,p,1,a);break;
     case 'Mysterious Comet':{const [picked]=yield* target(p,o,occupied(o));if(picked&&name(picked)!=='Antique Old Amber'){picked.damage+=20;s.moveTo(p.discard);s.clearEffects();}break;}
     case 'Transformative Start':{const [card]=yield* choose(p,p.deck,c=>c instanceof C.PokemonCard&&c.stage===C.Stage.BASIC&&c.name!=='Ditto',0,1,'Choose a Basic Pokémon.');if(card){s.moveTo(p.discard);s.clearEffects();p.deck.moveCardTo(card,s.pokemons);s.pokemonPlayedTurn=state.turn;s.arenaAbilityTurns={};}yield* shuffle(p);break;}
     case 'Voraciousness':{const cards=yield* choose(p,p.discard,c=>c.name==='Leftovers',0,2,'Return Leftovers to your hand.');p.discard.moveCardsTo(cards,p.hand);break;}
-    case 'Restart':draw(store,state,p,3-p.hand.cards.length);break;
+    case 'Restart':draw(store,state,p,3-p.hand.cards.length,a);break;
     case 'Strange Behavior':{const [picked]=yield* target(p,p,occupied(p).filter(x=>x!==s&&x.damage));if(picked){picked.damage-=10;s.damage+=10;}break;}
     case 'Balloon Therapy':yield* attachFrom(p,p.hand,c=>c.name==='Therapeutic Energy',1,occupied(p));break;
     case 'Quick Search':p.arenaQuickSearchTurn=state.turn;yield* search(state,p,()=>true,1,{reveal:false});break;

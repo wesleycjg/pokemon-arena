@@ -41,15 +41,15 @@ function* attack(store,state,e){
   if(coinBonus[a]&&(yield* flip(p)))e.damage+=coinBonus[a];
   if(repeated[a])e.damage=(yield* flips(p,repeated[a][0]))*repeated[a][1];
   if(repeatedUntil[a])e.damage=(yield* untilTails(p))*repeatedUntil[a];
-  if(drawCounts[a])draw(store,state,p,drawCounts[a]);
+  if(drawCounts[a])draw(store,state,p,drawCounts[a],a);
   if(healing[a])heal(store,state,p,s,healing[a]);
   if(selfDamage[a])after(function*(){damage(store,state,e,s,selfDamage[a]);});
   if(discardCounts[a])yield* discardEnergy(p,s,discardCounts[a]);
   if(millOpponent[a])o.deck.moveTo(o.discard,millOpponent[a]);
   if(reduction[a])guard(`reduce${reduction[a]}`);
   if(coinGuard.has(a)&&(yield* flip(p)))guard(a==='Swim Freely'?'immune':'shield');
-  if(switchOpponent.has(a))after(function*(){yield* switchTo(o,o);});
-  if(forceSwitch.has(a)&&(a!=='Come Here Right Meow'||(yield* flip(p))))yield* switchTo(p,o);
+  if(switchOpponent.has(a))after(function*(){yield* switchTo(o,o,undefined,{store,state,base:e});});
+  if(forceSwitch.has(a)&&(a!=='Come Here Right Meow'||(yield* flip(p))))yield* switchTo(p,o,undefined,{store,state,base:e});
   if(discardOpponent.has(a)){
     if(!['Acid Spray','Destructive Flame'].includes(a)||(yield* flip(p))){
       const picked=yield* choose(p,d.energies,c=>a!=='Vaporize'||c.provides.includes(T.WATER),1,1,'Choose opposing Energy.');
@@ -74,7 +74,7 @@ function* attack(store,state,e){
     case 'Brave Wing':if(s.damage)e.damage+=100;break;
     case 'Twin Cannons':{const chosen=yield* choose(p,p.hand,c=>basicEnergy(c,T.WATER),0,2,'Discard up to 2 Basic Water Energy.');p.hand.moveCardsTo(chosen,p.discard);e.damage=chosen.length*140;break;}
     case 'Leaf Munch':if(d.getPokemonCard().cardTypes.includes(T.GRASS))e.damage+=30;break;
-    case 'Bye-Bye Flight':{const [chosen]=yield* target(p,o,o.bench.filter(x=>x.getPokemonCard()));if(chosen)after(function*(){const move=new C.MoveCardsEffect(e,[...chosen.pokemons.cards,...chosen.energies.cards,...chosen.trainers.cards],o.deck);move.target=chosen;store.reduceEffect(state,move);chosen.clearEffects();yield* shuffle(o);s.moveTo(p.deck);s.clearEffects();yield* shuffle(p);});break;}
+    case 'Bye-Bye Flight':{const [chosen]=yield* target(p,o,o.bench.filter(x=>x.getPokemonCard()));if(chosen)after(function*(){const move=new C.MoveCardsEffect(e,[...chosen.pokemons.cards,...chosen.energies.cards,...chosen.trainers.cards],o.deck);move.target=chosen;store.reduceEffect(state,move);if(!move.preventDefault)chosen.clearEffects();yield* shuffle(o);s.moveTo(p.deck);s.clearEffects();yield* shuffle(p);});break;}
     case 'Nadir Needle':if(!p.hand.cards.length){e.damage+=120;condition(store,state,e,d,'PARALYZED','POISONED');}break;
     case 'Call for Family':yield* search(state,p,isBasic,2,{bench:true});break;
     case 'Fly':if(yield* flip(p))guard('immune');else e.damage=0;break;
@@ -130,14 +130,14 @@ function* attack(store,state,e){
     case 'Aqua Horn':e.damage+=s.energies.cards.filter(c=>c.provides.includes(T.WATER)).length*30;break;
     case 'Swift':e.ignoreWeakness=true;e.ignoreResistance=true;e.arenaIgnoreDefence=true;break;
     case 'Psypower':yield* counters(store,state,e,occupied(o),3);break;
-    case 'Helpful Slash':yield* attachFrom(p,p.discard,c=>basicEnergy(c,T.GRASS),1,p.bench.filter(x=>x.getPokemonCard()));break;
+    case 'Helpful Slash':yield* attachFrom(p,p.discard,c=>basicEnergy(c,T.GRASS),1,p.bench.filter(x=>x.getPokemonCard()),1);break;
     case 'Heart-Stopping Kiss':if(d.specialConditions.includes(C.SpecialCondition.ASLEEP)){const hp=new C.CheckHpEffect(o,d);store.reduceEffect(state,hp);const ko=new C.PutCountersEffect(e,hp.hp);ko.target=d;store.reduceEffect(state,ko);}break;
     case 'Electro Combo':if(p.bench.some(x=>name(x)==='Magmar'))e.damage+=40;break;
     case 'Flare Combo':if(p.bench.some(x=>name(x)==='Electabuzz'))e.damage+=80;break;
     case 'Reckless Throw':if(p.getPrizeLeft()>o.getPrizeLeft())e.damage+=90;break;
     case 'Gather the Crew':yield* search(state,p,isBasic,1,{bench:true});break;
     case 'Rage':e.damage+=s.damage;break;
-    case 'Splashy Splash':draw(store,state,p,yield* untilTails(p));break;
+    case 'Splashy Splash':draw(store,state,p,yield* untilTails(p),a);break;
     case 'Colorful Friends':yield* search(state,p,isPokemon,3,{differentTypes:true});break;
     case 'Fighting Whirlpool':case 'Fighting Lightning':case 'Fighting Blaze':if(d.getPokemonCard().tags.includes(C.CardTag.POKEMON_EX))e.damage+=90;break;
     case 'Conversion 4':{const types=['Grass','Fire','Water','Lightning','Psychic','Fighting','Darkness','Metal','Dragon'];const index=yield new C.SelectPrompt(p.id,'Choose the new Weakness.',types,{allowCancel:false});debuff(`weakness${index}`,0);break;}
