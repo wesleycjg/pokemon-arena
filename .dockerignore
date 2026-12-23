@@ -5,3 +5,5 @@
 **/.nyc_output
 mobile
 arena/public/art
+arena/public/models
+**/__pycache__

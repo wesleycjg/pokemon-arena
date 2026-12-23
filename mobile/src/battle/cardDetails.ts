@@ -1,6 +1,6 @@
 import type {Card} from '../types';
 
-export const readableRuleText = (text: string) => text.replace(/\b([RW]) Energy\b/g, (_, type: string) => `${type === 'R' ? 'Fire' : 'Water'} Energy`);
+export const readableRuleText = (text: string) => text.replace(/\b([RWGLPFC]) Energy\b/g, (_, type: string) => `${({R:'Fire',W:'Water',G:'Grass',L:'Lightning',P:'Psychic',F:'Fighting',C:'Colorless'} as Record<string,string>)[type]} Energy`);
 
 export function stageLabel(card: Card): string {
   if (card.kind !== 'POKEMON') return card.kind === 'TRAINER' ? 'Trainer' : 'Energy';

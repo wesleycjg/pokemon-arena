@@ -107,7 +107,7 @@ export function BattleBoard(props: Props) {
   const handStamp = (me.hand || []).map(card => card.fullName).join('|');
   const dragging = useCardDrag({revision: room.revision, connected, canStart: canInteract && (!!opening || canAct), reduceMotion,
     handStamp, rootOrigin, targetRects, prepare: measure, cardAt: index => me.hand?.[index],
-    targetsFor: index => me.hand?.[index]?.kind === 'TRAINER' && !opening && targetsFor(index).length ? [6] : targetsFor(index),
+    targetsFor: index => me.hand?.[index]?.kind === 'TRAINER' && !me.hand[index].playsAsPokemon && !opening && targetsFor(index).length ? [6] : targetsFor(index),
     reasonFor: index => playBlockedReason(game, me, index, plan), play: (index, target, revision) => place(index, target === 6 ? 0 : target, revision),
     reportError: props.reportError});
   const {drag, hover} = dragging;
@@ -209,7 +209,7 @@ export function BattleBoard(props: Props) {
     {selectedCard?.handIndex !== undefined && <>
       <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
       {!handTargets.length && <Text style={styles.detailText}>{playBlockedReason(game, me, selectedCard.handIndex, plan)}</Text>}
-      {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' ? 'Play Trainer' :
+      {handTargets.map(slot => <ActionButton key={slot} disabled={!canInteract} title={selectedCard.card.kind === 'TRAINER' && !selectedCard.card.playsAsPokemon ? 'Play Trainer' :
         `${selectedCard.card.kind === 'ENERGY' ? 'Attach to' : selectedCard.card.evolvesFrom ? 'Evolve' : 'Place in'} ${slot === 0 ? 'Active Spot' : `Bench ${slot}`}${mySlots[slot].card ? ` · ${mySlots[slot].card?.name}` : ''}`}
         onPress={() => place(selectedCard.handIndex!, slot, selectedCard.revision)}/>)}</>}
     {opening && selectedCard?.own && selectedCard.slot !== undefined && <ActionButton title="Return to hand" secondary disabled={!canInteract || !currentInspection} onPress={() => {
@@ -319,6 +319,8 @@ export function BattleBoard(props: Props) {
     {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
       card={focusCard} slot={focusSlot} initialMode={sheet?.kind === 'moves' ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
       close={() => setSheet(null)} canAttack={canAct && focusFresh} available={game.legalMoves?.attacks} attack={focusActive ? attack : undefined}
+      power={focusSlot&&!opening?async name=>{const accepted=await props.act({type:'power',name,slot:focusActive?0:selectedCard?.slot,revision:focusRevision});if(accepted)setSheet(null);return accepted;}:undefined}
+      availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
     <MatchResult game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}

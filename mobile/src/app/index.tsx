@@ -7,6 +7,7 @@ import * as Updates from 'expo-updates';
 import { parseJoinLink, useArena } from '../useArena';
 import type { Card, Prompt } from '../types';
 import { BattleBoard } from '../battle/BattleBoard';
+import {DeckBuilder} from '../DeckBuilder';
 import {PrizePicker} from '../battle/PrizePicker';
 
 const palette = { ink: '#102439', paper: '#eef3f8', cream: '#dfe8f0', gold: '#ffdb69', muted: '#60748a', fire: '#d96541', water: '#348de4' };
@@ -34,7 +35,8 @@ function CardTile({card,server,onPress,selected=false,order}:{card:Card;server:s
 }
 function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;disabled:boolean;act:Action}) {
   const [selection,setSelection]=useState<number[]>([]);
-  const choose=['Choose cards','Choose pokemon','Choose energy','Choose prize'].includes(prompt.type);
+  const choose=['Choose cards','Choose pokemon','Choose energy','Choose prize','Order cards','Choose attack','Attach energy','Move energy','Move damage'].includes(prompt.type);
+  const transfer=['Attach energy','Move energy','Move damage','Choose attack'].includes(prompt.type);
   const resolve=(result:unknown)=>act({type:'resolve',promptId:prompt.id,result});
   function toggle(i:number) {
     if(disabled)return;
@@ -45,13 +47,14 @@ function PromptPanel({prompt,server,disabled,act}:{prompt:Prompt;server:string;d
   return <View style={styles.prompt}>
     <Text style={styles.eyebrow}>YOUR MOVE</Text><Text style={styles.h2}>{prompt.message}</Text>
     {prompt.message.includes('Active and Benched')&&<Text style={styles.body}>Choose your Active Pokémon first, then your Bench. Selection order is numbered.</Text>}
+    {prompt.type==='Order cards'&&<Text style={styles.body}>Tap cards in their new order. Card 1 goes on top.</Text>}
     {!!prompt.cost.length&&<Energy types={prompt.cost}/>}
     {choose&&<Text style={styles.hint}>Choose {prompt.min===prompt.max?prompt.min:`${prompt.min}–${prompt.max}`} · {selection.length} selected</Text>}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>
-      {prompt.options.map((option,i)=><View key={i}>{option.card?<CardTile card={option.card} server={server} selected={selection.includes(i)} order={selection.includes(i)?selection.indexOf(i)+1:undefined} onPress={()=>toggle(i)}/>:<Pressable disabled={disabled} onPress={()=>toggle(i)} style={[styles.choice,selection.includes(i)&&styles.choiceSelected]}><Text style={styles.cardTitle}>{option.label}</Text></Pressable>}{prompt.type==='Choose pokemon'&&<Text style={styles.hint}>{option.label}</Text>}</View>)}
+    <ScrollView horizontal={!transfer} showsHorizontalScrollIndicator={false} style={transfer?{maxHeight:360}:undefined} contentContainerStyle={transfer?{gap:8,paddingVertical:8}:styles.cardsRow}>
+      {prompt.options.map((option,i)=><View key={i}>{option.card&&!transfer?<CardTile card={option.card} server={server} selected={selection.includes(i)} order={selection.includes(i)?selection.indexOf(i)+1:undefined} onPress={()=>toggle(i)}/>:<Pressable disabled={disabled} onPress={()=>toggle(i)} style={[styles.choice,selection.includes(i)&&styles.choiceSelected]}><Text style={styles.cardTitle}>{option.label}</Text></Pressable>}{prompt.type==='Choose pokemon'&&<Text style={styles.hint}>{option.label}</Text>}</View>)}
       {prompt.cards.map((card,i)=><CardTile key={i} card={card} server={server}/>)}
     </ScrollView>
-    {choose?<Button title="Confirm selection →" disabled={disabled||selection.length<prompt.min||selection.length>prompt.max} onPress={()=>void resolve(selection.map(i=>prompt.options[i].value))}/>:prompt.type!=='Select'&&<Button title={prompt.type==='Confirm'?'Yes':'Continue →'} disabled={disabled} onPress={()=>void resolve(true)}/>}
+    {choose?<Button title="Confirm selection →" disabled={disabled||selection.length<prompt.min||selection.length>prompt.max} onPress={()=>void resolve(prompt.type==='Choose attack'?prompt.options[selection[0]].value:selection.map(i=>prompt.options[i].value))}/>:prompt.type!=='Select'&&<Button title={prompt.type==='Confirm'?'Yes':'Continue →'} disabled={disabled} onPress={()=>void resolve(true)}/>}
     {prompt.type==='Confirm'?<Button title="No" secondary disabled={disabled} onPress={()=>void resolve(false)}/>:prompt.allowCancel&&<Button title="Skip / cancel" secondary disabled={disabled} onPress={()=>void resolve(null)}/>}
   </View>;
 }
@@ -65,6 +68,7 @@ export default function ArenaScreen() {
   const [deck,setDeck]=useState('ember');
   const [scanning,setScanning]=useState(false);
   const [permission,requestPermission]=useCameraPermissions();
+  const [building,setBuilding]=useState(false);
   const [checkingUpdate,setCheckingUpdate]=useState(false);
   const incomingLink = `${params.server || ''}|${params.room || ''}`;
   const [lastLink,setLastLink] = useState(incomingLink);
@@ -131,9 +135,10 @@ export default function ArenaScreen() {
       </>:!game?<>
         <Text style={styles.eyebrow}>ROOM {room.code}</Text><Text style={styles.title}>You’re in,{ '\n' }<Text style={styles.italic}>{seat?.name}.</Text></Text>
         <Text style={styles.body}>Your private hand and playmat will appear here. The TV follows every move.</Text>
-        {[0,1].map(i=><View key={i} style={styles.seat}><Text style={styles.seatNumber}>0{i+1}</Text><View style={styles.flex}><Text style={styles.h2}>{room.players[i]?.name||'Waiting for a trainer'}</Text><Text style={styles.hint}>{room.players[i]?`${decks.find(d=>d.id===room.players[i].deck)?.name} · ${room.players[i].ready?'Ready':'Not ready yet'}`:'Join with the other iPhone'}</Text></View><Text>{room.players[i]?.online?'●':'○'}</Text></View>)}
+        {[0,1].map(i=><View key={i} style={styles.seat}><Text style={styles.seatNumber}>0{i+1}</Text><View style={styles.flex}><Text style={styles.h2}>{room.players[i]?.name||'Waiting for a trainer'}</Text><Text style={styles.hint}>{room.players[i]?`${room.players[i].deckName||decks.find(d=>d.id===room.players[i].deck)?.name||'Custom deck'} · ${room.players[i].ready?'Ready':'Not ready yet'}`:'Join with the other iPhone'}</Text></View><Text>{room.players[i]?.online?'●':'○'}</Text></View>)}
         {room.phoneControls&&<>
-          <Text style={styles.label}>YOUR DECK</Text>
+          <Text style={styles.label}>YOUR DECK · {seat?.deckName||decks.find(d=>d.id===seat?.deck)?.name}</Text>
+          {room.deckBuilder&&<Button title="Kanto collection · Build a deck" secondary disabled={busy||!connected} onPress={()=>setBuilding(true)}/>}
           <View style={styles.nameChoices}>{decks.map(d=><Pressable key={d.id} accessibilityRole="radio" accessibilityState={{checked:seat?.deck===d.id,disabled:busy||!connected}}
             disabled={busy||!connected} onPress={()=>void arena.command('configure',{deck:d.id})} style={[styles.nameChoice,seat?.deck===d.id&&styles.deckSelected]}>
             <Text style={styles.cardTitle}>{d.name}</Text><Text style={styles.hint}>{d.type}</Text></Pressable>)}</View>
@@ -147,6 +152,7 @@ export default function ArenaScreen() {
       </>:null}
       <View style={styles.footer}>{room&&<Button title="Change room" secondary onPress={leave}/>}<Button title={checkingUpdate?'Checking…':'Check for app updates'} secondary disabled={checkingUpdate} onPress={()=>void checkUpdate()}/><Text style={styles.hint}>POKÉMON ARENA · CLASSICS PREVIEW 0.1</Text></View>
     </ScrollView></KeyboardAvoidingView>
+    {building&&room?.deckBuilder&&<DeckBuilder server={server} busy={busy||!connected} close={()=>setBuilding(false)} selectDeck={deck=>arena.command('configure',{customDeck:{name:deck.name,cards:deck.cards}})}/>}
     <Modal visible={scanning} animationType="slide" onRequestClose={()=>setScanning(false)}><SafeAreaView style={styles.scanner}><Text style={styles.scannerTitle}>Scan your TV’s room code</Text>{scanning&&<CameraView style={styles.flex} facing="back" barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>scanned(data)}/>}<Button title="Enter the code instead" onPress={()=>setScanning(false)}/></SafeAreaView></Modal>
   </SafeAreaView>;
 }

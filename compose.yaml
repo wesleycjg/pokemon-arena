@@ -12,5 +12,7 @@ services:
       ARENA_ORIGIN: ${ARENA_ORIGIN:-http://pokemon-arena.local:3000}
     volumes:
       - arena-art:/app/arena/public/art
+      - arena-models:/app/arena/public/models
 volumes:
   arena-art:
+  arena-models:

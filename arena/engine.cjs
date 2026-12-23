@@ -1,10 +1,33 @@
 const C = require('../packages/common/dist/cjs');
-const { baseSets } = require('../packages/sets/dist/cjs');
+const { baseSets, exSets } = require('../packages/sets/dist/cjs');
 const { randomInt } = require('node:crypto');
+const {advancedOptions,validateAdvanced}=require('./advanced-prompts.cjs');
 const language = require('../packages/play/src/assets/i18n/en.json');
 
 const manager = C.CardManager.getInstance();
-manager.defineFormat('Arena Classics', [baseSets.setBase]);
+const {Mew}=require('./mew.cjs');
+const ROSTER=require('./kanto.json');
+const SET_CARDS=[...baseSets.setBase,...baseSets.setJungle,...baseSets.setFossil,exSets.setFireredAndLeafgreen.find(c=>c.name==='Ditto'),new Mew()];
+manager.defineFormat('Arena Classics', [SET_CARDS]);
+const SPECIES=new Map(ROSTER.map(p=>[p.name,p.id]));
+const LIBRARY=SET_CARDS.filter((card,index,list)=>card.superType!==C.SuperType.POKEMON||list.findIndex(c=>c.name===card.name)===index);
+const LIBRARY_NAMES=new Set(LIBRARY.map(c=>c.fullName));
+const playsAsPokemon = card => card instanceof C.TrainerCard && card.hp > 0 && card.stage === C.Stage.BASIC;
+const cardTarget = slot => ({player:C.PlayerType.BOTTOM_PLAYER,slot:slot===0?C.SlotType.ACTIVE:C.SlotType.BENCH,index:Math.max(0,slot-1)});
+function powerAction(playerId,slot,index,name){
+ const card=slot?.getPokemonCard();
+ if(playsAsPokemon(card)&&card.useWhenInPlay){
+  if(name!=='Discard from play')throw Error('Choose an available card action.');
+  return new C.UseTrainerInPlayAction(playerId,cardTarget(index),card.name);
+ }
+ return new C.UseAbilityAction(playerId,name,cardTarget(index));
+}
+function validateDeck(cards){
+ if(!Array.isArray(cards)||cards.length!==60||cards.some(n=>typeof n!=='string'||!LIBRARY_NAMES.has(n)))throw Error('Choose exactly 60 cards from the Arena library.');
+ if(!new C.DeckAnalyser(cards).isValid())throw Error('Include a Basic Pokémon and no more than four cards with the same name (except Basic Energy).');
+ return cards.slice();
+}
+function catalog(){return {version:1,species:ROSTER,cards:LIBRARY.map(c=>({...cardView(c),dex:SPECIES.get(c.name)||null,basicEnergy:c instanceof C.EnergyCard&&c.energyType===C.EnergyType.BASIC})),starters:DECKS};}
 const expand = entries => entries.flatMap(([name, count]) => Array(count).fill(`${name} BS`));
 const trainers = [['Bill', 4], ['Professor Oak', 3], ['Switch', 3]];
 const DECKS = [
@@ -21,8 +44,9 @@ function explain(key, params = {}, section = 'GAME_MESSAGES') {
 function cardView(card) {
   if (!card) return null;
   return { name: card.name, fullName: card.fullName, kind: C.SuperType[card.superType],
-    stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp,
+    stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp, playsAsPokemon:playsAsPokemon(card),
     types: (card.cardTypes || card.provides || []).map(t => C.CardType[t]),
+    powers: playsAsPokemon(card)&&card.useWhenInPlay?[{name:'Discard from play',text:'Discard this card and its attachments. You will confirm before it leaves the arena.',usable:true}]:(card.powers || []).map(p=>({name:p.name,text:p.text,usable:!!p.useWhenInPlay})),
     attacks: (card.attacks || []).map(a => ({ name: a.name, damage: a.damage, text: a.text,
       cost: a.cost.map(t => C.CardType[t]) })), text: card.text || '',
     retreat: card.retreat?.length || 0,
@@ -38,6 +62,7 @@ function slotView(slot) {
 }
 
 function optionsFor(prompt, state) {
+  const advanced=advancedOptions(prompt,state,cardView);if(advanced)return advanced;
   const player = state.players.find(p => p.id === prompt.playerId);
   if (prompt instanceof C.ChooseCardsPrompt) {
     return prompt.cards.cards.flatMap((c, i) =>
@@ -69,8 +94,8 @@ function optionsFor(prompt, state) {
 function promptView(prompt, state) {
   const options = optionsFor(prompt, state);
   return { id: prompt.id, type: prompt.type, message: explain(prompt.message),
-    min: prompt.options?.count ?? prompt.options?.min ?? (prompt.cost?.length || 1),
-    max: prompt.options?.count ?? prompt.options?.max ?? (prompt.cost?.length || 1),
+    min: prompt instanceof C.OrderCardsPrompt ? options.length : prompt instanceof C.ChooseEnergyPrompt ? (prompt.cost.length?1:0) : prompt.options?.count ?? prompt.options?.min ?? 1,
+    max: prompt instanceof C.OrderCardsPrompt || prompt instanceof C.ChooseEnergyPrompt ? options.length : prompt.options?.count ?? prompt.options?.max ?? 1,
     allowCancel: !!prompt.options?.allowCancel, options,
     cards: prompt instanceof C.ShowCardsPrompt ? prompt.cards.map(cardView) : [],
     cost: (prompt.cost || []).map(t => C.CardType[t]) };
@@ -82,9 +107,8 @@ class Match {
     this.store = new C.Store({ onStateChange() {} });
     this.store.state.rules = new C.Rules({ formatName: 'Arena Classics', firstTurnUseSupporter: false });
     for (const player of players) {
-      const deck = DECKS.find(d => d.id === player.deck);
-      if (!deck || !new C.DeckAnalyser(deck.cards).isValid()) throw new Error('Invalid starter deck.');
-      this.store.dispatch(new C.AddPlayerAction(player.id, player.name, deck.cards));
+      const cards=validateDeck(player.customDeck?.cards || DECKS.find(d=>d.id===player.deck)?.cards);
+      this.store.dispatch(new C.AddPlayerAction(player.id, player.name, cards));
     }
     this.settle();
   }
@@ -140,6 +164,8 @@ class Match {
       if (typeof result !== 'boolean') throw new Error('Choose yes or no.');
     } else if (prompt instanceof C.SelectPrompt) {
       if (!Number.isInteger(result) || !options.some(o => o.value === result)) throw new Error('Invalid selection.');
+    } else if (validateAdvanced(prompt,result,options,this.state)) {
+      // Each source, destination and quantity was validated before engine decoding.
     } else {
       if (!Array.isArray(result) || result.length > 60) throw new Error('Invalid selection.');
       const keys = result.map(v => JSON.stringify(v));
@@ -168,6 +194,10 @@ class Match {
       } else if (input.type === 'attack') {
         if (typeof input.name !== 'string' || input.name.length > 100) throw new Error('Select an attack.');
         this.store.dispatch(new C.AttackAction(playerId, input.name));
+      } else if(input.type==='power'){
+        if(typeof input.name!=='string'||input.name.length>100||!Number.isInteger(input.slot)||input.slot<0||input.slot>5)throw Error('Choose a Pokémon Power.');
+        const player=this.state.players.find(p=>p.id===playerId);
+        this.store.dispatch(powerAction(playerId,[player.active,...player.bench][input.slot],input.slot,input.name));
       } else if (input.type === 'retreat') {
         if (!Number.isInteger(input.index) || input.index < 0 || input.index > 4) throw new Error('Select a benched Pokémon.');
         this.store.dispatch(new C.RetreatAction(playerId, input.index));
@@ -179,7 +209,7 @@ class Match {
 
   legalMoves(playerId) {
     const s = this.state, player = s.players[s.activePlayer];
-    const result = { plays: [], attacks: [], retreat: [], canPass: false };
+    const result = { plays: [], attacks: [], powers: [], retreat: [], canPass: false };
     if (s.phase !== C.GamePhase.PLAYER_TURN || player?.id !== playerId ||
       s.prompts.some(p => p.result === undefined)) return result;
     // Probe isolated copies through the same reducers that accept real actions.
@@ -194,7 +224,7 @@ class Match {
     player.hand.cards.forEach((card, handIndex) => {
       let targets = byCard.get(card.fullName);
       if (!targets) {
-        const candidates = card.superType === C.SuperType.TRAINER ? [0] : slots.flatMap((slot, i) => {
+        const candidates = card.superType === C.SuperType.TRAINER && !playsAsPokemon(card) ? [0] : slots.flatMap((slot, i) => {
           const pokemon = slot.getPokemonCard();
           if (card.superType === C.SuperType.ENERGY) return pokemon ? [i] : [];
           return card.stage === C.Stage.BASIC ? (!pokemon && i > 0 ? [i] : []) :
@@ -206,6 +236,7 @@ class Match {
       }
       if (targets.length) result.plays.push({ handIndex, slots: targets });
     });
+    slots.forEach((slot,index)=>{for(const power of cardView(slot.getPokemonCard())?.powers||[]){if(power.usable&&accepts(powerAction(playerId,slot,index,power.name)))result.powers.push({slot:index,name:power.name});}});
     result.attacks = (player.active.getPokemonCard()?.attacks || []).filter(a =>
       accepts(new C.AttackAction(playerId, a.name))).map(a => a.name);
     result.retreat = player.bench.flatMap((slot, index) => slot.getPokemonCard() &&
@@ -231,4 +262,4 @@ class Match {
   }
 }
 
-module.exports = { Match, DECKS, C, explain, optionsFor };
+module.exports = { Match, DECKS, C, explain, optionsFor, cardView, catalog, validateDeck, LIBRARY, ROSTER };

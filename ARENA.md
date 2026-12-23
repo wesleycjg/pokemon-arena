@@ -21,12 +21,13 @@ A personal couch-play fork of [RyuuPlay](https://github.com/keeshii/ryuu-play): 
 - Playable-card and target highlights come from private server projections. The server probes isolated copies through its existing rules engine, including Energy limits, evolution timing and Trainer requirements. Probes do not change the real match or settle random choices. Gestures carry the board revision they began with, so an interrupted or stale drag cannot play a different hand card.
 - The existing RyuuPlay engine owns rules and card effects. Clients cannot choose coin-flip outcomes or deck order. The TV and other player never receive private hands or prompts.
 - Two 60-card **classic practice decks**, Ember Club and Tidal Club. Both players can choose either. These are starter fixtures, not competitively balanced decks or current Standard format. In particular, the Water deck has a type advantage over Fire.
-- The TV shows public active Pokémon, HP, energies, conditions, benches, prize/hand/deck counts, a battle feed and simple attack effects. It opens or restores its room automatically; all match controls are on the phone.
+- The TV is a Three.js 3D stadium: animated Pokémon face off with attacks, elemental particles, camera movement, evolution, knockouts and winner cues. Public card overlays show HP, Energy, conditions, benches and counts. Its room opens/restores automatically; all match controls stay on the phone. Rendering is capped at 1920 pixels wide; Low graphics disables shadows. The classic 2D fallback remains at `/tv?view=classic`.
+- The Kanto collection contains one implemented card for each of the 151 original Pokémon, plus Trainer and Energy cards (190 library cards total). The phone deck builder supports search, filters, copies, saved drafts and 60-card validation. Saved decks remain on that iPhone; custom card lists are private to their owner. Both starters can be remixed. Pokémon Powers and additional effect choices are available from Battle details. Fossils and Clefairy Doll enter an empty Bench and can be discarded through their confirmed card action.
 - The phone lobby changes decks, adds/removes a built-in demo opponent, and readies each trainer. The match menu can concede with confirmation. Exit to lobby keeps the room and saved seat; leaving a room frees that seat for another trainer. Replay needs both votes and never requires a TV click.
 - Phone sleep/disconnection preserves the seat, with a saved session token and reconnect on foreground. Both phones can request Replay after the game ends or return to the same lobby.
 - Preview EAS builds and compatible OTA updates use account `wesleycjgpreview`, channel `preview`, fingerprint runtime policy and remote build numbers, following the existing PiP setup.
 
-This is a first playable preview, with a 2D TV arena. It does not yet implement 3D animated battles, arbitrary deck imports, personal card-collection management, persistent matches across server restarts, or the whole modern card pool. A card image alone does not implement its effects.
+This is a personal mixed-era classics format, with one card per original species; it does not include every printed card variant or the modern card pool. Ditto uses FireRed & LeafGreen and Mew uses Wizards Promo 9. All library cards are available without collecting packs. Deck imports, saved match recovery and cross-phone deck syncing are not implemented. See [asset and card-library credits](arena/MODEL_CREDITS.md).
 
 ## Start locally (Node 22)
 
@@ -37,6 +38,8 @@ npm ci --ignore-scripts --workspace=@ptcg/common --workspace=@ptcg/sets --worksp
 npm run arena:build
 npm ci --prefix arena --workspaces=false
 npm run arena:art
+npm run models --prefix arena
+npm run build:tv --prefix arena
 npm run arena:start
 ```
 
@@ -64,22 +67,30 @@ npm run arena:demo -- --room ABC234
 
 Optional flags: `--deck tide` and `--server http://<BC250-LAN-IP>:3000`. This external client occupies an ordinary player seat; use the built-in phone toggle for a demo that can be removed from the app.
 
-## BC-250 / CachyOS container
+## BC-250 / CachyOS and Steam
 
-With Docker and Compose installed:
+The installed BC-250 server is at `http://192.168.0.235:3000`. The isolated application lives in `/home/wes/.local/share/pokemon-arena`, including its own Node 22.24.0 runtime, 151 GLB models and 341 local image files. The user service `pokemon-arena.service` starts at login and survives closing the TV window. Matches remain memory-only.
+
+`arena/install-linux.sh` registers the service, desktop entry and `~/.local/bin/pokemon-arena-tv` launcher. It expects a built application with `runtime/bin/node`. The launcher uses the installed Edge Flatpak with a separate profile, falling back to Chromium or Firefox. It opens `/tv` in kiosk mode and supports Steam’s normal exit/overlay controls. No firmware or driver changes are needed. The game's rendering and frame rate still need the physical TV check.
+
+`arena/add-steam-shortcut.py` adds one non-Steam game, verifies a lossless VDF round trip, backs up the original file, and refuses to write while Steam is running. Existing games are preserved. `arena/register-steam-when-closed.sh` can wait for Steam to exit before registering the game. The current Steam account’s config is `~/.local/share/Steam/userdata/145500573/config/shortcuts.vdf`.
+
+Open **Pokémon Arena** in Steam. Update the iPhone from **Check for app updates → Restart**, choose **Change room** if still paired with the Mac, and scan the TV’s new QR code. From the phone lobby, choose **Kanto collection · Build a deck**. Start, replay, concede and return to the lobby from the phone. To inspect the service:
+
+```sh
+systemctl --user status pokemon-arena.service
+journalctl --user -u pokemon-arena.service --since today
+```
+
+A container is also provided; it is optional for this installation:
 
 ```sh
 ARENA_ORIGIN=http://<BC250-LAN-IP>:3000 docker compose up -d --build
 docker compose exec arena node arena/fetch-art.cjs
+docker compose exec arena node arena/fetch-models.cjs
 ```
 
-Downloaded artwork is kept in the `arena-art` volume. The server restarts automatically with Docker, but active matches are currently memory-only. The default `.local` address in Compose is only a placeholder: set `ARENA_ORIGIN` to your actual LAN address.
-
-For the TV, add a non-Steam game in Steam with executable `/usr/bin/bash` and launch options containing the absolute path to `arena/launch-tv.sh`. The script opens Chromium or Firefox in kiosk mode. Keep the server running separately. No BC-250 firmware changes or GPU-specific code are needed for this browser-based TV view.
-
-The container and Steam launch scripts are supplied for deployment; they still require verification on the actual BC-250.
-
-The interactive phone board needs the updated Arena server for playable-card highlights. Older servers still accept tap/drag actions with normal server validation, but the app shows an update notice and does not claim those cards are playable. Restarting the memory-only server clears existing rooms; create a new room from the TV afterwards.
+The image builds the TV bundle. Downloaded images/models persist in `arena-art` and `arena-models` volumes. The Compose `.local` address is a placeholder; set the actual LAN address. The container recipe has not been run on the BC-250; its deployed installation uses the user service above.
 
 ## iOS app / EAS
 
@@ -122,7 +133,9 @@ The [card-focus and play-effects OTA](https://expo.dev/accounts/wesleycjgpreview
 
 The [card-back sizing correction](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/4bfbabc7-30b7-4898-81c5-d78e1d4d8a8c) was published on 23 December 2026. Update `01a2a044-2f05-79bc-a415-26437323083a` was verified at the preview endpoint for the unchanged build-3 runtime. The bundled image had retained its intrinsic 660 × 921 dimensions behind a smaller clipped frame. Explicit 100% width/height and contain scaling now fit the complete artwork in deck piles, prize choices and animated backs. TypeScript, lint and iOS export pass. Apply through **Check for app updates → Restart**; no reinstall or server restart is needed.
 
-The latest [focused Pokémon details OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/d3b2e840-2c2a-4ad5-b12f-0575853c725d) was published on 23 December 2026. Update `01a2a21d-7495-7de3-bebf-5d6fc22aca98` was verified at the preview endpoint with the unchanged build-3 runtime. It replaces overlapping card overlays with an opaque details panel: compact Pokémon artwork, HP and attached Energy, selectable attacks and a fixed action button. Full-card artwork and the Bench retreat picker have separate views. All 39 mobile tests, TypeScript, lint and iOS export pass. Apply through **Match menu → Check for app updates → Restart**; no reinstall or server restart is needed. The final appearance still needs a physical-iPhone playtest.
+The [focused Pokémon details OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/d3b2e840-2c2a-4ad5-b12f-0575853c725d) was published on 23 December 2026. Update `01a2a21d-7495-7de3-bebf-5d6fc22aca98` was verified at the preview endpoint with the unchanged build-3 runtime. It replaces overlapping card overlays with an opaque details panel: compact Pokémon artwork, HP and attached Energy, selectable attacks and a fixed action button. Full-card artwork and the Bench retreat picker have separate views. All 39 mobile tests, TypeScript, lint and iOS export pass. Apply through **Match menu → Check for app updates → Restart**; no reinstall or server restart is needed. The final appearance still needs a physical-iPhone playtest.
+
+The [Kanto deck-builder OTA](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/b6fea462-6794-45a2-a896-eda1a668ec54) was published on 23 December 2026. Update `01a2a247-e97d-7cb7-9482-1daa63594e6b` was verified at the preview endpoint with the unchanged build-3 runtime. It adds the 151-species library, saved deck building, Pokémon Powers and additional effect choices, including Fossil placement and discard. Apply **Check for app updates → Restart**; no reinstall is needed. The BC-250 server supplies the library, local artwork and rules. Change room and scan the new TV code if the phone is still paired with the Mac.
 
 Build 3 and its first OTA were published from an isolated copy of `mobile/`, avoiding the upstream simulator's separate monorepo dependencies. Use the same layout for subsequent releases. From the repository root:
 
@@ -146,6 +159,8 @@ npm run lint
 npm run export:ios
 node --experimental-strip-types --test test/*.test.mjs
 ```
+
+The stadium/library release passes `arena:verify` (243 common-engine specs, 516 card-set specs and 23 Arena tests), 41 mobile tests, native TypeScript, lint, iOS export and the TV bundle build. Added coverage checks all 151 species, valid custom decks, owner-only deck lists, Rain Dance destinations, damage-transfer limits, Mew’s effects, Fossil/Doll placement and discard, and TV attack/knockout ordering. All 151 GLBs were checked for valid containers, meshes and animation clips. Live HTTP and Socket.IO checks against `192.168.0.235` verified the TV route, model/card assets, the 151/190 catalogue, custom decks, private hands, reconnect, QR generation and phone rematches. Steam’s existing game entries were preserved with a backup before adding Pokémon Arena and restarting its launcher service. No browser rendering test was run: Wesley chose to check the stadium on the TV. GPU frame rate and the final TV appearance remain unverified.
 
 The Arena tests exercise private-state projections, prompt ownership, duplicate-selection rejection, turn and energy rules, seat credentials, revision guards, duplicate action retries, four complete matches, and real Socket.IO clients reconnecting to the same private hand. Legal-move tests verify that probing leaves the full live state unchanged and that highlights follow Energy attachment, evolution and Bench requirements. The focused-details redesign passed all 39 mobile tests, native TypeScript, lint and iOS export. New selection tests confirm that inspecting an unavailable move cannot enable the fixed action button, and that live legal-move changes disable a previous selection. The earlier card-focus and play-effects release passed all 37 mobile tests, native TypeScript, lint and iOS export. New tests cover exact Energy destinations, before/after evolution art, public Trainer reveals, paid retreat timing including identical Pokémon, promotion, turn announcements, and cosmetic queues that preserve attack/knockout sequencing without blocking choices. The earlier shuffle/draw/prize-reveal release passed all 30 mobile tests, native TypeScript, lint and iOS export. Its additional coverage checks actual private hand arrivals, duplicate cards, last-prize reveals before results, reconnection resets, and live Energy/HP mapping for duplicate Bench Pokémon on either player side. A full engine game validates owner-only prize and draw reveals. The earlier prize/knockout release passed all 23 mobile tests, native TypeScript, lint and iOS export. Tests exercise six-to-one hidden prize selection against the real engine, single/multiple selection validation, immediate knockout cues on both player projections, and blocking choices until the elimination cue completes. The earlier attack/interaction release passed 18 mobile tests and 12 Arena tests. The phone-control release passed all 15 Arena tests, native TypeScript, lint and iOS export. Mobile tests cover setup, legal/smart drop targets, compact Energy layout, accurate End Turn notices, the expanding fan, attack deduplication, reconnect/rematch resets, delayed attack payments, knockout feedback and win/loss/draw outcomes. Two complete engine matches exercise the mobile attack feed. Socket tests verify demo Replay acceptance and preserved seats; server tests require both votes and reject rematches during play. Additional real-socket coverage runs the entire phone-only solo flow: add demo, start, concede, replay, lobby, deck change, remove demo, human join, leave and rejoin. TV tests verify automatic hosting, resume and expired-room recovery without clicks. Passing these does not replace a two-iPhone/TV hardware playtest; new gesture and animation changes still require physical-device verification.
 

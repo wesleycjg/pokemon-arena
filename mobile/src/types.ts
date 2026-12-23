@@ -1,6 +1,7 @@
 export type Card = {
   name: string; fullName: string; kind: 'POKEMON' | 'ENERGY' | 'TRAINER';
-  stage?: string; evolvesFrom?: string; hp?: number; types: string[];
+  stage?: string; evolvesFrom?: string; hp?: number; types: string[]; playsAsPokemon?:boolean;
+  powers?: {name:string;text:string;usable:boolean}[];
   attacks: { name: string; damage: string; text: string; cost: string[] }[];
   text: string; retreat: number; weakness: string[];
 };
@@ -8,13 +9,15 @@ export type Slot = { card: Card | null; hp: number; damage: number; energy: Card
 export type Player = { id: number; name: string; active: Slot; bench: Slot[]; hand?: Card[];
   handCount: number; deckCount: number; prizes: number; discard: Card[] };
 export type Target = { player: number; slot: number; index: number };
-export type Choice = { value: number | Target; label: string; card?: Card | null };
+export type ChoiceValue = number | Target | {index:number;name:string} | {from?:Target;to:Target;index?:number};
+export type Choice = { value: ChoiceValue; label: string; card?: Card | null };
 export type Prompt = { id: number; type: string; message: string; min: number; max: number;
   allowCancel: boolean; options: Choice[]; cards: Card[]; cost: string[] };
 export type Game = { phase: string; turn: number; activePlayer: number; winner: number | 'draw' | null;
-  legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[]; retreat: number[]; canPass: boolean };
+  legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[]; powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean;
+  deckBuilder?:boolean;customDeck?:{name:string;cards:string[]}|null;
   canReplayFromPhone?: boolean; phoneControls?: boolean; replayPlayerIds?: number[];
-  players: {id:number; name:string; deck:string; ready:boolean; online:boolean; isDemo?: boolean}[]; game: Game | null };
+  players: {id:number; name:string; deck:string; deckName?:string; ready:boolean; online:boolean; isDemo?: boolean}[]; game: Game | null };
 export type Session = { server: string; code: string; token: string };

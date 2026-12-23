@@ -23,7 +23,7 @@ export function availableSlots(game: Game, player: Player, handIndex: number, se
   if (game.legalMoves) return game.legalMoves.plays.find(p => p.handIndex === handIndex)?.slots || [];
   // Older servers remain playable, but their structural targets are not presented
   // as legal-move highlights. The server still validates every submitted move.
-  if (card.kind === 'TRAINER') return [0];
+  if (card.kind === 'TRAINER' && !card.playsAsPokemon) return [0];
   return [player.active, ...player.bench].flatMap((slot, i) => {
     if (card.kind === 'ENERGY') return slot.card ? [i] : [];
     if (card.stage === 'BASIC') return i > 0 && !slot.card ? [i] : [];
@@ -67,7 +67,7 @@ export function playBlockedReason(game: Game, player: Player, index: number, set
       `This evolves from ${card.evolvesFrom}. Put ${card.evolvesFrom} in play first.`;
   }
   if (card.kind === 'ENERGY') return 'Energy attachment is not available now. You can attach one Energy from your hand each turn.';
-  if (card.kind === 'POKEMON' && player.bench.every(slot => slot.card)) return 'Your Bench is full.';
+  if ((card.kind === 'POKEMON' || card.playsAsPokemon) && player.bench.every(slot => slot.card)) return 'Your Bench is full.';
   if (card.name === 'Switch' && !player.bench.some(slot => slot.card)) return 'Switch needs a Pokémon on your Bench.';
   return 'This card cannot be played right now. Tap it to check its requirements.';
 }

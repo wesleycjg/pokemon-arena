@@ -1,3 +1,5 @@
+(() => {
+if (location.pathname === '/tv' && !location.search?.includes('view=classic')) { import('/dist/tv.js').catch(() => {document.querySelector('#app').textContent = 'Build the TV renderer with npm run build:tv in arena, then reload.';}); return; }
 /* The TV only receives the public projection; all match controls live in the phone app. */
 const app = document.querySelector('#app');
 const connection = document.querySelector('#connection');
@@ -127,3 +129,5 @@ socket.on('disconnect', () => { connection.textContent = '○ Reconnecting…'; 
 socket.on('connect_error', () => { connection.textContent = '○ Trying to connect…'; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !socket.connected) socket.connect(); });
 fetch('/api/info').then(r=>r.json()).then(result=>{ info=result; render(); socket.connect(); }).catch(()=>{ app.textContent='Cannot reach the arena. Refresh to try again.'; });
+
+})();

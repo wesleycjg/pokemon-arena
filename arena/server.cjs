@@ -5,7 +5,7 @@ const path = require('node:path');
 const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 const { Rooms } = require('./rooms.cjs');
-const { DECKS, explain } = require('./engine.cjs');
+const { DECKS, explain, catalog } = require('./engine.cjs');
 const { createRoomDemo } = require('./room-demo.cjs');
 
 function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900 } = {}) {
@@ -22,7 +22,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'no-referrer');
-    res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     next();
   });
   const addresses = () => Object.values(networkInterfaces()).flat()
@@ -32,6 +32,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
     decks: DECKS.map(({ cards, ...d }) => ({ ...d, count: cards.length })),
     addresses: process.env.ARENA_ORIGIN ? [process.env.ARENA_ORIGIN] : addresses()
   }));
+  app.get('/api/catalog', (_req,res)=>res.json(catalog()));
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {
@@ -45,7 +46,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
     } catch { res.status(400).send('Invalid room link.'); }
   });
   app.use(express.static(path.join(__dirname, 'public')));
-  app.get('/tv', (_req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+  app.get('/tv', (_req, res) => res.sendFile('index.html', {root:path.join(__dirname,'public')}));
   const demo = createRoomDemo(rooms, broadcast, demoDelayMs);
 
   function broadcast(room) {

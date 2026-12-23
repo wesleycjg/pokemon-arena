@@ -55,7 +55,7 @@ export function activeCandidates(prompt: Prompt, player: Player): {target: Targe
   return prompt.options.flatMap(option => {
     const target = option.value;
     // The engine's BOTTOM_PLAYER is always the viewer's side, regardless of player id.
-    if (typeof target === 'number' || target.player !== 2 || target.slot !== 2) return [];
+    if (typeof target === 'number' || !('player' in target) || target.player !== 2 || target.slot !== 2) return [];
     const slot = player.bench[target.index];
     return slot?.card ? [{target, slot}] : [];
   });

@@ -1,5 +1,5 @@
 const { randomInt, randomUUID } = require('node:crypto');
-const { Match, DECKS } = require('./engine.cjs');
+const { Match, DECKS, validateDeck } = require('./engine.cjs');
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
@@ -101,8 +101,15 @@ class Rooms {
   }
   configure(room, identity, input) {
     this.requirePlayer(identity); this.requireLobby(room);
-    if (!DECKS.some(deck => deck.id === input.deck)) throw new Error('Choose a starter deck.');
-    identity.player.deck = input.deck; identity.player.ready = false;
+    if(input.customDeck){
+      const {name,cards}=input.customDeck;
+      if(typeof name!=='string'||!name.trim()||name.trim().length>32)throw Error('Name your deck using 1–32 characters.');
+      identity.player.customDeck={name:name.trim(),cards:validateDeck(cards)};identity.player.deck='custom';
+    }else{
+      if (!DECKS.some(deck => deck.id === input.deck)) throw new Error('Choose a deck.');
+      identity.player.deck = input.deck;identity.player.customDeck=null;
+    }
+    identity.player.ready = false;
     this.changed(room);
   }
   demo(room, identity, input) {
@@ -112,7 +119,8 @@ class Rooms {
     if (input.enabled) {
       if (demo) return;
       if (room.players.length >= 2) throw new Error('The other seat belongs to a trainer.');
-      const player = this.join(room, 'Arena Demo', input.deck || 'ember', randomUUID());
+      const player = this.join(room, 'Arena Demo', input.deck==='custom'?'ember':input.deck || 'ember', randomUUID());
+      if(input.deck==='custom'&&identity.player.customDeck){player.customDeck={name:identity.player.customDeck.name,cards:identity.player.customDeck.cards.slice()};player.deck='custom';}
       player.isDemo = true; player.online = 1;
     } else if (demo) room.players = room.players.filter(player => player !== demo);
     for (const player of room.players) player.ready = false;
@@ -133,8 +141,8 @@ class Rooms {
   }
   view(room, identity) {
     return { code: room.code, role: identity.role, playerId: identity.playerId,
-      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, replayPlayerIds: [...room.replayPlayerIds],
-      players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
+      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
+      players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };
   }
 }

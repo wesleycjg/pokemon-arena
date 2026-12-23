@@ -22,6 +22,12 @@ function resolveChoice(game, me, prompt) {
     const numeric = options.filter(o => /^\d+$/.test(o.label));
     return (numeric.length ? numeric.sort((a, b) => Number(b.label) - Number(a.label))[0] : options[0])?.value;
   }
+  if(prompt.type==='Choose attack')return options[0]?.value ?? (prompt.allowCancel?null:undefined);
+  if(prompt.type==='Order cards')return options.map(o=>o.value);
+  if(['Attach energy','Move energy','Move damage'].includes(prompt.type)){
+    if(prompt.allowCancel)return null;
+    return options.slice(0,prompt.min).map(o=>o.value);
+  }
   if (prompt.type === 'Choose energy' && prompt.cost.length) {
     const selected = [], remaining = [...options];
     for (const cost of [...prompt.cost.filter(t => t !== 'COLORLESS'), ...prompt.cost.filter(t => t === 'COLORLESS')]) {

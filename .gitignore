@@ -14,6 +14,7 @@ node_modules
 
 # Local assets are downloaded during installation, not redistributed in the fork.
 /arena/public/art/
+/arena/public/models/
 /mobile/.expo/
 /mobile/ios/
 /mobile/android/
