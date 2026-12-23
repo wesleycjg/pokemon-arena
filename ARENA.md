@@ -84,7 +84,22 @@ The phone and TV share Bai Jamjuree regular body text, bold italic headings and 
 
 ## Solo practice with Arena Demo
 
-Open the TV arena and join its code from one iPhone. In the phone lobby, tap **Add a demo opponent**, then **I’m ready to battle**. The demo uses the same starter-deck type as your selection when added, avoiding an automatic Fire/Water disadvantage. It chooses opening Pokémon, plays cards, attaches Energy, attacks and resolves its prompts, with a short pause between moves. After a match, **Replay** starts another game because the demo automatically accepts. **Exit to lobby** lets you change decks or **Remove demo · play with Taryn** so the other iPhone can join the same room.
+Open the TV arena and join its code from one iPhone. In the phone lobby, tap **Play with a demo opponent**, then **Ready to battle**. The demo picks from ten 60-card practice decks in a shuffled cycle. Each deck appears once before the pool reshuffles, with no consecutive repeat at a cycle boundary. The first deck is shown in the lobby; subsequent **Replay** games and games started after **Exit to lobby** rotate automatically. Your own selected deck stays unchanged. The demo chooses opening Pokémon, plays cards, attaches matching Energy, attacks and resolves its prompts, with a short pause between moves. It automatically accepts Replay. Remove the demo in the lobby to let Taryn's iPhone join the same room.
+
+| Practice deck | Featured Pokémon |
+|---|---|
+| Ember 151 | Charizard ex, Magmar, Rapidash |
+| Tidal 151 | Blastoise ex, Dewgong, Lapras |
+| Verdant Garden | Venusaur ex, Scyther, Pinsir |
+| Thunder Circuit | Raichu, Zapdos ex, Magneton |
+| Psychic Masters | Alakazam ex, Hypno, Mewtwo |
+| Lavender Haunting | Gengar, Slowbro, Mr. Mime |
+| Boulder Brawlers | Machamp, Onix, Hitmonlee, Hitmonchan |
+| Toxic Royalty | Nidoking, Arbok ex |
+| Safari Stampede | Kangaskhan ex, Snorlax, Tauros, Dodrio |
+| Dragon Sky | Dragonite, Pidgeot |
+
+These decks are practice fixtures, separate from starter packs and owned collections. Rotation state stays with the room, so reconnecting does not pick another deck. Duplicate demo/Ready/Replay requests do not consume another selection. The opponent's private hand and deck list are not exposed to the human phone or TV.
 
 The built-in demo uses only its private projection and the same command validation as a phone. It pauses while no human is online. It is a simple practice opponent for the supported decks, not a competitive AI. No terminal command is needed for routine solo play.
 
@@ -360,3 +375,12 @@ TypeScript and Expo lint pass. EAS exported and published both iOS bundles with 
 Each Pokémon entry shows its three-digit Kanto Pokédex number beneath the artwork and above its name, such as **#001** for Bulbasaur. Alternate artwork, ex and shiny prints share the species number. Trainer and Energy entries have no Pokédex label. VoiceOver includes the number, and the existing cached catalog supplies it offline.
 
 TypeScript and Expo lint pass. All 217 Pokémon prints were checked against the Kanto roster, and the remaining 30 cards correctly have no Pokédex number. Both iOS bundles exported and published with unchanged native fingerprints. Preview delivery was verified for build 4 update `01a2a508-29be-755f-a9d3-74196517108b` (group `60cf95ea-c8b0-4e25-afe8-b7dc293effcd`) and build 3 update `01a2a508-ad26-7121-91e6-76bddc7e38e4` (group `74cd84c1-9493-49a6-a708-162bf0b25c1e`). Apply **Settings → Check for app updates → Restart**. No server restart or room reset was required.
+
+
+## Rotating demo decks — 23 December 2026
+
+The built-in practice opponent has ten themed 60-card decks: the two existing starters plus Venusaur, Raichu/Zapdos, Alakazam, Gengar, Machamp, Nidoking/Arbok, Safari and Dragonite teams. A room-local shuffled bag uses every deck once before reshuffling, avoids adjacent repeats across cycles, and rotates on phone Replay or a new game through the lobby. The initial lobby preview is retained when the first game starts. Duplicate commands, waiting replay votes and reconnects do not select another deck. All human ownership checks remain in place; no collection cards, packs or points are awarded by practice deck selection. Mixed-type Energy choices now reduce an actual printed attack-cost deficit instead of checking only the number of attachments.
+
+All 276 Arena tests pass locally and in the isolated release container. Added checks cover legal deck sizes/copies, evolution parents, sufficient Basic Pokémon, supported Energy types, complete no-repeat cycles, unchanged human decks/ownership, private projections, lobby/replay behavior and twenty complete seeded battles across all ten decks. The real Socket.IO phone-control test verifies a different demo deck after Replay. No mobile code or native dependency changed, so existing iPhone previews already support this feature.
+
+Release `20261223T223747Z-demo-rotation` is built and staged. Activation awaits permission to restart the connected Arena service and clear its in-memory room.

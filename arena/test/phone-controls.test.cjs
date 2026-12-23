@@ -35,9 +35,11 @@ test('a phone can run solo games, concede, replay, change decks and free the dem
   assert.ok((await rpc(phone,'concede')).ok,'conceding also works during opening choices');
   await until(()=>phone.state?.game?.phase==='FINISHED');
   assert.equal(phone.state.game.winner,demoId);assert.deepEqual(phone.state.game.waitingFor,[]);
-  const match=room.match;
+  const match=room.match,demoDeck=room.players.find(p=>p.isDemo).demoDeckId;
   assert.ok((await rpc(phone,'rematch')).ok);
   await until(()=>room.match!==match&&phone.state?.game?.phase==='SETUP');
+  assert.notEqual(room.players.find(p=>p.isDemo).demoDeckId,demoDeck);
+  assert.equal(phone.state.players.find(p=>p.isDemo).deckName,room.players.find(p=>p.isDemo).customDeck.name);
   assert.equal(phone.state.code,hosted.code);assert.equal(phone.state.playerId,humanId);
   assert.ok((await rpc(phone,'concede')).ok);
   assert.ok((await rpc(phone,'lobby')).ok);

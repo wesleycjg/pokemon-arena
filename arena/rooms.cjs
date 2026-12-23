@@ -1,9 +1,22 @@
 const { randomInt, randomUUID } = require('node:crypto');
 const { Match, DECKS, validateDeck } = require('./engine.cjs');
+const { nextDemoDeck } = require('./demo-decks.cjs');
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
-  constructor({collections=null}={}) { this.rooms = new Map();this.collections=collections; }
+  constructor({collections=null,demoRandom=randomInt}={}) { this.rooms = new Map();this.collections=collections;this.demoRandom=demoRandom; }
+  prepareDemoDeck(room, player) {
+    const deck=nextDemoDeck(room.demoRotation ||= {},this.demoRandom);
+    player.deck='custom';player.demoDeckId=deck.id;
+    player.customDeck={name:deck.name,cards:deck.cards.slice()};player.demoDeckPending=true;
+  }
+  startMatch(room) {
+    room.players.forEach(p=>this.verifyDeck(p));
+    for(const player of room.players)if(player.isDemo&&!player.demoDeckPending)this.prepareDemoDeck(room,player);
+    const match=new Match(room.players);
+    for(const player of room.players)if(player.isDemo)player.demoDeckPending=false;
+    return match;
+  }
   verifyDeck(player){if(this.collections&&!player.isDemo){if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');this.collections.assertDeck(player.profileId,player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[]);player.name=this.collections.summary(player.profileId).name;}}
   linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
   create({trustedHost=false}={}) {
@@ -53,7 +66,7 @@ class Rooms {
     if (room.match) return;
     this.verifyDeck(identity.player);
     identity.player.ready = true;
-    if (room.players.length === 2 && room.players.every(p => p.ready)){room.players.forEach(p=>this.verifyDeck(p));room.match = new Match(room.players);}
+    if (room.players.length === 2 && room.players.every(p => p.ready))room.match = this.startMatch(room);
     room.revision++;
     room.updated = Date.now();
   }
@@ -75,8 +88,7 @@ class Rooms {
       if (room.replayPlayerIds.includes(identity.playerId)) return;
       const votes = [...room.replayPlayerIds, identity.playerId];
       if (room.players.length === 2 && room.players.every(player => votes.includes(player.id))) {
-        room.players.forEach(p=>this.verifyDeck(p));
-        const next = new Match(room.players);
+        const next = this.startMatch(room);
         room.match = next;
         room.replayPlayerIds = [];
         for (const player of room.players) player.requests.clear();
@@ -125,9 +137,9 @@ class Rooms {
     if (input.enabled) {
       if (demo) return;
       if (room.players.length >= 2) throw new Error('The other seat belongs to a trainer.');
-      const player = this.join(room, 'Arena Demo', input.deck==='custom'?'ember':input.deck || 'ember', randomUUID());
-      if(input.deck==='custom'&&identity.player.customDeck){player.customDeck={name:identity.player.customDeck.name,cards:identity.player.customDeck.cards.slice()};player.deck='custom';}
+      const player = this.join(room, 'Arena Demo', 'ember', randomUUID());
       player.isDemo = true; player.online = 1;
+      this.prepareDemoDeck(room,player);
     } else if (demo) room.players = room.players.filter(player => player !== demo);
     for (const player of room.players) player.ready = false;
     this.changed(room);

@@ -1,13 +1,17 @@
 // A practice opponent for the supported Arena decks. It receives only its
 // own phone projection, and every move still goes through normal server checks.
 function canPay(types, cost) {
+  return energyMissing(types,cost)===0;
+}
+function energyMissing(types, cost) {
   const remaining = [...types];
+  let missing=0;
   for (const type of cost.filter(t => t !== 'COLORLESS')) {
     const index = remaining.indexOf(type);
-    if (index < 0) return false;
-    remaining.splice(index, 1);
+    if (index < 0) missing++;
+    else remaining.splice(index, 1);
   }
-  return remaining.length >= cost.filter(t => t === 'COLORLESS').length;
+  return missing+Math.max(0,cost.filter(t=>t==='COLORLESS').length-remaining.length);
 }
 function attackPower(slot) {
   if (!slot?.card || slot.conditions.some(c => ['ASLEEP', 'PARALYZED'].includes(c))) return -1;
@@ -78,12 +82,15 @@ function chooseDemoMove(game, playerId) {
   if (evolution) return play(evolution);
   const basic = plays.find(p => me.hand[p.handIndex].kind === 'POKEMON' && me.hand[p.handIndex].stage === 'BASIC');
   if (basic && me.bench.filter(s => s.card).length < 3) return play(basic);
-  const energy = plays.find(p => me.hand[p.handIndex].kind === 'ENERGY');
-  if (energy && !(me.active.card?.name==='Blastoise ex'&&me.active.energy.length>=2&&me.hand.filter(c=>c.kind==='ENERGY'&&c.types.includes('WATER')).length<=2)) {
-    const slots = [me.active, ...me.bench];
-    const wantsEnergy = slot => slot.card && slot.energy.length < Math.max(...slot.card.attacks.map(a => a.cost.length), 1);
-    const target=energy.slots.find(i=>wantsEnergy(slots[i]));
-    if(target!==undefined)return play(energy,target);
+  const energies=plays.filter(p=>me.hand[p.handIndex].kind==='ENERGY');
+  if (!(me.active.card?.name==='Blastoise ex'&&me.active.energy.length>=2&&me.hand.filter(c=>c.kind==='ENERGY'&&c.types.includes('WATER')).length<=2)) {
+    const slots=[me.active,...me.bench];
+    for(let i=0;i<slots.length;i++){
+      const slot=slots[i];if(!slot.card)continue;
+      const before=slot.energy.flatMap(c=>c.types);
+      const energy=energies.find(candidate=>candidate.slots.includes(i)&&slot.card.attacks.some(a=>energyMissing([...before,...me.hand[candidate.handIndex].types],a.cost)<energyMissing(before,a.cost)));
+      if(energy)return play(energy,i);
+    }
   }
   const bill = plays.find(p => ['Bill',"Bill’s Transfer","Bill's Transfer","Daisy's Help",'Energy Sticker',"Giovanni’s Charisma","Giovanni's Charisma"].includes(me.hand[p.handIndex].name));
   if (bill && me.deckCount > 4 && me.hand.length < 10) return play(bill);
