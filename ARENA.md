@@ -464,3 +464,9 @@ Phase 4 verification: 298 local Arena tests, 123 mobile tests, TypeScript and Ex
 Phase 4 activated on 24 December 2026 after backup `collection-20261224T144004685146Z.sqlite`. Release/image/browser tag: `20261224T-phase4-league`; implementation commit `6df0299`. All 298 isolated Linux tests pass. Native export, embedded presentation and runtime self-tests pass. Existing tables and migration timestamps were preserved; only the normal `pip_last_sync` timestamp may advance. Public health is healthy and `tv.js` SHA-256 is `c1891e1e9c2ec4fed2a4468534e5a75b483effe951358029feb4b1143a7aafbf`. BC-250 installation remains pending.
 
 Phase 4 phone OTAs published and manifest-delivery verified on preview: build 3 update `01a2a87f-43f6-788e-8947-e685bb3ef2f2` (group `7369d424-4ace-4eed-81b3-a7e57901d457`, runtime `f04786bd85b81214ea198c062bc264f102c811d0`); build 4 update `01a2a87f-cf82-7745-8f7a-3847494612ec` (group `785a2c0f-37aa-4cdd-8c35-f20a90acf57d`, runtime `e388621163c155240fe0af9bfcdcb504c98c7d62`); no reinstall required.
+
+### Opponents and coaching — Phase 5
+
+Practice lobbies expose Gentle, Standard and Tactical with server validation; Brock remains Standard. The private-view policy now plans mixed Energy and future visible evolutions, holds Blastoise ammunition, prioritizes deck attackers and legal knockouts, supports Bench attacks/healing, and uses tactical retreats. It cannot inspect hidden cards or future outcomes. The existing action budget bounds support loops. Match menu adds an optional, locally saved beginner coach that describes legal actions without executing them or resizing the arena. No database or economy change.
+
+303 local Arena suite tests plus the phone/TV difficulty flow and 125 mobile tests pass, with TypeScript, Expo lint and TV build. Remaining device checks are recorded in ROADMAP.md.

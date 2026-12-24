@@ -129,7 +129,7 @@ func lobby():
 		var y = 660+i*80
 		text("0"+str(i+1),Vector2(110,y),32,muted)
 		text(p.get("name","Waiting for a trainer"),Vector2(180,y),29)
-		text(p.get("deckName","Join with your iPhone"),Vector2(180,y+28),18,muted)
+		text((str(room.get("opponentDifficulty","standard"))+" · " if p.get("isDemo",false) else "")+p.get("deckName","Join with your iPhone"),Vector2(180,y+28),18,muted)
 	panel(Rect2(1440,235,410,595))
 	text("JOIN FROM YOUR IPHONE",Vector2(1480,290),20,muted)
 	text(room.code,Vector2(1480,365),62,gold)

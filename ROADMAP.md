@@ -64,7 +64,17 @@ Physical checks pending: two iPhones starting/resuming a series, readable score 
 
 ## Phase 5 — Opponents and coaching
 
-Selectable difficulty, Energy planning, tactical retreats and deck-specific strategies. Beginner coaching uses only the requesting player's visible state and legal actions, never hidden opponent cards or future random outcomes.
+**Implemented; release verification and activation in progress.**
+
+- Solo practice lobbies offer Gentle, Standard and Tactical. Selection is validated by the server, visible on both TVs, retained across rematches/reconnects and locked during a match. Two-human play is unaffected. Brock uses fixed Standard difficulty.
+- Gentle retains straightforward play. Standard plans Energy against attack costs and visible evolution cards, prefers each deck's developed attackers, preserves Water ammunition for Blastoise ex, supports Alakazam's Bench attacks and uses useful healing. Tactical additionally prioritizes visible knockouts and retreats from danger into ready attackers. These are bounded heuristics, not an optimal-play claim; damage estimates use printed values and cannot predict coin flips.
+- Opponents receive only their own phone projection and use the same legal command checks as humans. Existing turn budgets prevent endless support-action loops. No hidden opponent hand, deck order or random outcome is available to the policy.
+- Match menu → Beginner coach enables explanatory hints without auto-playing. It uses only that phone's visible cards, prompts and server-listed legal moves, stays within the existing hint rail and saves the preference on the iPhone. Coaching is optional and defaults off.
+- No database or economy change. Existing badges, collections, owned decks, points and packs remain intact.
+
+Local validation: 303 full-suite Arena tests plus the added phone/TV difficulty flow, 125 mobile tests, TypeScript, lint and TV bundle build pass. Seeded Gentle/Tactical games cover mixed Energy, Bench attackers and gym decks; the normal ten-deck rotation suite also runs the improved Standard policy. Tests guard private-information access and validate reconnect/retry/lobby constraints.
+
+Physical checks pending: selecting difficulty on an iPhone, coach toggle persistence/readability/dismissal, comparing play styles over several real games, Silk performance, and BC-250 lobby labels when available.
 
 ## Phase 6 — Match insights
 

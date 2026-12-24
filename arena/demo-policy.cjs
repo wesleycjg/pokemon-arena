@@ -64,7 +64,7 @@ function resolveChoice(game, me, prompt) {
   return prompt.allowCancel ? null : undefined;
 }
 
-function chooseDemoMove(game, playerId) {
+function baselineMove(game, playerId) {
   if (!game || game.phase === 'FINISHED') return null;
   const me = game.players.find(p => p.id === playerId);
   if (!me?.hand) return null;
@@ -111,4 +111,9 @@ function chooseDemoMove(game, playerId) {
   return legal.canPass ? {type: 'pass'} : null;
 }
 
+function chooseDemoMove(game,playerId,options={}){
+ const baseline=baselineMove(game,playerId),me=game?.players.find(p=>p.id===playerId);
+ if(!baseline||options.difficulty==='gentle'||game.prompts.length||game.phase!=='PLAYER_TURN')return baseline;
+ return require('./opponent-strategy.cjs').strategicMove(game,me,{difficulty:'standard',...options},baseline);
+}
 module.exports = {chooseDemoMove};

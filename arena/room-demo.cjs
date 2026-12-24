@@ -17,13 +17,13 @@ function createRoomDemo(rooms, broadcast, delayMs = 900) {
     else if (game.phase === 'FINISHED') {if (room.replayPlayerIds.includes(player.id)) return; event = 'rematch';}
     else {
       try {
-        const move = chooseDemoMove(game, player.id);
-        if (!move) return;
         const key = `${game.turn}:${game.activePlayer}`;
         let budget = turns.get(room);
         if (!budget || budget.match !== room.match || budget.key !== key) {
-          budget = {match: room.match, key, count: 0}; turns.set(room, budget);
+          budget = {match: room.match, key, count: 0,usedPowers:[]}; turns.set(room, budget);
         }
+        const move=chooseDemoMove(game,player.id,{difficulty:room.challenge?'standard':room.opponentDifficulty||'standard',deckId:player.demoDeckId,usedPowers:budget.usedPowers});
+        if(!move)return;
         payload = move.type !== 'resolve' && budget.count >= 24 && game.legalMoves?.canPass ? {type: 'pass'} : move;
         event = 'move';
       } catch {blocked.set(room, room.revision); return;}
@@ -35,7 +35,7 @@ function createRoomDemo(rooms, broadcast, delayMs = 900) {
       if (room.revision !== revision || !room.players.some(p => !p.isDemo && p.online)) {schedule(room); return;}
       try {
         rooms[event](room, identity, {...payload, revision, requestId: randomUUID()});
-        if (event === 'move') turns.get(room).count++;
+        if (event === 'move'){turns.get(room).count++;if(payload.type==='power')turns.get(room).usedPowers.push(`${payload.slot}:${payload.name}`);}
         broadcast(room);
       } catch {blocked.set(room, room.revision);}
     }, delayMs);

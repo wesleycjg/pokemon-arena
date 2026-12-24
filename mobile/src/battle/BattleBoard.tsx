@@ -1,3 +1,5 @@
+import {coachTip} from './coach';
+import {useBattlePreferences} from '../useBattlePreferences';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,6 +66,7 @@ function SheetHeader({close, light = false}: {close: () => void; light?: boolean
 export function BattleBoard(props: Props) {
   const {room, game, me, rival, server, connected, busy} = props;
   const {width: screenWidth, height: screenHeight} = useWindowDimensions();
+  const {preferences,change:changePreference,error:preferenceError}=useBattlePreferences();
   const compact = screenHeight < 780;
   const [boardSize, setBoardSize] = useState({width: screenWidth, height: 340});
   const [rootHeight, setRootHeight] = useState(screenHeight - 90);
@@ -209,7 +212,7 @@ export function BattleBoard(props: Props) {
       `Release to ${drag.card.kind === 'ENERGY' ? 'attach Energy to' : drag.card.evolvesFrom ? 'evolve' : 'place in'} ${hoveredSlot?.card?.name || (hover === 0 ? 'your Active Spot' : `Bench ${hover}`)}`);
 
   const help = dragInstruction || (mulligan ? 'No Basic Pokémon in this draw. Your opening hand is being reshuffled.' : !confident && game.phase === 'PLAYER_TURN' ? 'This arena needs the server update for playable-card highlights.' :
-    opening ? status : prompt && !isActiveChoice(prompt) ? prompt.message : canAct ? 'Slide your hand to read each card. Lift a glowing card to play it.' : null);
+    opening ? status : prompt && !isActiveChoice(prompt) ? prompt.message : canAct ? preferences.coach?coachTip(game,me.id):'Slide your hand to read each card. Lift a glowing card to play it.' : null);
   const hint = props.error || (help !== dismissedHint ? help : null);
   const dismissHint = () => {if (props.error) props.clearError(); else setDismissedHint(help);};
   const trainerPlaying = feedback.cue?.kind === 'move' && feedback.cue.action === 'trainer';
@@ -323,6 +326,10 @@ export function BattleBoard(props: Props) {
             {!!game.stadium&&<ActionButton title={`Use ${game.stadium.name}`} secondary disabled={!canAct||!game.legalMoves?.canUseStadium} onPress={()=>{void props.act({type:'stadium',revision:room.revision});}}/>}
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Collection & profile" secondary onPress={props.manageCollection}/>
+            <ActionButton title={`Beginner coach: ${preferences.coach?'On':'Off'}`} secondary onPress={()=>changePreference({coach:!preferences.coach})}/>
+            <Text style={styles.detailText}>Coaching explains legal moves using only what your phone can see. It never plays for you.</Text>
+            {preferences.coach&&<Text style={styles.detailText}>{coachTip(game,me.id)||'Tips appear when a legal choice is available.'}</Text>}
+            {!!preferenceError&&<Text style={styles.detailText}>{preferenceError}</Text>}
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
             {finished ? <ActionButton title="Return to lobby" secondary onPress={props.exit}/> : room.phoneControls &&
               <ActionButton title="Concede match" secondary disabled={!connected || busy} onPress={()=>Alert.alert('Concede this match?',

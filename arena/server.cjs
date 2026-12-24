@@ -127,7 +127,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       return {};
     });
     on('profile',payload=>{const {room,identity}=socket.data;if(!room||!identity)throw Error('Join a room first.');rooms.linkProfile(room,identity,payload.token);broadcast(room);return {};});
-    for (const event of ['ready', 'move', 'rematch', 'lobby', 'configure', 'demo', 'challenge', 'testDeck', 'league', 'concede']) on(event, payload => {
+    for (const event of ['ready', 'move', 'rematch', 'lobby', 'configure', 'demo', 'challenge', 'testDeck', 'league', 'opponent', 'concede']) on(event, payload => {
       const { room, identity } = socket.data;
       if (!room || !identity) throw new Error('Join a room first.');
       rooms[event](room, identity, payload);
