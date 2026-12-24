@@ -50,13 +50,15 @@ Physical checks still required: iPhone favourite selection, plan explanations, s
 
 ## Phase 4 — Living Room League
 
-**Implemented; release verification and activation in progress.**
+**Implemented, verified and live on Linux, browser TV and both installed iPhone preview runtimes.**
 
 - Play → League & records opens private head-to-head and winning-deck statistics. Two paired trainers can start an optional first-to-two series with owned decks; both ready up on their phones. Quick Battle stays available and its completed two-human matches also count toward records. Demo, gym and loan practice do not count.
 - Series freeze both deck lists and trainers. Draws replay without a win; concessions lose the round; disconnects never forfeit. Both phones choose Next round. After two wins, phones and both TV runtimes celebrate the series champion and offer return to the lobby.
 - Additive migration `003-living-room-league` stores series, server-confirmed results and per-trainer deck composition statistics. Result and score updates are atomic and idempotent. No points, packs, ownership, saved decks or badges change.
 - Completed rounds survive restarts. Both original trainers can join a new room and resume an unfinished series with the same decks and score; an interrupted round restarts. Closing/leaving a series retains completed-round records without declaring a champion. Parallel rooms cannot run the same series.
 - TV gets the public score only. Deck lists and records stay private to authenticated trainers. Existing cached collection snapshots retain records offline.
+
+Validation: 298 Arena tests locally and in the isolated Linux image, 123 phone tests, TypeScript, lint, both iOS exports, native Linux export, embedded presentation checks and the 151-model/235-move self-test pass. Activation used a fresh verified backup and strict preservation comparison of all existing household tables.
 
 Physical checks pending: two iPhones starting/resuming a series, readable score and champion result, offline records, Silk remote/score layout and the BC-250 display when available. Protocol/export checks cannot replace these device checks.
 
