@@ -149,5 +149,5 @@ export class Stadium{
   for(let i=0;i<this.particleCount;i++){const n=i/this.particleCount,a=i*2.399+p*5,r=(.5+n)*Math.sin(p*Math.PI);this.particlePositions[i*3]=x+Math.cos(a)*r;this.particlePositions[i*3+1]=.2+n*3+p;this.particlePositions[i*3+2]=Math.sin(a)*r;}
   this.particles.geometry.attributes.position.needsUpdate=true;this.effectLight.color.setHex(color);this.effectLight.position.set(x,2,0);this.effectLight.intensity=Math.sin(p*Math.PI)*12;
  }
- dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.scenery.dispose();this.fx.clear();this.environment?.dispose();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.effects);this.renderer.dispose();}
+ dispose(){this.disposed=true;this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.scenery.dispose();this.fx.clear();this.environment?.dispose();for(const f of this.fighters.values())f.dispose();disposeTree(this.world);disposeTree(this.podium);disposeTree(this.effects);this.renderer.dispose();}
 }
