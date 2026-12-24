@@ -110,6 +110,10 @@ func _draw():
 			panel(Rect2(280,330,1360,220),Color("18445cf2"))
 			centered("MEET YOUR RIVAL",395,22,gold)
 			centered(cue.title,480,38 if str(cue.title).length()>32 else 54,pale)
+		elif cue.kind == "rule":
+			panel(Rect2(360,190,1200,165),Color("153347f2"))
+			centered(cue.get("title","CARD EFFECT"),247,34,gold)
+			centered(cue.get("detail",""),310,25,pale)
 		elif cue.kind == "trainer":
 			panel(Rect2(800,230,320,470),Color("19253bf2"),true)
 			card_art(cue.get("card"),Rect2(825,250,270,378))

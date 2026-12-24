@@ -14,7 +14,7 @@ type RetreatChoice = {index: number; slot: Slot; enabled: boolean};
 type Mode = 'card' | 'moves' | 'retreat';
 type Props = {
   card: Card; slot?: Slot; initialMode: 'card' | 'moves'; server: string; reduceMotion: boolean; close: () => void;
-  context: string; actionHint?: string; canAttack: boolean; available?: string[]; attack?: (name: string) => Promise<boolean>;
+  context: string; actionHint?: string; readOnly?:boolean; canAttack: boolean; available?: string[]; attack?: (name: string) => Promise<boolean>;
   power?: (name:string)=>Promise<boolean>; availablePowers?:string[];
   retreatChoices: RetreatChoice[]; retreat?: (index: number) => Promise<boolean>;
   actions?: ReactNode; error: string | null; clearError: () => void; cue: BattleCue | null;
@@ -51,7 +51,8 @@ function AttackChoice({move, selected, ready, showAvailability, accent, select}:
 }
 
 export function CardFocus(props: Props) {
-  const {card, slot, server, reduceMotion, close, canAttack, available, attack, actions, error, clearError, cue, retreatChoices, retreat} = props;
+  const {card, slot, server, reduceMotion, close, canAttack:allowAttack, available, attack:requestedAttack, actions:requestedActions, error, clearError, cue, retreatChoices, retreat:requestedRetreat} = props;
+  const canAttack=!props.readOnly&&allowAttack,attack=props.readOnly?undefined:requestedAttack,retreat=props.readOnly?undefined:requestedRetreat,actions=props.readOnly?undefined:requestedActions;
   const {width, height} = useWindowDimensions(), insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(props.initialMode);
   const [selection, setSelection] = useState(available?.find(name => card.attacks.some(move => move.name === name)) || card.attacks[0]?.name || '');
@@ -78,7 +79,7 @@ export function CardFocus(props: Props) {
   const actionTitle = mode === 'retreat' ? retreatChoice ? `Retreat to ${retreatChoice.slot.card?.name}` : 'Choose a Pokémon' :
     attack ? chosen.ready ? `Use ${chosen.move!.name}` : 'Attack unavailable' : 'View full card';
   const hint = mode === 'retreat' ? retreatChoices.some(choice => choice.enabled) ? 'Choose who takes the Active Spot.' : props.actionHint || 'Retreat is not available right now.' :
-    attack && !chosen.ready ? props.actionHint || 'Check the Energy cost and any attack requirements.' : chosen.ready ? 'This attack ends your turn.' : '';
+    props.readOnly?'Opponent’s card · view only':attack && !chosen.ready ? props.actionHint || 'Check the Energy cost and any attack requirements.' : chosen.ready ? 'This attack ends your turn.' : '';
   return <Modal visible presentationStyle="fullScreen" animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={close}>
     <SafeAreaView style={styles.scene}>
       <StatusBar style="light"/>
@@ -116,8 +117,8 @@ export function CardFocus(props: Props) {
                   {!!slot?.conditions.length && <Text style={styles.condition}>{slot.conditions.map(pretty).join(' · ')}</Text>}
                 </View>
               </View>
-              {!!card.powers?.length&&<View style={{gap:10,marginBottom:20}}><Text style={styles.sectionTitle}>{card.playsAsPokemon?'Card action':'Pokémon Powers'}</Text>{card.powers.map(power=><View key={power.name} style={styles.attackChoice}><Text style={styles.attackName}>{power.name}</Text><Text style={styles.description}>{readableRuleText(power.text)}</Text>{power.usable&&props.power?<Pressable disabled={submitting||!props.availablePowers?.includes(power.name)} onPress={()=>void submit(()=>props.power!(power.name))} style={[styles.primaryButton,{backgroundColor:accent,marginTop:14},!props.availablePowers?.includes(power.name)&&styles.disabledButton]}><Text style={styles.primaryText}>Use {power.name}</Text></Pressable>:<Text style={[styles.availability,{marginTop:10}]}>{power.usable?'Use while this Pokémon is in play':'Applied automatically while its conditions are met'}</Text>}</View>)}</View>}
-              <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Attacks</Text><Text style={styles.sectionHint}>Tap to select</Text></View>
+              {!!card.powers?.length&&<View style={{gap:10,marginBottom:20}}><Text style={styles.sectionTitle}>{card.playsAsPokemon?'Card action':'Abilities & powers'}</Text>{card.powers.map(power=><View key={power.name} style={styles.attackChoice}><Text style={styles.attackName}>{power.name}</Text><Text style={styles.description}>{readableRuleText(power.text)}</Text>{power.usable&&props.power&&!props.readOnly?<Pressable disabled={submitting||!props.availablePowers?.includes(power.name)} onPress={()=>void submit(()=>props.power!(power.name))} style={[styles.primaryButton,{backgroundColor:accent,marginTop:14},!props.availablePowers?.includes(power.name)&&styles.disabledButton]}><Text style={styles.primaryText}>Use {power.name}</Text></Pressable>:<Text style={[styles.availability,{marginTop:10}]}>{power.usable?props.readOnly?'Opponent may use while this Pokémon is in play':'Use while this Pokémon is in play':'Applied automatically while its conditions are met'}</Text>}</View>)}</View>}
+              <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Attacks</Text><Text style={styles.sectionHint}>{props.readOnly?'Tap to read':'Tap to select'}</Text></View>
               <View style={styles.attacks}>{card.attacks.map(move => <AttackChoice key={move.name} move={move} selected={selection === move.name}
                 select={() => setSelection(move.name)} ready={selectedAttack(card, move.name, canAttack && !!attack, available).ready} showAvailability={!!attack} accent={accent}/>)}</View>
               {!card.attacks.length && <Text style={styles.description}>This card has no printed attacks.</Text>}

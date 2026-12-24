@@ -10,6 +10,10 @@ const tool=(s,n)=>s.trainers.cards.some(c=>c.modern151&&c.name===n);
 const isModern=state=>state.rules.formatName==='Arena 151';
 class ArenaStore extends C.Store {
   constructor(handler){super(handler);this.attackDamage=new WeakMap();}
+  ruleNotice(state,owner,slot,name,message,coin){
+    const card=slot.getPokemonCard();if(!card)return;
+    this.log(state,C.GameLog.LOG_TEXT,{text:`${card.name} · ${name}: ${message}`,rule:{player:owner.id,card:card.fullName,pokemon:card.name,name,message,...(coin?{coin}:{})}});
+  }
   prompt(state,prompts,then){
     if(isModern(state)&&prompts instanceof C.ChoosePrizePrompt){
       return super.prompt(state,prompts,prizes=>{
@@ -81,14 +85,19 @@ class ArenaStore extends C.Store {
     // damage has its own, separate protection/reduction step below.
     if(e instanceof C.AbstractAttackEffect&&!(e instanceof C.DealDamageEffect)&&!(e instanceof C.ApplyWeaknessEffect)&&!(e instanceof C.PutDamageEffect)&&!(e instanceof C.AfterDamageEffect)){
       const owner=C.StateUtils.findOwner(state,e.target);
-      if(owner!==e.player&&(ability(e.target,'Cocoon Cover')||ability(e.target,'Flare Veil')||marked(e.target,'immune',state.turn))){e.preventDefault=true;return state;}
+      if(owner!==e.player&&(ability(e.target,'Cocoon Cover')||ability(e.target,'Flare Veil')||marked(e.target,'immune',state.turn))){
+        this.ruleNotice(state,owner,e.target,ability(e.target,'Cocoon Cover')?'Cocoon Cover':ability(e.target,'Flare Veil')?'Flare Veil':'Attack protection','Blocked an effect of the opposing attack.');e.preventDefault=true;return state;
+      }
     }
     if(e instanceof C.PutDamageEffect&&e.damage>0){
       const owner=C.StateUtils.findOwner(state,e.target),defender=e.target,card=defender.getPokemonCard();
       if(owner!==e.player&&!e.attackEffect.arenaIgnoreDefence){
-        if(marked(defender,'shield',state.turn)||marked(defender,'immune',state.turn)||marked(defender,'basicShield',state.turn)&&e.source.getPokemonCard()?.stage===C.Stage.BASIC||ability(defender,'Mimic Barrier')&&energyCount(defender)===energyCount(e.player.active)||card?.tera&&defender!==owner.active)e.damage=0;
-        if(ability(defender,'Solid Shell')||ability(defender,'Domed Armor'))e.damage-=30;
-        if(tool(defender,'Rigid Band')&&card?.stage===C.Stage.STAGE_1)e.damage-=30;
+        const barrier=ability(defender,'Mimic Barrier')&&energyCount(defender)===energyCount(e.player.active),tera=card?.tera&&defender!==owner.active;
+        if(marked(defender,'shield',state.turn)||marked(defender,'immune',state.turn)||marked(defender,'basicShield',state.turn)&&e.source.getPokemonCard()?.stage===C.Stage.BASIC||barrier||tera){
+          this.ruleNotice(state,owner,defender,barrier?'Mimic Barrier':tera?'Tera protection':'Attack protection',`Prevented ${e.damage} attack damage.`);e.damage=0;
+        }
+        if(ability(defender,'Solid Shell')||ability(defender,'Domed Armor')){if(e.damage>0)this.ruleNotice(state,owner,defender,ability(defender,'Solid Shell')?'Solid Shell':'Domed Armor',`Reduced attack damage by ${Math.min(30,e.damage)}.`);e.damage-=30;}
+        if(tool(defender,'Rigid Band')&&card?.stage===C.Stage.STAGE_1){if(e.damage>0)this.ruleNotice(state,owner,defender,'Rigid Band',`Reduced attack damage by ${Math.min(30,e.damage)}.`);e.damage-=30;}
         for(const amount of [30,80])if(marked(defender,`reduce${amount}`,state.turn))e.damage-=amount;
       }
       e.damage=Math.max(0,e.damage);
@@ -165,7 +174,7 @@ class ArenaStore extends C.Store {
       const owner=C.StateUtils.findOwner(state,e.target),s=e.target,store=this;
       if(owner!==e.player){
         if(s===owner.active&&(ability(s,'Counterattack')||marked(s,'reflect',state.turn))){
-          if(ability(s,'Counterattack'))e.source.damage+=30;
+          if(ability(s,'Counterattack')){e.source.damage+=30;this.ruleNotice(state,owner,s,'Counterattack',`Placed 3 damage counters on ${e.source.getPokemonCard()?.name||'the attacker'}.`);}
           if(marked(s,'reflect',state.turn)){
             const reflected=new C.AttackEffect(owner,e.player,{name:'Reflective Barrier',cost:[],damage:'',text:''},s);
             const counters=new C.PutCountersEffect(reflected,e.damage);counters.target=e.source;
@@ -173,8 +182,8 @@ class ArenaStore extends C.Store {
           }
         }
         const hp=new C.CheckHpEffect(owner,s);this.reduceEffect(state,hp);
-        if(s.damage>=hp.hp&&ability(s,'Guts'))run(this,state,(function*(){if(yield* flip(owner))s.damage=hp.hp-10;})());
-        if(s.damage>=hp.hp&&s===owner.active&&ability(s,"Let's Have a Blast"))run(this,state,(function*(){if(yield* flip(owner)){const attackingHP=new C.CheckHpEffect(e.player,e.source);store.reduceEffect(state,attackingHP);e.source.damage=attackingHP.hp;}})());
+        if(s.damage>=hp.hp&&ability(s,'Guts'))run(this,state,(function*(){const heads=yield* flip(owner);if(heads)s.damage=hp.hp-10;store.ruleNotice(state,owner,s,'Guts',heads?'Heads! Survived the knockout with 10 HP.':'Tails. Guts did not prevent the knockout.',heads?'heads':'tails');})());
+        if(s.damage>=hp.hp&&s===owner.active&&ability(s,"Let's Have a Blast"))run(this,state,(function*(){const heads=yield* flip(owner);if(heads){const attackingHP=new C.CheckHpEffect(e.player,e.source);store.reduceEffect(state,attackingHP);e.source.damage=attackingHP.hp;}store.ruleNotice(state,owner,s,"Let's Have a Blast",heads?'Heads! The attacking Pokémon is also Knocked Out.':'Tails. The attacking Pokémon is not Knocked Out by this Ability.',heads?'heads':'tails');})());
       }
     }
     return result;

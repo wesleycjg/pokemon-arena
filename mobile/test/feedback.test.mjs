@@ -1,10 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {BattleFeed, battleMarker, choicesBlocked, enqueueCues, matchOutcome} from '../src/battle/feedback.ts';
+import {BattleFeed, battleMarker, choicesBlocked, enqueueCues, matchOutcome,ruleBanner} from '../src/battle/feedback.ts';
 const require = createRequire(import.meta.url);
 const {Match, C} = require('../../arena/engine.cjs');
 const {chooseDemoMove} = require('../../arena/demo-policy.cjs');
+const {fixture,get,setSlot}=require('../../arena/test/support/modern-audit.cjs');
+
+test('real Guts outcomes wait for Mach Turn choices, explain heads/tails after the attack, and deduplicate',()=>{
+ for(const heads of [true,false]){
+  const f=fixture(get('Rapidash'),[heads]);setSlot(f.o.active,'Machamp');f.o.active.damage=170;const feed=new BattleFeed();
+  feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true);
+  f.m.act(f.p.id,{type:'attack',name:'Mach Turn'});
+  const first=feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true);
+  f.resolve();const last=feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),cues=[...first,...last];
+  const a=cues.findIndex(c=>c.kind==='attack'),r=cues.findIndex(c=>c.kind==='rule'),k=cues.findIndex(c=>c.kind==='knockout');
+  assert.ok(r>a&&a>=0);assert.equal(cues.filter(c=>c.kind==='rule').length,1);assert.match(cues[r].detail,heads?/Heads.*10 HP/:/Tails.*knockout/);
+  if(heads)assert.equal(first.length,0);else assert.ok(k>r);
+  assert.deepEqual(feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),[]);
+  feed.observe(f.m.view(f.p.id),f.p.id,'TEST',false);assert.deepEqual(feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),[]);
+ }
+});
 
 const card = (name, type='FIRE') => ({name, fullName:`${name} BS`, types:[type]});
 const slot = (name, damage=0) => ({card:card(name), damage, hp:50-damage, energy:[], conditions:[]});
@@ -12,6 +28,16 @@ const initial = () => ({phase:'PLAYER_TURN',turn:4,activePlayer:2,winner:null,lo
   players:[{id:1,name:'Wesley',active:slot('Charmander')},{id:2,name:'Taryn',active:slot('Squirtle')}]});
 const logAttack = (game, id=11) => {game.logs.push({id,kind:'LOG_PLAYER_USES_ATTACK',text:'Taryn attacks with Bubble.'});};
 const observe = (feed,game) => feed.observe(structuredClone(game),1,'ABC234',true);
+
+test('rule explanation persists after its cue, stays dismissed, and clears for the next attack or reconnect',()=>{
+ const cue={id:'rule:3',kind:'rule',title:'Machamp · Guts',detail:'Heads! Survived with 10 HP.'};
+ let banner=ruleBanner({id:'',message:null},cue,true,'PLAYER_TURN');assert.match(banner.message,/Heads/);
+ assert.equal(ruleBanner(banner,null,true,'PLAYER_TURN'),banner);
+ banner={...banner,message:null};assert.equal(ruleBanner(banner,cue,true,'PLAYER_TURN').message,null);
+ banner=ruleBanner(banner,{...cue,id:'rule:4'},true,'PLAYER_TURN');assert.ok(banner.message);
+ assert.equal(ruleBanner(banner,{kind:'attack',id:'attack:5'},true,'ATTACK').message,null);
+ assert.equal(ruleBanner(banner,null,false,'PLAYER_TURN').message,null);assert.equal(ruleBanner(banner,null,true,'SETUP').message,null);
+});
 
 test('only fresh attacks animate once, using the actual HP change and public attack name',()=>{
   const feed=new BattleFeed(),game=initial();

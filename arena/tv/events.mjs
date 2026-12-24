@@ -14,13 +14,13 @@ export function attackStyle(name, type) {
   return 'impact';
 }
 export class PublicBattleFeed {
-  previous=null; room=''; pending=null;
-  reset() {this.previous=null;this.pending=null;}
+  previous=null; room=''; pending=null; rules=[];
+  reset() {this.previous=null;this.pending=null;this.rules=[];}
   observe(game,room) {
     const before=this.previous;this.previous=game;
     const reset=!before||this.room!==room||!game||!before||game.turn<before.turn||game.phase==='SETUP'&&before.phase!=='SETUP';
     this.room=room;
-    if(reset){this.pending=null;return {reset:true,cues:[]};}
+    if(reset){this.pending=null;this.rules=[];return {reset:true,cues:[]};}
     const fresh=game.logs.filter(l=>l.id>Math.max(0,...before.logs.map(l=>l.id))),cues=[],kos=[];
     for(const log of fresh){
       if(log.kind==='LOG_PLAYER_USES_ATTACK'){
@@ -36,6 +36,7 @@ export class PublicBattleFeed {
         if(found)kos.push({id:`ko:${log.id}`,kind:'knockout',player:found.player,slot:found.index,card:found.slot.card,title:`${found.slot.card.name} is knocked out`,before,after:game,duration:1600});
       }
     }
+    for(const log of fresh)if(log.rule){const r=log.rule;this.rules.push({id:`rule:${log.id}`,kind:'rule',player:r.player,title:`${r.pokemon} · ${r.name}`,detail:r.message,coin:r.coin,before,after:game,duration:2800});}
     if(this.pending&&(game.phase!=='ATTACK'||kos.length)){
       const p=this.pending;this.pending=null;
       const defender=p.before.players.find(x=>x.id!==p.actor.id),after=game.players.find(x=>x.id===defender.id);
@@ -44,6 +45,7 @@ export class PublicBattleFeed {
       cues.push({id:`attack:${p.id}`,kind:'attack',player:p.actor.id,target:defender.id,title:p.name,card:p.actor.active.card,
         style:attackStyle(p.name,p.actor.active.card?.types[0]),damage,knockedOut:ko,before:p.before,after:game,duration:2500});
     }
+    if(!this.pending){const board=kos.length?before:game;cues.push(...this.rules.map(c=>({...c,before:board,after:board})));this.rules=[];}
     cues.push(...kos);
     for(const p of game.players){
       const old=before.players.find(x=>x.id===p.id);if(!old)continue;

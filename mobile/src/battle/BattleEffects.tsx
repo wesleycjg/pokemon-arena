@@ -26,7 +26,7 @@ export function ActiveMotion({cue, reduceMotion, children}: {cue: BattleCue | nu
 }
 
 export function BattleNotice({cue}: {cue: BattleCue | null}) {
-  if (!cue) return null;
+  if (!cue || cue.kind === 'rule') return null;
   return <View pointerEvents="none" style={[styles.notice, {borderColor: cue.kind === 'attack' ? tint(cue) : colors.cyan}]}>
     <Text style={styles.eyebrow}>{cue.kind === 'attack' ? cue.incoming ? 'INCOMING ATTACK' : 'YOUR ATTACK' : cue.kind === 'knockout' ? cue.incoming ? 'YOUR POKÉMON' : 'OPPONENT’S POKÉMON' : cue.title}</Text>
     {cue.kind !== 'move' && <Text numberOfLines={2} style={styles.title}>{cue.title}</Text>}
@@ -41,7 +41,7 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(`${cue.kind === 'attack' ? cue.incoming ? 'Opponent attack. ' : 'Your attack. ' : ''}${cue.title}. ${cue.detail}`);
     progress.setValue(0);
-    const duration = reduceMotion ? 450 : cue.kind === 'move' ? cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : 1500;
+    const duration = reduceMotion ? 450 : cue.kind === 'rule' ? 2400 : cue.kind === 'move' ? cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : 1500;
     const animation = Animated.timing(progress, {toValue: 1, duration,
       easing: Easing.linear, useNativeDriver: true, isInteraction: false});
     animation.start(({finished}) => {if (finished) complete(cue.id);});
@@ -49,6 +49,7 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
   }, [cue, reduceMotion, progress, complete]);
   if (cue.kind === 'knockout') return <Elimination cue={cue} progress={progress} width={width} activeTop={activeTop} activeHeight={activeHeight} server={server} reduceMotion={reduceMotion}/>;
   if (cue.kind === 'move') return <CardPlayEffects cue={cue} progress={progress} width={width} slots={slots} server={server} reduceMotion={reduceMotion}/>;
+  if (cue.kind === 'rule') return null;
   const middle = activeTop + activeHeight / 2, color = tint(cue);
   const impact = progress.interpolate({inputRange: [0, 0.2, 0.24, 0.4, 0.62, 1], outputRange: [0, 0, 0.9, 0.5, 0, 0]});
   const targetWidth = activeHeight / 1.4;

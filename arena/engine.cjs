@@ -67,6 +67,7 @@ function slotView(slot) {
   return { card: cardView(pokemon), damage: slot.damage,
     hp: pokemon ? Math.max(0, pokemon.hp - slot.damage) : 0,
     energy: slot.energies.cards.map(cardView),
+    tools: slot.trainers.cards.map(cardView),
     conditions: slot.specialConditions.map(s => C.SpecialCondition[s]) };
 }
 
@@ -279,7 +280,8 @@ class Match {
       logs: s.logs.filter(l => !l.client || l.client === playerId).slice(-30).map(l =>
         ({ id: l.id, kind: l.message, text: explain(l.message, l.params, 'GAME_LOGS'),
           // Counts and the public effect name only; drawn identities stay in the owner's hand.
-          ...(l.params?.drawCount ? {draw: {player: l.params.drawPlayer, count: l.params.drawCount, source: l.params.drawSource}} : {}) })) };
+          ...(l.params?.drawCount ? {draw: {player: l.params.drawPlayer, count: l.params.drawCount, source: l.params.drawSource}} : {}),
+          ...(l.params?.rule ? {rule:{player:l.params.rule.player,card:l.params.rule.card,pokemon:l.params.rule.pokemon,name:l.params.rule.name,message:l.params.rule.message,...(l.params.rule.coin?{coin:l.params.rule.coin}:{})}} : {}) })) };
   }
 }
 

@@ -10,9 +10,12 @@ import { FanHand } from './FanHand';
 import {openingHandStamp, ownMulligan, validOpeningDraft, type OpeningDraft} from './setupState';
 import { useCardDrag } from './useCardDrag';
 import {useBattleFeedback} from './useBattleFeedback';
+import {ruleBanner,type RuleBanner} from './feedback';
 import {ActiveMotion, BattleEffects, BattleNotice} from './BattleEffects';
 import {MatchResult} from './MatchResult';
 import {CardFocus} from './CardFocus';
+import {OpponentPanel} from './OpponentPanel';
+import {opponentCards} from './opponentCards';
 import {ArenaAtmosphere} from './ArenaAtmosphere';
 import {ActivePicker} from './ActivePicker';
 import {PrizePicker} from './PrizePicker';
@@ -29,7 +32,7 @@ type Props = {room: Room; game: Game; me: Player; rival: Player; server: string;
   act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
-type Sheet = Inspection | {kind: 'moves'; revision: number} | {kind: 'menu' | 'log' | 'ownDiscard'} | null;
+type Sheet = Inspection | {kind: 'opponentCard'; key:string} | {kind: 'moves'; revision: number} | {kind: 'menu' | 'log' | 'ownDiscard' | 'opponent'} | null;
 const emptySlot: Slot = {card: null, hp: 0, damage: 0, energy: [], conditions: []};
 
 function BattleSlot({slot, server, width, height, label, own, glow, hovered, attacking, onPress, register, measure}: {
@@ -84,6 +87,12 @@ export function BattleBoard(props: Props) {
   const haptics=useRef(hapticGate());
   const [resultHidden, setResultHidden] = useState(false);
   const feedback = useBattleFeedback(game, me.id, room.code, connected);
+  const [ruleState,setRuleState]=useState<RuleBanner>({id:'',message:null});
+  const nextRule=ruleBanner(ruleState,feedback.cue,connected,game.phase);
+  if(nextRule!==ruleState)setRuleState(nextRule);
+  const ruleMessage=nextRule.message;
+  const opponentEntries=opponentCards(rival,game.stadium,game.phase!=='SETUP');
+  const opponentEntry=sheet?.kind==='opponentCard'?opponentEntries.find(entry=>entry.key===sheet.key):undefined;
   const acquisitions = useAcquisitions(game, me.id, room.code, connected);
   useEffect(()=>{if(game.phase==='SETUP')haptics.current.reset();},[game.phase]);
   useEffect(()=>{const cue=feedback.cue;if(!cue||game.phase==='SETUP')return;const meaningful=(cue.incoming&&(cue.kind==='attack'||cue.kind==='knockout'))||(cue.action==='turn'&&!cue.incoming);if(meaningful&&haptics.current.accept(cue.id,preferences.haptics,connected,Date.now()))Vibration.vibrate();},[feedback.cue,preferences.haptics,connected,game.phase]);
@@ -261,11 +270,11 @@ export function BattleBoard(props: Props) {
 
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
     <View ref={root} onLayout={e => {setRootHeight(e.nativeEvent.layout.height); measure();}} style={styles.root}>
-      <View style={styles.topbar}><View style={styles.flex}>
-        <Text numberOfLines={1} style={styles.room}>{connected ? '●' : '○'} {room.code} · VS {rival.name} · {room.hostOnline ? 'TV LIVE' : 'TV OFFLINE'}</Text></View>
+      <View style={styles.topbar}><Pressable style={styles.flex} accessibilityRole="button" accessibilityLabel="See opponent’s played cards" onPress={()=>setSheet({kind:'opponent'})}>
+        <Text numberOfLines={1} style={styles.room}>{connected ? '●' : '○'} {room.code} · VS {rival.name} · {room.hostOnline ? 'TV LIVE' : 'TV OFFLINE'}</Text><Text style={styles.opponentLink}>Opponent’s cards ›</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Match menu" onPress={() => setSheet({kind: 'menu'})} style={styles.menuButton}><Text style={styles.menuIcon}>☰</Text></Pressable></View>
       <View style={styles.notificationRail}>
-        {!feedback.cue && !arrival && !showDeal && hint ? <FloatingHint docked message={hint} error={!!props.error} dismiss={dismissHint}/> :
+        {props.error ? <FloatingHint docked message={props.error} error dismiss={props.clearError}/> : ruleMessage ? <FloatingHint docked message={ruleMessage} dismiss={()=>setRuleState({...nextRule,message:null})}/> : !feedback.cue && !arrival && !showDeal && hint ? <FloatingHint docked message={hint} dismiss={dismissHint}/> :
           <View style={styles.quietStatus}><Text numberOfLines={2} style={styles.quietStatusText}>{shortStatus} · {status}</Text></View>}
       </View>
 
@@ -324,11 +333,12 @@ export function BattleBoard(props: Props) {
         }}/> : props.renderPrompt(prompt))}</ScrollView>
         <Pressable onPress={() => setHiddenPrompt(prompt?.id ?? null)} style={styles.inspectBoard} accessibilityRole="button"><Text style={[styles.inspectBoardText, activeChoice && {color: colors.muted}]}>Inspect board ↓</Text></Pressable></View><FloatingHint message={props.error} error dismiss={props.clearError}/><BattleNotice cue={feedback.cue}/></View>
     </Modal>
-    <Modal visible={!!sheet && !focusCard && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+    <Modal visible={!!sheet && !focusCard && !opponentEntry && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
           {sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
             <Text style={styles.detailEyebrow}>ROOM {room.code} · {game.format||'ARENA'}</Text><Text style={styles.sheetTitle}>Match menu</Text>
+            <ActionButton title="See opponent’s played cards" secondary onPress={()=>setSheet({kind:'opponent'})}/>
             {!!game.stadium&&<ActionButton title={`Use ${game.stadium.name}`} secondary disabled={!canAct||!game.legalMoves?.canUseStadium} onPress={()=>{void props.act({type:'stadium',revision:room.revision});}}/>}
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Collection & profile" secondary onPress={props.manageCollection}/>
@@ -349,6 +359,10 @@ export function BattleBoard(props: Props) {
                 ])}/>}
             <ActionButton title={props.checkingUpdate ? 'Checking…' : 'Check for app updates'} secondary disabled={props.checkingUpdate} onPress={props.checkUpdate}/>
             <ActionButton title="Change room" secondary onPress={() => {setSheet(null); props.leave();}}/>
+          </> : sheet?.kind === 'opponent'||sheet?.kind==='opponentCard' ? <><Text style={styles.sheetTitle}>{rival.name}’s played cards</Text>
+            {sheet.kind==='opponentCard'&&<Text style={styles.detailText}>That card moved. Choose it from the updated board below.</Text>}
+            {game.phase==='SETUP'&&<Text style={styles.detailText}>Pokémon are revealed when setup is complete.</Text>}
+            <OpponentPanel entries={opponentEntries} server={server} select={key=>setSheet({kind:'opponentCard',key})}/>
           </> : sheet?.kind === 'log' ? <><Text style={styles.sheetTitle}>Battle log</Text>{[...game.logs].reverse().map(log => <Text key={log.id} style={styles.log}>{log.text}</Text>)}</> : sheet ? <>
             <Text style={styles.sheetTitle}>Your discard pile</Text>
             <View style={styles.discardGrid}>{me.discard.map((card, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={card.name}
@@ -365,6 +379,9 @@ export function BattleBoard(props: Props) {
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
+    {!!opponentEntry&&!animationBlocked&&!(finished&&!resultHidden)&&<CardFocus key={`opponent:${opponentEntry.key}`} card={opponentEntry.card} slot={opponentEntry.slot}
+      initialMode={opponentEntry.card.kind==='POKEMON'?'moves':'card'} server={server} reduceMotion={reduceMotion} close={()=>setSheet({kind:'opponent'})}
+      context={`${rival.name} · ${opponentEntry.label}`} readOnly canAttack={false} available={[]} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/>}
     <MatchResult report={room.insights} series={room.series} practice={!!room.testDeck} challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
@@ -376,7 +393,8 @@ export function BattleBoard(props: Props) {
 
 const styles = StyleSheet.create({
   safe: {flex: 1, backgroundColor: colors.background}, root: {flex: 1}, flex: {flex: 1},
-  topbar: {height: 32, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  topbar: {height: 40, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  opponentLink:{color:colors.cyan,fontFamily:'ArenaSans',fontSize:11,fontWeight:'700',marginTop:3},
   notificationRail: {height: 54, paddingHorizontal: 12, paddingBottom: 5, flexShrink: 0},
   quietStatus: {flex: 1, justifyContent: 'center', paddingHorizontal: 10},
   quietStatusText: {color: colors.muted, fontFamily: 'ArenaSans', fontSize: 11, lineHeight: 16},

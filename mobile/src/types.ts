@@ -9,7 +9,8 @@ export type Card = {
   attacks: { name: string; damage: string; text: string; cost: string[];useOnBench?:boolean }[];
   text: string; retreat: number; weakness: string[];
 };
-export type Slot = { card: Card | null; hp: number; damage: number; energy: Card[]; conditions: string[] };
+export type Slot = { card: Card | null; hp: number; damage: number; energy: Card[]; tools?: Card[]; conditions: string[] };
+export type RuleNotice = {player:number;card:string;pokemon:string;name:string;message:string;coin?:'heads'|'tails'};
 export type Player = { id: number; name: string; active: Slot; bench: Slot[]; hand?: Card[];
   handCount: number; deckCount: number; prizes: number; discard: Card[] };
 export type Target = { player: number; slot: number; index: number };
@@ -19,7 +20,7 @@ export type Prompt = { id: number; type: string; message: string; min: number; m
   allowCancel: boolean; differentTypes?:boolean;options: Choice[]; cards: Card[]; cost: string[] };
 export type Game = { phase: string; format?:string;stadium?:Card|null;turn: number; activePlayer: number; winner: number | 'draw' | null;
   legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[];benchAttacks?:{slot:number;name:string}[];canUseStadium?:boolean;powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
-  players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string; draw?: {player:number; count:number; source?:string}}[] };
+  players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string; rule?:RuleNotice; draw?: {player:number; count:number; source?:string}}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean;
   insights?:MatchReport|null;opponentOptions?:boolean;opponentDifficulty?:'gentle'|'standard'|'tactical';leagueEnabled?:boolean;series?:LeagueSeries|null;leagueResult?:{matchId:string}|null;testDecks?:boolean;testDeck?:{playerId:number;mode:'loan'}|null;collections?:boolean;profileId?:string;gymChallenges?:boolean;challenge?:Challenge|null;
   deckBuilder?:boolean;customDeck?:{name:string;cards:string[]}|null;

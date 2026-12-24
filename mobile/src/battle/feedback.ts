@@ -1,9 +1,15 @@
 import type {Card, Game, Player, Slot} from '../types';
 
-export type BattleCue = {id: string; kind: 'attack' | 'knockout' | 'move'; incoming: boolean; title: string; detail: string;
+export type BattleCue = {id: string; kind: 'attack' | 'knockout' | 'move' | 'rule'; incoming: boolean; title: string; detail: string;
   pokemon?: Card; target?: Card; targetSlot?: number; damage?: number; knockedOut?: boolean; element?: string;
   action?: 'energy' | 'evolve' | 'bench' | 'trainer' | 'retreat' | 'promotion' | 'turn'; previousCard?: Card};
 type PendingAttack = {id: number; game: Game; actor: Player; name: string};
+export type RuleBanner={id:string;message:string|null};
+export function ruleBanner(previous:RuleBanner,cue:BattleCue|null,connected:boolean,phase:string):RuleBanner{
+ const id=!connected||phase==='SETUP'?'reset':cue?.kind==='attack'||cue?.kind==='rule'?cue.id:null;
+ if(!id||id===previous.id)return previous;
+ return {id,message:id!=='reset'&&cue?.kind==='rule'?`${cue.title}: ${cue.detail}`:null};
+}
 const moves = new Set(['LOG_PLAYER_ATTACHES_CARD', 'LOG_PLAYER_EVOLVES_POKEMON', 'LOG_PLAYER_PLAYS_BASIC_POKEMON',
   'LOG_PLAYER_PLAYS_ITEM', 'LOG_PLAYER_PLAYS_SUPPORTER']);
 
@@ -104,20 +110,22 @@ export class BattleFeed {
   private previous: Game | null = null;
   private room = '';
   private pending: PendingAttack | null = null;
+  private rules: BattleCue[] = [];
 
   observe(game: Game, me: number, room: string, connected: boolean): BattleCue[] {
-    if (!connected) {this.previous = null; this.pending = null; return [];}
+    if (!connected) {this.previous = null; this.pending = null; this.rules = []; return [];}
     const before = this.previous;
     this.previous = game;
     const reset = !before || room !== this.room || game.turn < before.turn ||
       (game.phase === 'SETUP' && before.phase !== 'SETUP');
     this.room = room;
-    if (reset) {this.pending = null; return [];}
+    if (reset) {this.pending = null; this.rules = []; return [];}
     const lastId = Math.max(0, ...before.logs.map(log => log.id));
     const fresh = game.logs.filter(log => log.id > lastId);
     const result: BattleCue[] = [];
     const eliminations = knockoutCues(before, game, fresh, me);
     for (const log of fresh) {
+      if(log.rule){const r=log.rule;this.rules.push({id:`rule:${log.id}`,kind:'rule',incoming:r.player!==me,title:`${r.pokemon} · ${r.name}`,detail:r.message});}
       if (log.kind === 'LOG_PLAYER_USES_ATTACK') {
         // The engine logs the trainer, not the Pokémon. Turn ownership also handles equal trainer names.
         const actor = before.players.find(player => player.id === before.activePlayer);
@@ -156,9 +164,11 @@ export class BattleFeed {
       result.unshift({id: `attack:${pending.id}`, kind: 'attack', incoming, title: pending.name, detail,
         pokemon: pending.actor.active.card || undefined, target, damage, knockedOut,
         element: pending.actor.active.card?.types[0]});
-      return [...result.filter(cue => cue.kind === 'attack'), ...eliminations, ...result.filter(cue => cue.kind !== 'attack')];
+      const rules=this.rules;this.rules=[];
+      return [...result.filter(cue => cue.kind === 'attack'), ...rules, ...eliminations, ...result.filter(cue => cue.kind !== 'attack')];
     }
-    return [...eliminations, ...result];
+    const rules=this.pending?[]:this.rules;if(!this.pending)this.rules=[];
+    return [...rules, ...eliminations, ...result];
   }
 }
 

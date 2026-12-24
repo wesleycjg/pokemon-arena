@@ -53,6 +53,8 @@ body.tv.tv-illustrated .tv-shade{background:linear-gradient(#081522d9,transparen
 @media(max-height:600px){.tv-illustrated .tv-active-info{bottom:14vh}.tv-gym-title h1{font-size:36px}.tv-gym-title>p{font-size:14px}.tv-gym-trainer h2{margin:4px 0 6px}}
 
 /* One selected pair of assets; gallery never starts a room or a battle. */
+#tv-cue[data-kind=rule]{max-width:70vw;border-color:#ffe29b;background:#153347f5}
+.tv-rule-detail{font-size:clamp(18px,1.7vw,32px);line-height:1.4;margin:12px 0 0;color:#fff1c3}
 .gym-gallery{position:fixed;inset:0;z-index:60;background:#10243b;color:#fff;overflow:hidden;font-family:Bai,Arial,sans-serif}
 .gym-gallery-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .gym-gallery-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0d1d32ed,transparent 74%),linear-gradient(transparent 65%,#0d1d32)}
