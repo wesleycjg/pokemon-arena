@@ -1,3 +1,4 @@
+import {seriesScore,type LeagueSeries} from '../league';
 import {useEffect, useState} from 'react';
 import {AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -6,8 +7,8 @@ import type {Game} from '../types';
 import {matchOutcome} from './feedback';
 import {ActionButton, colors} from './visuals';
 
-export function MatchResult({practice=false,challenge,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
-  practice?:boolean;challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
+export function MatchResult({practice=false,challenge,series,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
+  series?:LeagueSeries|null;practice?:boolean;challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
@@ -47,13 +48,14 @@ export function MatchResult({practice=false,challenge,game, me, visible, reduceM
           </Animated.View>
         </View>
         <Animated.View style={{alignItems: 'center', gap: 12, opacity: progress, transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 1], outputRange: [30, 0]})}]}}>
-          <Text style={[styles.title, {color: accent}]}>{outcome.title}</Text><Text style={styles.subtitle}>{outcome.subtitle}</Text>
+          <Text style={[styles.title, {color: accent}]}>{series?.state==='finished'?(series.winner===me?'LEAGUE WINNER':'SERIES COMPLETE'):outcome.title}</Text><Text style={styles.subtitle}>{outcome.subtitle}</Text>
           <Text style={styles.caption}>{practice?'Temporary cards · no badges or records. Returning to the lobby restores your owned deck.':outcome.kind === 'win' ? 'Your deck. Your victory.' : outcome.kind === 'loss' ? 'Shuffle up. Your next win is waiting.' : 'One more round to settle it.'}</Text>
         </Animated.View>
         <View style={styles.actions}>
+          {series&&<Text style={[styles.caption,{color:colors.gold}]}>{seriesScore(series)}{series.state==='active'?' · First to two wins':' · Champion crowned'}</Text>}
           {challenge&&<Text accessibilityRole="text" style={[styles.caption,{color:colors.gold}]}>{gymResultText(challenge)}</Text>}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          <ActionButton title={waiting ? 'Waiting for your opponent…' : challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>
+          {series?.state!=='finished'&&<ActionButton title={waiting ? 'Waiting for your opponent…' : series?'Next round':challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>}
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
           <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>

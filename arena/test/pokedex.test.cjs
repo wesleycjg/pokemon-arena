@@ -22,7 +22,7 @@ test('wishlist migration is additive and restart preserves requests, badges and 
  assert.deepEqual(existingData(store),before);assert.deepEqual(gymData(store),badges);
  const id=randomUUID(),key='print:Charmander MEW 168';wish(store,'test-ash',key,true,id);wish(store,'test-ash','species:151');
  store.close();store=new CollectionStore({file});assert.deepEqual(store.summary('test-ash').wishlist.keys,[key,'species:151'].sort());wish(store,'test-ash',key,true,id);
- assert.equal(store.db.prepare('SELECT count(*) n FROM wishlist_requests').get().n,2);assert.equal(store.db.prepare('SELECT count(*) n FROM arena_migrations').get().n,2);
+ assert.equal(store.db.prepare('SELECT count(*) n FROM wishlist_requests').get().n,2);assert.equal(store.db.prepare("SELECT count(*) n FROM arena_migrations WHERE version IN ('001-kanto-gyms','002-pokedex-wishlist')").get().n,2);
  assert.deepEqual(existingData(store),before);assert.deepEqual(gymData(store),badges);
 });
 test('wishlist set operations are idempotent, profile scoped and lost acknowledgements cannot resurrect a removed wish',t=>{

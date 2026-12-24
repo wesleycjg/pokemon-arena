@@ -92,6 +92,7 @@ func apply_venue():
 	hud.venue_name = str(chosen.name)
 	hud.venue_caption = "KANTO TOUR · %02d / %02d" % [int(venue_rotation.state.index)+1,venues.size()] if venue_mode=="tour" else "KANTO · "+str(chosen.subtitle).to_upper()
 	if challenge: hud.venue_caption = str(challenge.badge).to_upper()+" BADGE CHALLENGE · "+str(challenge.leader).to_upper()
+	if room.get("series"): hud.venue_caption = "LIVING ROOM LEAGUE · FIRST TO TWO WINS"
 	if room.get("testDeck"): hud.venue_caption = "LOAN-DECK PRACTICE · NO BADGES OR RECORDS"
 	hud.queue_redraw()
 

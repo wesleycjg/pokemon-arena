@@ -452,3 +452,11 @@ Active release: `releases/20261224T-phase3-decks`, image `pokemon-arena:20261224
 The standalone executable is `.verification/PokemonArena.x86_64` within that release. Its embedded presentation test and runtime self-test pass; installation on BC-250 remains pending. Physical-device checks are listed in ROADMAP.md. Phase 4 has not started.
 
 Phase 3 phone delivery is published and verified: build 4 update `01a2a872-6b32-720f-a381-c63725e76cd2` (group `d92f1bbe-f011-4f09-807e-c9e7057f06d4`), build 3 update `01a2a871-c918-70a5-93ca-96283c7cecb3` (group `1b003b50-09ea-494c-a753-5d6ca81703ea`). Both installed native fingerprints are unchanged. Apply **Settings → Check for app updates → Restart**; no reinstall is required. Open **Deck Builder → Build around my favourites** for owned plans or solo loan tests.
+
+### Living Room League — Phase 4
+
+Play → League & records adds optional best-of-three play between paired trainers. Each chooses an owned deck before starting; both phones ready up and request subsequent rounds. First to two wins takes the series, draws replay without a point, concessions lose the current round, and disconnects do not lose games. Completed two-human Quick Battles also contribute to head-to-head and deck statistics. Demo, gym and loan tests are excluded.
+
+Migration `003-living-room-league` is additive. A transaction records each authoritative match once together with both trainer results and the series score. Composition keys group the same deck even if reordered; different card lists get separate statistics. No household economy or ownership writes occur. An unfinished series survives server restart; the original two trainers rejoin and choose Resume with its fixed loadouts and completed score. An interrupted round starts over. Explicit close/leave preserves prior rounds but declares no series winner. Public TV projections contain score/names, never stored loadouts or private records.
+
+Phase 4 verification: 298 local Arena tests, 123 mobile tests, TypeScript and Expo lint pass. Both installed iOS runtime fingerprints remain unchanged and both exports pass. Linux image, native export and OTA activation records follow below. Pending physical checks: two iPhone series entry/replay/resume, cached records offline, first-generation Silk scoreboard/celebration, BC-250 runtime when powered on.

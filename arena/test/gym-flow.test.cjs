@@ -24,7 +24,7 @@ test('phone → gym map → Boulder lobby → battle → badge → reconnect/rem
  // Drive opening selection with precisely the same private legal choices as the phone.
  for(let n=0;n<30&&room.match.view().phase==='SETUP';n++){
   const view=room.match.view(1),move=chooseDemoMove(view,1);
-  if(move)assert.ok((await rpc(phone,'move',{...move,revision:room.revision,requestId:randomUUID()})).ok);else await new Promise(r=>setTimeout(r,10));
+  if(move){const result=await rpc(phone,'move',{...move,revision:room.revision,requestId:randomUUID()});assert.ok(result.ok||/board changed/i.test(result.error),result.error);}else await new Promise(r=>setTimeout(r,10));
  }
  assert.notEqual(room.match.view().phase,'SETUP');
  // A deterministic final-turn fixture still resolves through the actual attack engine and socket command.

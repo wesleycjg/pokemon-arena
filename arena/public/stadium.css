@@ -5,3 +5,7 @@ body.tv{font-family:Bai,Arial,sans-serif}body.tv button,body.tv select,body.tv i
 body.tv .tv-lobby-title em{font-family:inherit}.tv-lobby-bottom{left:15vw}
 .tv-counts{bottom:-2.5vh}
 .tv-counts{bottom:-1vh}
+
+.tv-champion::before{content:'★';display:block;color:#f5dc58;font-size:4rem;text-shadow:0 0 22px #f5dc5899;animation:league-arrival .7s ease-out both}
+@keyframes league-arrival{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.tv-champion::before{animation:none}}

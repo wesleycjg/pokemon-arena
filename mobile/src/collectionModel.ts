@@ -1,10 +1,11 @@
+import type {LeagueProgress} from './league';
 import type {DiscoveryProgress,FamilyProgress,Wishlist} from './pokedex';
 import type {GymProgress} from './gym';
 import type {SavedDeck} from './deckStorage';
 export type Tier={id:string;name:string;cost:number;kind?:'energy'|'booster';cardCount?:number;guaranteed?:'rare'|'ex';odds:{rare:number;art:number;shiny:number}};
 export type Pack={id:string;tier:string};
 export type Receipt=Pack&{cards:string[];openedAt:string};
-export type Collection={pokedex?:DiscoveryProgress;family?:FamilyProgress;wishlist?:Wishlist;gym?:GymProgress;id:string;name:string;starterDeck:string;points:number;inventory:Record<string,number>;totalCards:number;uniqueCards:number;packs:Pack[];openedPacks?:Receipt[];decks:SavedDeck[];tiers:Tier[];rewardPerTask:number;history:{delta:number;reason:string;createdAt:string}[];rewardsSince:string};
+export type Collection={league?:LeagueProgress;pokedex?:DiscoveryProgress;family?:FamilyProgress;wishlist?:Wishlist;gym?:GymProgress;id:string;name:string;starterDeck:string;points:number;inventory:Record<string,number>;totalCards:number;uniqueCards:number;packs:Pack[];openedPacks?:Receipt[];decks:SavedDeck[];tiers:Tier[];rewardPerTask:number;history:{delta:number;reason:string;createdAt:string}[];rewardsSince:string};
 
 // A poll started before a purchase/open must never restore an older inventory.
 export function snapshotGate(){

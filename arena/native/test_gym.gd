@@ -27,6 +27,9 @@ func _initialize():
 	main.apply_venue()
 	assert(main.stadium.selected == "seafoam")
 	assert(hud.venue_caption.contains("LOAN-DECK PRACTICE"))
+	main.room = {"series":{"state":"active"}}
+	main.apply_venue()
+	assert(hud.venue_caption.contains("LIVING ROOM LEAGUE"))
 	hud.free()
 	main.free()
 	print("Gym presentation: fixed Mt. Moon and restored Quick Battle scenery passed.")

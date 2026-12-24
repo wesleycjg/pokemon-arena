@@ -120,9 +120,9 @@ func lobby():
 	var gym = room.get("challenge")
 	panel(Rect2(70,210,585,605),Color("19253bef"))
 	text("POKÉMON ARENA",Vector2(110,265),20,gold)
-	text("Loan" if training else "Boulder" if gym else "A new way",Vector2(110,355),58)
-	text("deck" if training else "Badge" if gym else "to play",Vector2(110,432),67)
-	text("practice" if training else "Challenge" if gym else "together.",Vector2(110,509),58,gold)
+	text("Best" if room.get("series") else "Loan" if training else "Boulder" if gym else "A new way",Vector2(110,355),58)
+	text("of" if room.get("series") else "deck" if training else "Badge" if gym else "to play",Vector2(110,432),67)
+	text("three." if room.get("series") else "practice" if training else "Challenge" if gym else "together.",Vector2(110,509),58,gold)
 	text("Temporary cards · no progress" if training else "Brock · Boulder Brawlers" if gym else "Collect. Build. Battle.",Vector2(110,570),25,muted)
 	for i in range(2):
 		var p = room.players[i] if i < room.players.size() else {}
@@ -164,6 +164,9 @@ func battle():
 		var title = "An even match"
 		for p in game.players:
 			if p.id == game.winner: title = str(p.name)+" wins!"
+		if room.get("series") and room.series.state == "finished":
+			for p in room.series.players:
+				if p.playerId == room.series.winner: title = str(p.name)+" takes the series!"
 		panel(Rect2(500,280,920,150),Color("081a2be8"))
 		centered(title,370,67,gold)
 		var gym = room.get("challenge")
@@ -174,6 +177,10 @@ func battle():
 				caption = "Boulder Badge earned!" if result.badgeAwarded else "Challenge won · badge already earned" if result.outcome=="win" else "No badge awarded · rematch Brock on your phone"
 			panel(Rect2(500,435,920,90),Color("081a2be8"))
 			centered(caption,491,28,gold)
+	if room.get("series"):
+		var scores = []
+		for p in room.series.players: scores.append(str(p.name)+" "+str(int(p.wins)))
+		centered("LEAGUE · "+"  –  ".join(scores),960,27,gold)
 	var logs = game.get("logs",[])
 	if logs.size(): centered(logs[-1].text,1040,20,muted)
 
