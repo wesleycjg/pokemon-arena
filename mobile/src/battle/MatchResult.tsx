@@ -1,3 +1,5 @@
+import {MatchInsightsPanel} from '../MatchInsightsPanel';
+import type {MatchReport} from '../insights';
 import {seriesScore,type LeagueSeries} from '../league';
 import {useEffect, useState} from 'react';
 import {AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
@@ -7,8 +9,8 @@ import type {Game} from '../types';
 import {matchOutcome} from './feedback';
 import {ActionButton, colors} from './visuals';
 
-export function MatchResult({practice=false,challenge,series,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
-  series?:LeagueSeries|null;practice?:boolean;challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
+export function MatchResult({practice=false,challenge,series,report,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
+  report?:MatchReport|null;series?:LeagueSeries|null;practice?:boolean;challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
@@ -58,6 +60,7 @@ export function MatchResult({practice=false,challenge,series,game, me, visible, 
           {series?.state!=='finished'&&<ActionButton title={waiting ? 'Waiting for your opponent…' : series?'Next round':challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>}
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
           <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
+          {report&&<MatchInsightsPanel report={report} me={me}/>}
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>
         </View>
       </ScrollView>

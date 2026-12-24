@@ -83,7 +83,7 @@ export default function ArenaScreen() {
     setCode(params.room || '');
   }
   const game=room?.game;
-  const gymResultId=room?.challenge?.result?.matchId||room?.leagueResult?.matchId,refreshCollection=collection.refresh;
+  const gymResultId=room?.challenge?.result?.matchId||room?.leagueResult?.matchId||room?.insights?.matchId,refreshCollection=collection.refresh;
   useEffect(()=>{if(gymResultId)void refreshCollection();},[gymResultId,refreshCollection]);
   const me=game?.players.find(p=>p.id===room?.playerId);
   const rival=game?.players.find(p=>p.id!==room?.playerId);

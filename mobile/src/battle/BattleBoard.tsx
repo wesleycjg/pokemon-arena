@@ -354,7 +354,7 @@ export function BattleBoard(props: Props) {
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
-    <MatchResult series={room.series} practice={!!room.testDeck} challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
+    <MatchResult report={room.insights} series={room.series} practice={!!room.testDeck} challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
         if (!room.canReplayFromPhone) {props.reportError('Phone Replay needs the pending arena server update. Your app is ready.'); return;}

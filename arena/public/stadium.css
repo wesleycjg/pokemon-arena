@@ -9,3 +9,5 @@ body.tv .tv-lobby-title em{font-family:inherit}.tv-lobby-bottom{left:15vw}
 .tv-champion::before{content:'★';display:block;color:#f5dc58;font-size:4rem;text-shadow:0 0 22px #f5dc5899;animation:league-arrival .7s ease-out both}
 @keyframes league-arrival{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.tv-champion::before{animation:none}}
+
+.tv-recap{margin:1.1rem auto 0;max-width:48rem;padding:1rem 1.4rem;border-top:1px solid #87e4e8;background:#0f3142ee}.tv-recap small{display:block;color:#87e4e8;letter-spacing:.18em;font-size:.75rem}.tv-recap strong{display:block;margin-top:.5rem;font-size:1.2rem;color:#fff}

@@ -21,8 +21,26 @@ class ArenaStore extends C.Store {
     return super.prompt(state,prompts,then);
   }
   reduceEffect(state,e){
+    // Only live Matches install this callback; legal-move probes never capture events.
+    if(this.onBattleEvent&&e instanceof C.AfterDamageEffect&&e.damage>0)this.onBattleEvent({kind:'damage',turn:state.turn,player:e.player.id,target:C.StateUtils.findOwner(state,e.target).id,amount:e.damage,card:e.source.getPokemonCard()?.fullName,name:e.attack.name});
+    const counters=e instanceof C.PutCountersEffect&&this.onBattleEvent?{before:e.target.damage,player:e.player.id,target:C.StateUtils.findOwner(state,e.target).id}:null;
+    const result=this.applyArenaEffect(state,e);
+    if(counters&&e.target.damage>counters.before)this.onBattleEvent({kind:'counters',turn:state.turn,player:counters.player,target:counters.target,amount:e.target.damage-counters.before,name:e.attack.name});
+    return result;
+  }
+  log(state,message,params,client){
+    const result=super.log(state,message,params,client);
+    if(this.onBattleEvent&&!client&&message===C.GameLog.LOG_PLAYER_USES_ATTACK)this.onBattleEvent({kind:'attack',turn:state.turn,player:state.players[state.activePlayer].id,name:params.attack});
+    return result;
+  }
+  applyArenaEffect(state,e){
     if(!isModern(state))return super.reduceEffect(state,e);
-    const base=()=>super.reduceEffect(state,e),op=p=>C.StateUtils.getOpponent(state,p);
+    const base=()=>{
+      const card=e instanceof C.KnockOutEffect?e.target.getPokemonCard():null;
+      const result=super.reduceEffect(state,e);
+      if(card&&!e.target.getPokemonCard()&&this.onBattleEvent)this.onBattleEvent({kind:'knockout',turn:state.turn,player:C.StateUtils.getOpponent(state,e.player).id,target:e.player.id,card:card.fullName,name:card.name});
+      return result;
+    },op=p=>C.StateUtils.getOpponent(state,p);
     if(e instanceof C.UseAttackEffect){
       if(state.turn===1)error('The player going first cannot attack on their first turn.');
       if(marked(e.source,'noAttack',state.turn))error('This Pokémon cannot attack this turn.');
@@ -132,7 +150,7 @@ class ArenaStore extends C.Store {
     }
     const result=base();
     if(e instanceof C.PlayPokemonEffect&&e.pokemonCard.stage===C.Stage.BASIC)e.target.arenaAbilityTurns={};
-    if(e instanceof C.EvolveEffect&&e.pokemonCard.modern151)run(this,state,evolved(this,state,e));
+    if(e instanceof C.EvolveEffect&&e.pokemonCard.modern151){run(this,state,evolved(this,state,e));if(this.onBattleEvent)this.onBattleEvent({kind:'evolve',turn:state.turn,player:e.player.id,card:e.pokemonCard.fullName,name:e.pokemonCard.name});}
     if(e instanceof C.ApplyWeaknessEffect&&!e.ignoreWeakness){
       const owner=C.StateUtils.findOwner(state,e.target),stats=new C.CheckPokemonStatsEffect(e.target);this.reduceEffect(state,stats);
       const sourceTypes=new C.CheckPokemonTypeEffect(e.source);this.reduceEffect(state,sourceTypes);

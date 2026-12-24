@@ -1,6 +1,7 @@
+const {MatchInsights}=require('./insights.cjs');
 const C = require('../packages/common/dist/cjs');
 const { baseSets, exSets } = require('../packages/sets/dist/cjs');
-const { randomInt } = require('node:crypto');
+const { randomInt,randomUUID } = require('node:crypto');
 const modern151 = require('./modern151/catalog.cjs');
 const {ArenaStore}=require('./modern151/store.cjs');
 const {advancedOptions,validateAdvanced}=require('./advanced-prompts.cjs');
@@ -111,6 +112,7 @@ function promptView(prompt, state) {
 
 class Match {
   constructor(players, random = randomInt, {classic=false}={}) {
+    this.id=randomUUID();this.insights=new MatchInsights(players);
     this.random = random;
     this.store = new ArenaStore({ onStateChange() {} });
     this.store.state.rules = new C.Rules({ formatName: classic?'Arena Classics':'Arena 151', firstTurnUseSupporter: false,noPrizeForFossil:classic });
@@ -119,6 +121,7 @@ class Match {
       this.store.dispatch(new C.AddPlayerAction(player.id, player.name, cards));
     }
     this.settle();
+    this.store.onBattleEvent=e=>this.insights.event(e);this.insights.observe(this.view());
   }
 
   get state() { return this.store.state; }
@@ -217,6 +220,8 @@ class Match {
       else throw new Error('Unknown move.');
     }
     this.settle();
+    if(input.type==='pass')this.insights?.event({kind:'pass',turn:this.state.turn,player:playerId});
+    this.insights?.observe(this.view());
   }
 
   legalMoves(playerId) {

@@ -1,4 +1,6 @@
 extends Control
+var recap_id = ""
+var recap_start = 0
 
 var asset_root = ""
 var room = {}
@@ -181,6 +183,26 @@ func battle():
 		var scores = []
 		for p in room.series.players: scores.append(str(p.name)+" "+str(int(p.wins)))
 		centered("LEAGUE · "+"  –  ".join(scores),960,27,gold)
+	var report = room.get("insights")
+	if game.phase == "FINISHED" and cue.is_empty() and report:
+		var highlights = report.get("highlights",[])
+		if highlights.size():
+			if recap_id != report.matchId:
+				recap_id = report.matchId
+				recap_start = Time.get_ticks_msec()
+			var index = mini(highlights.size()-1,int((Time.get_ticks_msec()-recap_start)/2800))
+			var e = highlights[index]
+			var trainer = "Trainer"
+			for p in report.players:
+				if p.id == e.player: trainer = p.name
+			var line = str(e.get("name","Battle moment"))
+			if e.kind == "damage": line = trainer+": "+line+" · "+str(int(e.amount))+" damage"
+			elif e.kind == "prize": line = trainer+" took "+str(int(e.amount))+" Prize cards"
+			elif e.kind == "knockout": line += " was knocked out"
+			elif e.kind == "evolve": line = trainer+" evolved "+line
+			panel(Rect2(500,555,920,140),Color("081a2be8"))
+			centered("MATCH HIGHLIGHTS",600,20,gold)
+			centered(line,650,26,pale)
 	var logs = game.get("logs",[])
 	if logs.size(): centered(logs[-1].text,1040,20,muted)
 

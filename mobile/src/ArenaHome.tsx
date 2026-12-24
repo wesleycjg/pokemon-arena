@@ -90,7 +90,7 @@ export function ArenaHome(p:Props){
   {openingPack&&<PackReveal key={openingPack.pack.id} pack={openingPack.pack} guaranteed={profile?.tiers.find(t=>t.id===openingPack.pack.tier)?.guaranteed} initialReceipt={openingPack.receipt} cards={cards} server={c.base} error={c.error}
    openPack={async()=>{const result=await c.open(openingPack.pack.id);if(result)setOpeningPack(current=>current?.pack.id===result.id?{...current,receipt:result}:current);return result;}}
    close={()=>{if(openingPack.receipt){setTab('Collection');}setOpeningPack(null);}}/>}
- {leagueOpen&&<LeagueHub progress={profile?.league} room={room} online={c.online&&p.connected} busy={disabled} error={p.error} choose={input=>p.command('league',input)} close={()=>setLeagueOpen(false)}/>}
+ {leagueOpen&&<LeagueHub matches={profile?.matches} progress={profile?.league} room={room} online={c.online&&p.connected} busy={disabled} error={p.error} choose={input=>p.command('league',input)} close={()=>setLeagueOpen(false)}/>}
  {gymsOpen&&<GymChallenge collection={c} room={room} connected={p.connected} busy={disabled} error={p.error} choose={id=>p.command('challenge',{id})} close={()=>setGymsOpen(false)}/>}
  </SafeAreaView>;
 }

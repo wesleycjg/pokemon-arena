@@ -1,3 +1,4 @@
+const Insights=require('./insights.cjs');
 const League=require('./league.cjs');
 const { randomInt, randomUUID } = require('node:crypto');
 const { Match, DECKS, validateDeck } = require('./engine.cjs');
@@ -15,7 +16,7 @@ class Rooms {
   startMatch(room) {
     room.players.forEach(p=>this.verifyDeck(p,room));
     for(const player of room.players)if(player.isDemo&&!player.demoDeckPending)this.prepareDemoDeck(room,player);
-    const match=new Match(room.players);match.id=randomUUID();
+    const match=new Match(room.players);
     if(room.seriesId&&League.series(this.collections,room.seriesId).state!=='active')throw Error('This series is complete. Return to the lobby.');
     if(room.testDeck)match.training={kind:'test-deck',playerId:room.testDeck.playerId};
     if(room.challenge){
@@ -139,7 +140,11 @@ class Rooms {
     if (identity.player.requests.size > 200) identity.player.requests.delete(identity.player.requests.keys().next().value);
     this.completeResults(room);
   }
-  completeResults(room){this.completeChallenge(room);this.completeLeague(room);}
+  completeResults(room){this.completeChallenge(room);this.completeLeague(room);const match=room.match;if(!match||match.reportSaved)return;
+    const report=match.insights.report(match.id,match.view(),!!match.training);if(!report)return;
+    if(this.collections&&!match.training)Insights.saveReport(this.collections,report,room.players.filter(p=>!p.isDemo&&p.profileId));
+    match.reportSaved=true;
+  }
   completeLeague(room){const match=room.match;if(!match?.league||match.training||match.gym||match.leagueResult)return;const game=match.view();if(game.phase!=='FINISHED')return;
     const winner=game.winner==='draw'?null:room.players.find(p=>p.id===game.winner)?.profileId;
     const conceded=match.concededBy?room.players.find(p=>p.id===match.concededBy)?.profileId:null;
@@ -294,7 +299,7 @@ class Rooms {
     if (room.players.every(player => player.isDemo)) {room.players = [];room.challenge=null;}
   }
   view(room, identity) {
-    return { opponentOptions:true,opponentDifficulty:room.challenge?'standard':room.opponentDifficulty||'standard',code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,leagueEnabled:!!this.collections,series:League.publicSeries(this.collections,room),leagueResult:room.match?.leagueResult||null,testDecks:!!this.collections,testDeck:room.testDeck?{playerId:room.testDeck.playerId,mode:'loan'}:null,
+    return { insights:Insights.summary(room.match?.insights?.finished),opponentOptions:true,opponentDifficulty:room.challenge?'standard':room.opponentDifficulty||'standard',code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,leagueEnabled:!!this.collections,series:League.publicSeries(this.collections,room),leagueResult:room.match?.leagueResult||null,testDecks:!!this.collections,testDeck:room.testDeck?{playerId:room.testDeck.playerId,mode:'loan'}:null,
       challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
       revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],

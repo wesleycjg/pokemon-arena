@@ -78,7 +78,15 @@ Physical checks pending: selecting difficulty on an iPhone, coach toggle persist
 
 ## Phase 6 — Match insights
 
-Authoritative, privacy-safe match events for damage, prizes, decisive plays and biggest hits. One useful deck recommendation and a short TV highlight reel, with retention and private-card boundaries tested before enabling capture.
+**Implemented; release verification and activation in progress.**
+
+- Live engine hooks capture applied attack damage after Weakness/protection, attack names, knockouts and evolutions. Public Prize-count changes capture Prizes taken. Damage counters are separate events; status damage and healing do not inflate attack-damage totals. Legal-move probes and duplicate requests never add statistics.
+- Match results show both trainers' damage, biggest hit, knockouts and Prizes, up to three decisive moments, and one evidence-based deck suggestion. Play → League & records also exposes recent match summaries; cached summaries remain available offline.
+- Browser and native TVs show a short three-moment text recap after the final effects. It does not block phone replay/exit or request private projections. Browser reduced motion shows a static recap. This is a public-moment recap, not a saved video or a replay of hidden actions.
+- Additive migration `004-match-insights` saves reports for participating paired trainers only. Up to 256 public events per match are retained, while aggregate counters cover the whole game. Each trainer retains their most recent 30 reports; reports with no remaining participants are removed. Permanent league records and badges are unaffected. Loan tests show temporary results only and are never saved.
+- No hands, deck order, unrevealed Prize identities, prompts, tokens or collection data enter reports. Public room state sends only summary/highlights; authenticated profile history contains only that trainer's participated matches. No client result-submission endpoint exists. Save failures can retry transactionally without duplicate reports.
+
+Physical checks pending: phone result/history spacing and offline access, timing/readability of the short TV recap on first-generation Silk, and the native BC-250 display when available.
 
 ## Phase 7 — Cinematic presentation
 
