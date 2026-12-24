@@ -13,3 +13,41 @@ body.tv .tv-lobby-title em{font-family:inherit}.tv-lobby-bottom{left:15vw}
 .tv-recap{margin:1.1rem auto 0;max-width:48rem;padding:1rem 1.4rem;border-top:1px solid #87e4e8;background:#0f3142ee}.tv-recap small{display:block;color:#87e4e8;letter-spacing:.18em;font-size:.75rem}.tv-recap strong{display:block;margin-top:.5rem;font-size:1.2rem;color:#fff}
 
 #tv-cue[data-kind="intro"]{top:34%;background:linear-gradient(110deg,#235979f2,#17263bf5);border-color:#9aebed;padding:2.2rem 3rem;max-width:80vw}#tv-cue[data-kind="intro"] strong{font-size:clamp(24px,4vw,64px);font-style:italic;letter-spacing:.04em}
+
+/* Illustrated mode: one still background, two cached cutouts, no render loop. */
+#tv-illustrated-stage{position:fixed;inset:0;overflow:hidden;background:#18323b;pointer-events:none}
+.tv-scene-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tv-figure{position:absolute;bottom:37%;width:27vw;max-height:35vh;transform:translateX(-50%)}
+.tv-figure-0{left:23%}.tv-figure-1{left:77%}
+.tv-figure-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.tv-figure-shadow{position:absolute;bottom:-.7vh;left:22%;right:22%;height:2vh;border-radius:50%;background:#09213055}
+.tv-figure[data-winner=true] .tv-figure-shadow{background:#d5aa46;border:2px solid #fff1ac;height:3vh;bottom:-1.2vh}
+.tv-figure-missing{position:absolute;bottom:0;left:10%;right:10%;padding:2vh;background:#163747;color:white;text-align:center;font-weight:bold;border:1px solid #8ec5d7}
+.tv-illustrated-effects{position:absolute;inset:0;pointer-events:none}
+.tv-illustrated-ball{position:absolute;top:52%;width:3vw;height:3vw;margin-left:-1.5vw;border-radius:50%;border:2px solid #172b3a;background:linear-gradient(#ee604e 45%,#172b3a 46%,#172b3a 54%,#faf6ed 55%)}
+.tv-illustrated-ball::after{content:'';position:absolute;inset:34%;border:2px solid #172b3a;background:#fff;border-radius:50%}
+.tv-impact-orb{position:absolute;top:47%;width:5vw;height:5vw;margin-left:-2.5vw;border-radius:50%;background:radial-gradient(circle,#fff6d5,#e6b16b 45%,transparent 72%);opacity:0}
+.tv-impact-orb[data-family=fire]{background:radial-gradient(circle,#fff8c1,#ffb43c 35%,#ed5330 55%,transparent 72%)}
+.tv-impact-orb[data-family=water],.tv-impact-orb[data-family=ice]{background:radial-gradient(circle,#f6ffff,#71ddff 40%,#4485e6 55%,transparent 72%)}
+.tv-impact-orb[data-family=lightning]{background:#fff2a0;clip-path:polygon(55% 0,15% 55%,48% 53%,30% 100%,90% 35%,56% 39%)}
+.tv-impact-orb[data-family=grass]{background:#bbeb90;clip-path:polygon(0 100%,20% 30%,100% 0,70% 80%)}
+.tv-impact-orb[data-family=psychic],.tv-impact-orb[data-family=poison]{background:radial-gradient(circle,#f7cfff,#b077d9 45%,transparent 72%)}
+.tv-impact-orb[data-family=earth],.tv-impact-orb[data-family=rock],.tv-impact-orb[data-family=fighting]{background:#c3a081;border:5px solid #edcf9f;border-radius:15%;transform:rotate(20deg)}
+body.tv.tv-illustrated .tv-shade{background:linear-gradient(#081522d9,transparent 32%,transparent 60%,#0e2136ed 79%,#10243b)!important}
+.tv-illustrated .tv-active-info{bottom:14vh;padding:.7vw 1vw}.tv-illustrated .tv-active-card{width:5vw;max-height:12vh}
+.tv-illustrated .tv-active-info .tv-kicker{display:none}.tv-illustrated .tv-active-info h3{font-size:clamp(18px,1.8vw,32px);margin:3px 0}
+.tv-illustrated .tv-energy-row{margin-top:4px}.tv-illustrated .tv-condition:empty{display:none}
+.tv-illustrated .tv-trainer{text-shadow:0 2px 5px #071422}.tv-illustrated #tv-cue{top:39%}
+.tv-gym-title{position:relative}.tv-gym-title h1,.tv-gym-title>p{max-width:72%}
+.tv-gym-art{position:absolute;right:2%;top:4%;width:25%;height:48%;object-fit:contain;object-position:center top}
+.tv-leader-bust{position:absolute;right:0;top:-3vh;width:5.6vw;height:13vh;object-fit:cover;object-position:center top;border-bottom:2px solid #d7b477}
+.tv-gym-trainer{padding-right:7vw}.tv-home .tv-gym-trainer{padding-right:0;padding-left:7vw}.tv-home .tv-leader-bust{left:0;right:auto}
+.tv-leader-specialty{display:block;color:#ffe3ad;font-size:clamp(10px,.8vw,16px);letter-spacing:.12em;margin-bottom:5px}
+.tv-gym-trainer>span{display:none}
+#tv-cue.tv-leader-introduction{min-width:60vw;min-height:25vh;padding-left:18vw;text-align:left;top:39%}
+.tv-leader-intro{position:absolute;bottom:0;left:3vw;height:35vh;width:13vw;object-fit:contain;object-position:center bottom}
+#tv-cue.tv-leader-introduction small{color:#e8c58c;letter-spacing:.15em;font-size:clamp(10px,1vw,18px)}
+#tv-cue.tv-leader-introduction>span{display:none}#tv-cue.tv-leader-introduction strong{font-size:clamp(24px,3.4vw,54px)}
+.tv-quiet .tv-champion::before,.tv-quiet #tv-card-sequence img{animation:none!important}
+.tv-illustrated #tv-card-sequence img{filter:none}
+@media(max-height:600px){.tv-illustrated .tv-active-info{bottom:14vh}.tv-gym-title h1{font-size:36px}.tv-gym-title>p{font-size:14px}.tv-gym-trainer h2{margin:4px 0 6px}}
