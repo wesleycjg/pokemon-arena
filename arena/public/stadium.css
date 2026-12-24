@@ -51,3 +51,21 @@ body.tv.tv-illustrated .tv-shade{background:linear-gradient(#081522d9,transparen
 .tv-quiet .tv-champion::before,.tv-quiet #tv-card-sequence img{animation:none!important}
 .tv-illustrated #tv-card-sequence img{filter:none}
 @media(max-height:600px){.tv-illustrated .tv-active-info{bottom:14vh}.tv-gym-title h1{font-size:36px}.tv-gym-title>p{font-size:14px}.tv-gym-trainer h2{margin:4px 0 6px}}
+
+/* One selected pair of assets; gallery never starts a room or a battle. */
+.gym-gallery{position:fixed;inset:0;z-index:60;background:#10243b;color:#fff;overflow:hidden;font-family:Bai,Arial,sans-serif}
+.gym-gallery-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gym-gallery-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0d1d32ed,transparent 74%),linear-gradient(transparent 65%,#0d1d32)}
+.gym-gallery-portrait{position:absolute;right:8vw;bottom:18vh;width:32vw;height:68vh;object-fit:contain;object-position:center bottom}
+.gym-gallery-copy{position:absolute;left:6vw;top:12vh;max-width:45vw;text-shadow:0 2px 6px #0007}
+.gym-gallery-kicker{color:#b8dce5;font-size:clamp(11px,1vw,20px);letter-spacing:.22em}
+.gym-gallery-type{margin-top:5vh;color:#f5df8e;letter-spacing:.16em;font-size:clamp(12px,1.2vw,22px)}
+.gym-gallery-name{font-size:clamp(42px,6vw,106px);line-height:1.05;letter-spacing:-.02em;font-style:italic;margin:1.5vh 0}
+.gym-gallery-city{font-size:clamp(24px,2.5vw,46px);font-weight:600;font-style:italic;color:#c8ebed;margin:2vh 0}
+.gym-gallery-description{font-size:clamp(16px,1.5vw,26px);line-height:1.6;max-width:34vw;margin:3vh 0}
+.gym-gallery-status{max-width:34vw;padding:1.5vh 1.5vw;background:#102d42d9;border-left:3px solid #f5df8e;color:#dae8ee;font-size:clamp(12px,1vw,18px);line-height:1.5}
+.gym-gallery-controls{position:absolute;left:6vw;right:6vw;bottom:5vh;display:flex;align-items:center;gap:1.2vw;padding:1.5vh 1.5vw;background:#122d42ee;border:1px solid #81cbd366}
+.gym-gallery-controls button,.gym-gallery-controls select{font:inherit;font-size:clamp(14px,1.2vw,23px);padding:1.4vh 1.4vw;min-height:44px;color:#ecf6f8;background:#204657;border:1px solid #82bfd0;border-radius:4px;cursor:pointer}
+.gym-gallery-controls select{flex:1;min-width:0}.gym-gallery-controls .gym-gallery-close{background:#f4df8d;color:#162c3a;border-color:#f4df8d;margin-left:auto}
+.gym-gallery-loading{position:absolute;bottom:16vh;left:6vw;background:#10243be8;padding:8px 14px;font-size:14px;color:#f5df8e;max-width:70vw}
+@media(max-width:650px) and (orientation:portrait){.gym-gallery-copy{top:6vh;max-width:66vw}.gym-gallery-name{font-size:46px}.gym-gallery-type{margin-top:3vh}.gym-gallery-description{max-width:60vw;font-size:16px}.gym-gallery-status{max-width:62vw;font-size:12px}.gym-gallery-portrait{right:2vw;bottom:21vh;width:43vw;height:36vh;opacity:.85}.gym-gallery-controls{left:4vw;right:4vw;bottom:3vh;flex-wrap:wrap;gap:8px;padding:10px}.gym-gallery-controls select{min-width:55%;order:-1}.gym-gallery-controls .gym-gallery-close{margin-left:auto}.gym-gallery-city{font-size:25px}.gym-gallery-loading{bottom:20vh}}
