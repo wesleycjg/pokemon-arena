@@ -114,6 +114,7 @@ for(const card of definitions)for(const attack of card.attacks||[]){
  test(`${card.fullName}: ${attack.name} follows its printed effect`,()=>{
   const factory=scenarios.get(attack.name);assert.ok(factory,`Missing outcome assertions for ${attack.name}`);
   const spec=factory(attack),f=fixture(card.fullName,spec.coins?.slice());f.card=get(card.fullName);spec.setup?.(f);f.energy=(spec.slot?f.p.bench[spec.slot-1]:f.p.active).energies.cards.length;
+  f.m.insights=new (require('../insights.cjs').MatchInsights)(f.m.state.players);f.m.store.onBattleEvent=e=>f.m.insights.event(e);f.m.insights.observe(f.m.view());
   const result=f.run(attack.name,spec.select,spec.slot);spec.check(result,f);spec.extra?.(f,result);
  });
 }
