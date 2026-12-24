@@ -64,7 +64,7 @@ Physical checks pending: two iPhones starting/resuming a series, readable score 
 
 ## Phase 5 — Opponents and coaching
 
-**Implemented; release verification and activation in progress.**
+**Implemented, verified and live on Linux, browser TV and both installed iPhone preview runtimes.**
 
 - Solo practice lobbies offer Gentle, Standard and Tactical. Selection is validated by the server, visible on both TVs, retained across rematches/reconnects and locked during a match. Two-human play is unaffected. Brock uses fixed Standard difficulty.
 - Gentle retains straightforward play. Standard plans Energy against attack costs and visible evolution cards, prefers each deck's developed attackers, preserves Water ammunition for Blastoise ex, supports Alakazam's Bench attacks and uses useful healing. Tactical additionally prioritizes visible knockouts and retreats from danger into ready attackers. These are bounded heuristics, not an optimal-play claim; damage estimates use printed values and cannot predict coin flips.
@@ -72,7 +72,7 @@ Physical checks pending: two iPhones starting/resuming a series, readable score 
 - Match menu → Beginner coach enables explanatory hints without auto-playing. It uses only that phone's visible cards, prompts and server-listed legal moves, stays within the existing hint rail and saves the preference on the iPhone. Coaching is optional and defaults off.
 - No database or economy change. Existing badges, collections, owned decks, points and packs remain intact.
 
-Local validation: 303 full-suite Arena tests plus the added phone/TV difficulty flow, 125 mobile tests, TypeScript, lint and TV bundle build pass. Seeded Gentle/Tactical games cover mixed Energy, Bench attackers and gym decks; the normal ten-deck rotation suite also runs the improved Standard policy. Tests guard private-information access and validate reconnect/retry/lobby constraints.
+Validation: 303 local full-suite Arena tests plus the added phone/TV difficulty flow, all 304 tests in the isolated Linux image, 125 mobile tests, TypeScript, lint, both compatible iOS exports and native export/presentation/runtime checks pass. Activation preserved household data after a verified backup. Seeded Gentle/Tactical games cover mixed Energy, Bench attackers and gym decks; the normal ten-deck rotation suite also runs the improved Standard policy. Tests guard private-information access and validate reconnect/retry/lobby constraints.
 
 Physical checks pending: selecting difficulty on an iPhone, coach toggle persistence/readability/dismissal, comparing play styles over several real games, Silk performance, and BC-250 lobby labels when available.
 
