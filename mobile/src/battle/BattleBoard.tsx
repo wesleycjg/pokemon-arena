@@ -1,7 +1,8 @@
+import {quietMotion,hapticGate} from '../battlePreferences';
 import {coachTip} from './coach';
 import {useBattlePreferences} from '../useBattlePreferences';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Game, Player, Prompt, Room, Slot } from '../types';
 import { availableSlots, emptySetup, endTurnNotice, openingPrompt, playBlockedReason, playmatLayout, setupResult, type Rect } from './interaction';
@@ -78,10 +79,15 @@ export function BattleBoard(props: Props) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenPrompt, setHiddenPrompt] = useState<number | null>(null);
   const [draft, setDraft] = useState<OpeningDraft>({promptId: -1, handStamp: '', slots: emptySetup()});
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [systemReduced, setReduceMotion] = useState(false);
+  const reduceMotion=quietMotion(preferences,systemReduced);
+  const haptics=useRef(hapticGate());
   const [resultHidden, setResultHidden] = useState(false);
   const feedback = useBattleFeedback(game, me.id, room.code, connected);
   const acquisitions = useAcquisitions(game, me.id, room.code, connected);
+  useEffect(()=>{if(game.phase==='SETUP')haptics.current.reset();},[game.phase]);
+  useEffect(()=>{const cue=feedback.cue;if(!cue||game.phase==='SETUP')return;const meaningful=(cue.incoming&&(cue.kind==='attack'||cue.kind==='knockout'))||(cue.action==='turn'&&!cue.incoming);if(meaningful&&haptics.current.accept(cue.id,preferences.haptics,connected,Date.now()))Vibration.vibrate();},[feedback.cue,preferences.haptics,connected,game.phase]);
+
   const [lastElimination, setLastElimination] = useState<string | null>(null);
   if (feedback.cue?.kind === 'knockout' && feedback.cue.id !== lastElimination) {
     setLastElimination(feedback.cue.id);
@@ -327,6 +333,11 @@ export function BattleBoard(props: Props) {
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. Your opponent’s board is on the TV.</Text>
             <ActionButton title="Collection & profile" secondary onPress={props.manageCollection}/>
             <ActionButton title={`Beginner coach: ${preferences.coach?'On':'Off'}`} secondary onPress={()=>changePreference({coach:!preferences.coach})}/>
+            <ActionButton title={`Phone vibration: ${preferences.haptics?'On':'Off'}`} secondary onPress={()=>changePreference({haptics:!preferences.haptics})}/>
+            <Text style={styles.detailText}>Optional vibration marks incoming attacks and your turn. Strength follows your iPhone settings.</Text>
+            <Text style={styles.detailEyebrow}>PRESENTATION</Text>
+            {(['cinematic','express','reduced'] as const).map(mode=><ActionButton key={mode} title={`${preferences.motion===mode?'✓ ':''}${mode==='cinematic'?'Cinematic':mode==='express'?'Express · faster effects':'Reduced motion'}`} secondary onPress={()=>changePreference({motion:mode})}/>)}
+            {systemReduced&&<Text style={styles.detailText}>Your iPhone’s Reduce Motion setting takes priority.</Text>}
             <Text style={styles.detailText}>Coaching explains legal moves using only what your phone can see. It never plays for you.</Text>
             {preferences.coach&&<Text style={styles.detailText}>{coachTip(game,me.id)||'Tips appear when a legal choice is available.'}</Text>}
             {!!preferenceError&&<Text style={styles.detailText}>{preferenceError}</Text>}

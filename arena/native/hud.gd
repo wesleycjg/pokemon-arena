@@ -106,7 +106,11 @@ func _draw():
 		battle()
 	if not cue.is_empty():
 		var p = clampf((Time.get_ticks_msec()/1000.0-cue_time)/(float(cue.duration)/1000.0),0,1)
-		if cue.kind == "trainer":
+		if cue.kind == "intro":
+			panel(Rect2(280,330,1360,220),Color("18445cf2"))
+			centered("MEET YOUR RIVAL",395,22,gold)
+			centered(cue.title,480,38 if str(cue.title).length()>32 else 54,pale)
+		elif cue.kind == "trainer":
 			panel(Rect2(800,230,320,470),Color("19253bf2"),true)
 			card_art(cue.get("card"),Rect2(825,250,270,378))
 			centered(cue.get("title","TRAINER"),675,25,gold)
@@ -169,8 +173,8 @@ func battle():
 		if room.get("series") and room.series.state == "finished":
 			for p in room.series.players:
 				if p.playerId == room.series.winner: title = str(p.name)+" takes the series!"
-		panel(Rect2(500,280,920,150),Color("081a2be8"))
-		centered(title,370,67,gold)
+		panel(Rect2(350,280,1220,150),Color("081a2be8"))
+		centered(title,370,42 if title.length()>24 else 67,gold)
 		var gym = room.get("challenge")
 		if gym:
 			var result = gym.get("result")
@@ -202,7 +206,7 @@ func battle():
 			elif e.kind == "evolve": line = trainer+" evolved "+line
 			panel(Rect2(500,555,920,140),Color("081a2be8"))
 			centered("MATCH HIGHLIGHTS",600,20,gold)
-			centered(line,650,26,pale)
+			centered(line,650,22 if line.length()>55 else 26,pale)
 	var logs = game.get("logs",[])
 	if logs.size(): centered(logs[-1].text,1040,20,muted)
 

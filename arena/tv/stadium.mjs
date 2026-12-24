@@ -1,3 +1,4 @@
+import {cameraFocus} from './cinematic.mjs';
 import * as T from 'three';
 import {FighterModel,elementColor} from './models.mjs';
 import {Scenery} from './scenery.mjs';
@@ -47,6 +48,9 @@ export class Stadium{
    const line=ring(w,2.5,.04,i?0x69d2ff:0xffa572,.1);line.position.x=x;
    this.benches.set(i,new T.Group());w.add(this.benches.get(i));
   }
+  this.podium=new T.Group();this.scene.add(this.podium);this.podium.visible=false;
+  mesh(this.podium,new T.CylinderGeometry(2.35,2.55,.42,this.settings.low?24:48),material(0xc7a358,{metalness:.45,roughness:.3}),0,.18,0);
+  ring(this.podium,2.38,.035,0xffe4a0,.42);
   this.aura=ring(w,2.8,.025,0xffdf89,.12);this.aura.visible=false;
  }
  setLocation(id){if(id===this.venue)return;this.venue=id;this.scenery.build(id);const p=this.scenery.place;
@@ -69,6 +73,7 @@ export class Stadium{
    if(old?.name!==name&&!preserve){old?.dispose();this.fighters.delete(p.id);if(name){const model=new FighterModel(this.scene,name,n=>this.onFailure(`Model unavailable: ${n}`),this.settings);model.index=index;model.root.position.set(index?4.3:-4.3,.08,0);model.root.rotation.y=index?-Math.PI/2:Math.PI/2;this.fighters.set(p.id,model);}}
    if(!preserve)this.syncBench(index,p.bench||[]);
   }
+  const champion=game?.phase==='FINISHED'?players.findIndex(p=>p.id===game.winner):-1;this.podium.visible=champion>=0;this.podium.position.x=champion===1?4.3:-4.3;this.champion=champion;
   this.aura.visible=!!game&&game.phase!=='FINISHED'&&game.phase!=='SETUP';this.aura.position.x=players.findIndex(p=>p.id===game?.activePlayer)===1?4.3:-4.3;
  }
  syncBench(index,bench){
@@ -81,7 +86,7 @@ export class Stadium{
   }
  }
  start(cue){
-  this.cue=cue;this.cueStarted=performance.now();this.sync(cue.kind==='entrance'?cue.after:cue.before);
+  this.cue=cue;this.cueStarted=performance.now();this.sync(['entrance','result'].includes(cue.kind)?cue.after:cue.before);
   const actor=this.fighters.get(cue.player);actor?.play(cue.kind==='attack'?'attack':cue.kind==='knockout'?'knockout':cue.kind==='entrance'?'entrance':'idle');
   const target=this.fighters.get(cue.target),at=new T.Vector3(actor?.index?4.3:-4.3,0,0);
   this.fx.clear();
@@ -101,12 +106,13 @@ export class Stadium{
   const t=this.elapsed,cue=this.cue,elapsed=cue?cueElapsed(time,this.cueStarted):0,p=cue?clamp(elapsed/(cue.duration/1000),0,1):0;
   this.fx.update(elapsed);
   for(const f of this.fighters.values()){
-   f.update(dt);f.root.position.set(f.index?4.3:-4.3,.08,0);f.root.scale.setScalar(1);f.root.rotation.z=0;
+   f.update(dt);f.root.position.set(f.index?4.3:-4.3,this.champion===f.index ? .5 : .08,0);f.root.scale.setScalar(1);f.root.rotation.z=0;
   }
   this.camera.position.copy(this.basePosition);this.target.set(0,1,0);this.effectLight.intensity=0;this.particles.material.opacity=0;this.shock.visible=false;
   if(!this.reduced){this.camera.position.x=Math.sin(t*.055)*.6;this.camera.position.y+=Math.sin(t*.08)*.18;}
   if(cue){
    const actor=this.fighters.get(cue.player),target=this.fighters.get(cue.target),x=actor?.index?4.3:-4.3,dir=x<0?1:-1;
+   const focus=cameraFocus(cue.kind,p,x,this.reduced,this.settings.low);if(focus){this.camera.position.x+=focus.x;this.camera.position.z+=focus.z;this.target.x+=focus.targetX;}
    if(cue.kind==='attack'){
     if(!this.reduced){this.camera.position.z-=Math.sin(p*Math.PI)*1.8;this.target.x=x*Math.sin(p*Math.PI)*.18;}
     const wind=Math.sin(clamp(p/.5,0,1)*Math.PI),hit=clamp((p-.46)/.2,0,1);
@@ -114,11 +120,11 @@ export class Stadium{
     if(target&&!this.reduced&&p>.48&&p<.75){target.root.position.x-=dir*Math.sin(hit*25)*.18;target.root.rotation.z=Math.sin(hit*20)*.08;}
     if(p>.3&&p<.8&&!this.reduced&&cue.profile?.shake){this.camera.position.x+=Math.sin(p*180)*cue.profile.shake;}
    }else if(cue.kind==='knockout'&&actor&&cue.slot===0){
-    const shrink=1-smooth(clamp((p-.55)/.45,0,1));actor.root.scale.setScalar(Math.max(.001,shrink));
-    this.burst(x,p,0x9cdfff);
+    const shrink=this.reduced?1:1-smooth(clamp((p-.55)/.45,0,1));actor.root.scale.setScalar(Math.max(.001,shrink));
+    if(!this.reduced)this.burst(x,p,0x9cdfff);
    }else if(cue.kind==='evolve'){
-    this.burst(x,p,0xffdf94);if(p>.5&&this.swapAt){this.sync(cue.after);this.swapAt=null;}
-   }else if(cue.kind==='energy')this.burst(x,p,elementColor(cue.card?.types?.[0]));
+    if(!this.reduced)this.burst(x,p,0xffdf94);if(p>.5&&this.swapAt){this.sync(cue.after);this.swapAt=null;}
+   }else if(cue.kind==='energy'&&!this.reduced)this.burst(x,p,elementColor(cue.card?.types?.[0]));
    else if(cue.kind==='entrance'&&actor){actor.root.scale.setScalar(this.reduced?1:Math.max(.001,smooth(clamp((p-.45)/.3,0,1))));}
    else if(cue.kind==='result'&&!this.reduced){this.camera.position.set(x*.6,6.2,14);this.target.set(x*.65,1.3,0);this.burst(x,p,0xffd770);}
   }

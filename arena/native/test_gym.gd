@@ -30,6 +30,10 @@ func _initialize():
 	main.room = {"series":{"state":"active"}}
 	main.apply_venue()
 	assert(hud.venue_caption.contains("LIVING ROOM LEAGUE"))
+	main.express = true
+	assert(main.presentation_duration(2500) == 750)
+	main.reduced = true
+	assert(main.presentation_duration(2500) == 450)
 	hud.free()
 	main.free()
 	print("Gym presentation: fixed Mt. Moon and restored Quick Battle scenery passed.")

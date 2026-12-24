@@ -41,7 +41,7 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(`${cue.kind === 'attack' ? cue.incoming ? 'Opponent attack. ' : 'Your attack. ' : ''}${cue.title}. ${cue.detail}`);
     progress.setValue(0);
-    const duration = cue.kind === 'move' ? reduceMotion ? 650 : cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : reduceMotion ? 900 : 1500;
+    const duration = reduceMotion ? 450 : cue.kind === 'move' ? cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : 1500;
     const animation = Animated.timing(progress, {toValue: 1, duration,
       easing: Easing.linear, useNativeDriver: true, isInteraction: false});
     animation.start(({finished}) => {if (finished) complete(cue.id);});

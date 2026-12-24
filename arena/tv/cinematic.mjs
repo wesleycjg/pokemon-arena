@@ -1,0 +1,4 @@
+export function cueDuration(cue,mode='cinematic',systemReduced=false){if(systemReduced||mode==='reduced')return Math.min(cue.duration,450);if(mode==='express')return Math.min(cue.duration,750);return cue.duration;}
+export function trainerIntro(previous,next){if(previous?.game?.phase==='SETUP'||next?.game?.phase!=='SETUP')return null;const game=next.game;return {id:`intro:${next.code}:${next.revision}`,kind:'intro',title:game.players.map(p=>p.name).join('  VS  '),before:game,after:game,duration:1100};}
+export function cameraFocus(kind,p,side,reduced,low){if(reduced||low||!['attack','evolve'].includes(kind))return null;const strength=Math.sin(Math.max(0,Math.min(1,p))*Math.PI);return {x:(kind==='evolve'?side:side*(p<.45?1:-1))*.7*strength,z:-(kind==='evolve'?2.2:1.2)*strength,targetX:side*.35*strength};}
+export function boundedQueue(queue,max=16){return queue.length>max?[queue[0],...queue.slice(-(max-1))]:queue;}

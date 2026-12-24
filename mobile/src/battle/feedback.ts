@@ -17,7 +17,8 @@ export function enqueueCues(previous: BattleCue[], fresh: BattleCue[]): BattleCu
   // Finish the current effect. Keep every attack/KO and cap only a backlog of cosmetic plays.
   const cosmetics = merged.filter(cue => cue.kind === 'move');
   const keep = new Set([merged[0]?.id, ...cosmetics.slice(-5).map(cue => cue.id)]);
-  return merged.filter(cue => cue.kind !== 'move' || keep.has(cue.id));
+  const compact=merged.filter(cue => cue.kind !== 'move' || keep.has(cue.id));
+  return compact.length>12?[compact[0],...compact.slice(-11)]:compact;
 }
 export function choicesBlocked(observedMarker: string, currentMarker: string, queue: BattleCue[]): boolean {
   // Hold choices on the very first render of a new attack/KO snapshot too, before

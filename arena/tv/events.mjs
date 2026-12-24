@@ -1,3 +1,4 @@
+import {boundedQueue} from './cinematic.mjs';
 // Public snapshots only. The renderer never requests either player's private projection.
 export const emptySlot = () => ({card:null,hp:0,damage:0,energy:[],conditions:[]});
 const slots = p => [p.active,...p.bench];
@@ -84,5 +85,5 @@ export class PublicBattleFeed {
 export function enqueue(previous,fresh){
  const seen=new Set();const all=[...previous,...fresh].filter(c=>{if(seen.has(c.id))return false;seen.add(c.id);return true;});
  const cosmetics=all.filter(c=>['energy','entrance','evolve'].includes(c.kind));const keep=new Set([all[0]?.id,...cosmetics.slice(-4).map(c=>c.id)]);
- return all.filter(c=>!cosmetics.includes(c)||keep.has(c.id));
+ return boundedQueue(all.filter(c=>!cosmetics.includes(c)||keep.has(c.id)));
 }

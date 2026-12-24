@@ -18,6 +18,8 @@ var cue = {}
 var cue_time = 0.0
 var did_swap = false
 var fx
+var podium: MeshInstance3D
+var champion_index = -1
 var aura: MeshInstance3D
 var reflection: ReflectionProbe
 var environment: Environment
@@ -141,6 +143,8 @@ func build_stadium():
 		pad.material_override = pad_marble
 		court_materials.append(pad_marble)
 		ring(2.5, 0.04, Color("ffa572") if side == 0 else Color("69d2ff"), Vector3(x, 0.1, 0))
+	podium = cylinder(2.4,0.42,Color("c7a358"),Vector3(0,0.18,0))
+	podium.visible = false
 	aura = ring(2.8, 0.025, Color("ffdf89"), Vector3(-4.3, 0.12, 0))
 	for child in get_children():
 		if child is MeshInstance3D and child.mesh is TorusMesh and child!=aura:
@@ -307,6 +311,12 @@ func sync_game(game):
 		fighters[id] = {"node":root,"model":model,"fit":fit,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model)}
 		play(fighters[id], "idle")
 		calibrate(fighters[id])
+	champion_index = -1
+	if game and game.phase == "FINISHED":
+		for i in range(players.size()):
+			if game.winner == players[i].id: champion_index = i
+	podium.visible = champion_index >= 0
+	podium.position.x = 4.3 if champion_index == 1 else -4.3
 	aura.visible = game != null and game.phase != "FINISHED" and game.phase != "SETUP"
 	if game: aura.position.x = -4.3 if int(game.activePlayer) == int(players[0].id) else 4.3
 
@@ -314,7 +324,7 @@ func begin(value: Dictionary):
 	cue = value
 	cue_time = clock
 	did_swap = false
-	sync_game(cue.after if cue.kind == "entrance" else cue.before)
+	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before)
 	var actor = fighters.get(int(cue.get("player", -1)))
 	var physical = cue.get("profile",{}).get("family","") in ["impact","slash","kick","bite"]
 	if actor: play(actor,"idle" if cue.kind=="attack" and not physical else str(cue.kind))
@@ -324,6 +334,8 @@ func begin(value: Dictionary):
 		fx.begin(str(cue.title), from, Vector3(-from.x,maxf(0.5,defender.height*0.6) if defender else 1.0,0),cue.get("profile",{}),reduced)
 	elif cue.kind == "entrance" and actor:
 		fx.send_out(actor.node.position,reduced)
+	elif cue.kind == "knockout" and actor:
+		fx.burst(actor.node.position+Vector3.UP,Color("a1eaff"),reduced)
 	elif cue.kind in ["energy","evolve"] and actor and int(cue.get("slot",0))==0:
 		fx.burst(actor.node.position+Vector3.UP,Color("a1eaff") if cue.kind=="evolve" else Color("ffe29b"),reduced)
 
@@ -339,7 +351,7 @@ func _process(delta):
 	scenery.reduced = reduced
 	scenery.low = quality_low
 	for fighter in fighters.values():
-		fighter.node.position = Vector3(-4.3 if fighter.index == 0 else 4.3, 0.11, 0)
+		fighter.node.position = Vector3(-4.3 if fighter.index == 0 else 4.3, 0.53 if fighter.index == champion_index else 0.11, 0)
 		fighter.node.scale = Vector3.ONE
 		fighter.node.rotation.z = 0
 	var tallest = 2.5
@@ -358,7 +370,7 @@ func _process(delta):
 				if p > 0.42 and p < 0.75:
 					camera.position.x += sin(p*150)*float(cue.get("profile",{}).get("shake",0.06))
 		elif cue.kind == "knockout" and actor and int(cue.get("slot",0)) == 0:
-			actor.node.scale = Vector3.ONE*maxf(0.001, 1-smoothstep(0.5,1,p))
+			actor.node.scale = Vector3.ONE if reduced else Vector3.ONE*maxf(0.001, 1-smoothstep(0.5,1,p))
 		elif cue.kind == "evolve" and p > 0.5 and not did_swap:
 			sync_game(cue.after)
 			did_swap = true
@@ -367,6 +379,12 @@ func _process(delta):
 		elif cue.kind == "result" and actor and not reduced:
 			camera.position = Vector3(actor.node.position.x*0.5,6,15)
 			target.x = actor.node.position.x*0.55
+		if actor and not reduced and not quality_low and cue.kind in ["attack","evolve"]:
+			var strength = sin(p*PI)
+			var side = actor.node.position.x
+			camera.position.x += side*0.7*strength*(1.0 if cue.kind == "evolve" or p<0.45 else -1.0)
+			camera.position.z -= (2.2 if cue.kind == "evolve" else 1.2)*strength
+			target.x += side*0.35*strength
 	camera.look_at(target)
 	key_light.shadow_enabled = not quality_low
 	reflection.visible = not quality_low

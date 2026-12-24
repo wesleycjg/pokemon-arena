@@ -11,3 +11,5 @@ body.tv .tv-lobby-title em{font-family:inherit}.tv-lobby-bottom{left:15vw}
 @media(prefers-reduced-motion:reduce){.tv-champion::before{animation:none}}
 
 .tv-recap{margin:1.1rem auto 0;max-width:48rem;padding:1rem 1.4rem;border-top:1px solid #87e4e8;background:#0f3142ee}.tv-recap small{display:block;color:#87e4e8;letter-spacing:.18em;font-size:.75rem}.tv-recap strong{display:block;margin-top:.5rem;font-size:1.2rem;color:#fff}
+
+#tv-cue[data-kind="intro"]{top:34%;background:linear-gradient(110deg,#235979f2,#17263bf5);border-color:#9aebed;padding:2.2rem 3rem;max-width:80vw}#tv-cue[data-kind="intro"] strong{font-size:clamp(24px,4vw,64px);font-style:italic;letter-spacing:.04em}

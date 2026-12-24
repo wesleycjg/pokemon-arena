@@ -16,6 +16,7 @@ var settings = ConfigFile.new()
 var music = 0.3
 var sound = 0.7
 var reduced = false
+var express = false
 var low = false
 var asset_root = ""
 var testing = false
@@ -32,12 +33,13 @@ func _ready():
 	music = settings.get_value("audio","music",0.3)
 	sound = settings.get_value("audio","sound",0.7)
 	reduced = settings.get_value("display","reduced",false)
+	express = settings.get_value("display","express",false)
 	low = settings.get_value("display","low",false)
 	venue_mode = settings.get_value("display","venue","tour")
 	venue_rotation.restore(settings.get_value("display","tour",{}))
 	stadium = load("res://stadium.gd").new()
 	stadium.asset_root = asset_root
-	stadium.reduced = reduced
+	stadium.reduced = reduced or express
 	stadium.quality_low = low
 	add_child(stadium)
 	stadium.sync_game(null)
@@ -71,11 +73,12 @@ func save_settings():
 	settings.set_value("audio","music",music)
 	settings.set_value("audio","sound",sound)
 	settings.set_value("display","reduced",reduced)
+	settings.set_value("display","express",express)
 	settings.set_value("display","low",low)
 	settings.set_value("display","venue",venue_mode)
 	settings.save("user://settings.cfg")
 	audio.set_volumes(music,sound)
-	stadium.reduced = reduced
+	stadium.reduced = reduced or express
 	stadium.quality_low = low
 	apply_venue()
 
@@ -107,7 +110,7 @@ func build_menu(canvas):
 	style.margins(36)
 	menu.add_theme_stylebox_override("panel",style)
 	var list = VBoxContainer.new()
-	list.add_theme_constant_override("separation",20)
+	list.add_theme_constant_override("separation",16)
 	menu.add_child(list)
 	var title = Label.new()
 	title.text = "Your stadium. Your way."
@@ -146,7 +149,7 @@ func build_menu(canvas):
 			else: sound = value
 			save_settings())
 		list.add_child(slider)
-	for item in [["Reduce motion",reduced],["Low graphics · no shadows",low]]:
+	for item in [["Reduce motion",reduced],["Express · faster effects",express],["Low graphics · no shadows",low]]:
 		var check = CheckButton.new()
 		check.text = item[0]
 		check.button_pressed = item[1]
@@ -154,6 +157,7 @@ func build_menu(canvas):
 		var key = item[0]
 		check.toggled.connect(func(value):
 			if key == "Reduce motion": reduced = value
+			elif key == "Express · faster effects": express = value
 			else: low = value
 			save_settings())
 		list.add_child(check)
@@ -234,6 +238,7 @@ func receive(value: Dictionary):
 			hud.queue_redraw()
 		"qr": hud.load_qr(value.png)
 		"state":
+			var previous_game = room.get("game")
 			room = value.room
 			if venue_rotation.observe(str(room.code),room.get("game")):
 				settings.set_value("display","tour",venue_rotation.state)
@@ -251,7 +256,15 @@ func receive(value: Dictionary):
 			else:
 				queue.append_array(value.get("cues",[]))
 				if queue.size()>10: queue = queue.filter(func(c): return c.kind in ["attack","knockout","trainer","draw","result"])
+			if (previous_game == null or previous_game.phase != "SETUP") and room.get("game") and room.game.phase == "SETUP":
+				var names = []
+				for p in room.game.players: names.append(str(p.name))
+				queue.push_front({"kind":"intro","title":"  VS  ".join(names),"before":room.game,"after":room.game,"duration":1100})
+			if queue.size()>16: queue = [queue[0]]+queue.slice(queue.size()-15)
 			if cue.is_empty(): start_next()
+
+func presentation_duration(duration):
+	return minf(float(duration),450) if reduced else minf(float(duration),750) if express else float(duration)
 
 func start_next():
 	if queue.is_empty():
@@ -261,7 +274,7 @@ func start_next():
 		hud.cue = {}
 		return
 	cue = queue.pop_front()
-	if reduced: cue.duration = minf(float(cue.duration),650)
+	cue.duration = presentation_duration(cue.duration)
 	var now = Time.get_ticks_msec()/1000.0
 	cue_end = now+float(cue.duration)/1000.0
 	stadium.begin(cue)
@@ -300,6 +313,13 @@ func self_test():
 	assert(stadium.fx.ball.position.y>1)
 	assert(stadium.model_scale("Charmander",Vector3.ONE)<stadium.model_scale("Magmar",Vector3.ONE))
 	assert(stadium.model_scale("Charmeleon",Vector3.ONE)<stadium.model_scale("Charizard",Vector3.ONE))
+	var victory = {"phase":"FINISHED","activePlayer":1,"winner":1,"players":[{"id":1,"active":{"card":{"name":"Charizard"}}},{"id":2,"active":{"card":{"name":"Blastoise"}}}]}
+	stadium.sync_game(victory)
+	stadium._process(0.01)
+	assert(stadium.podium.visible)
+	assert(stadium.fighters[1].node.position.y > 0.4)
+	stadium.sync_game(null)
+	assert(not stadium.podium.visible)
 	print("NATIVE_SELF_TEST_OK models="+str(checked)+" moves="+str(profiles.size())+" entrance=ready sizing=ready menu=ready renderer="+RenderingServer.get_current_rendering_method())
 	stadium.fx.clear()
 	stadium.model_cache.clear()
