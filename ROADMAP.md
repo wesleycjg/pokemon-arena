@@ -4,7 +4,7 @@ Quick Battle remains available throughout. Each phase must be tested and deliver
 
 ## Phase 1 — Kanto Gym Challenge
 
-**First deliverable: Boulder Badge Challenge, implemented and verified; activation awaits room-reset approval.**
+**First deliverable: Boulder Badge Challenge, implemented, verified and live on the household server, browser TV and both iPhone preview runtimes.**
 
 - Phone progression trail lists eight gyms, with Boulder open and seven clearly marked as future content. Trophy cabinet shows earned badges separately from cards and rewards. Elite Four is an explicitly unavailable future destination.
 - Select Boulder from Play → Gyms & trophy cabinet after joining a TV room. Choose an owned, legal deck and start from the phone. Brock uses the existing Boulder Brawlers deck; Mt. Moon overrides scenery until returning to Quick Battle.
@@ -17,7 +17,7 @@ Acceptance coverage: old database migration and reopening; duplicate selections/
 
 Physical checks still required: iPhone map/cabinet layout and tapping through selection, opening hand and result; two real phones switching between gym and Quick Battle; badge visible after app restart/offline browsing; Silk on the first-generation Fire Stick at Mt. Moon, with final-result text readable and effects smooth; native Steam display on BC-250. Browser automation inventory currently reports a closed native pipe, so protocol tests and successful exports do not constitute a visual device check.
 
-Activation: deploy the staged backend only after approval to clear in-memory rooms, following a fresh SQLite backup. Switch the browser bundle to its matching version and publish both compatible iPhone OTAs. Retain the old image and browser symlink for rollback; leave additive tables and earned badges intact on rollback. BC-250 native package rollout is separate and must not clear a game.
+Activation completed with approval: a fresh verified SQLite backup preceded the room-clearing restart, the matching browser bundle is active, and both compatible iPhone OTAs are published and delivery-verified. Retain the old image and browser symlink for rollback; leave additive tables and earned badges intact on rollback. BC-250 native package rollout is separate and must not clear a game.
 
 ## Phase 2 — Pokédex and collection
 
