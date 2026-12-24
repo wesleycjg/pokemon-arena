@@ -1,6 +1,6 @@
 # Pokémon Arena development roadmap
 
-Quick Battle remains available throughout. Each phase must be tested and deliverable before the next starts. Live profiles, collections, packs, decks and PiP rewards are preserved. Production room resets require approval.
+Quick Battle remains available throughout. Each phase must be tested and deliverable before the next starts. Live profiles, collections, packs, decks and PiP rewards are preserved. The user authorizes restarting after each completed phase while Arena is not in use (24 December 2026). Preserve household data with verified backups; recheck before interrupting play if usage resumes.
 
 ## Phase 1 — Kanto Gym Challenge
 
@@ -21,7 +21,7 @@ Activation completed with approval: a fresh verified SQLite backup preceded the 
 
 ## Phase 2 — Pokédex and collection
 
-**Implemented and staged for activation; Phase 3 has not started.** The user approved moving into Phase 2 while the BC-250 is unavailable. Its Phase 1 installation and physical tests remain pending.
+**Implemented, verified and live on Linux and both iPhone preview runtimes.** The user approved moving into Phase 2 while the BC-250 is unavailable. Its Phase 1 installation and physical tests remain pending.
 
 - Collection now has Pokédex, Cards and Family views. The Pokédex groups all 247 supported prints into 151 Pokémon species (217 Pokémon prints plus Trainer/Energy prints), counts a species only once across alternate artwork, ex and shiny versions, and keeps print, rare and shiny totals separate. Rare/shiny totals overlap by design.
 - Search by name or zero-padded Pokédex number; browse owned/missing species, owned/all/rare/shiny prints, or wishlist filters. Species details list their variants and individual ownership. Full card inspection and the existing deck-builder navigation remain available.
@@ -32,7 +32,7 @@ Activation completed with approval: a fresh verified SQLite backup preceded the 
 
 Validation passes 288 Arena tests locally and in the isolated staged Linux image, plus 113 mobile tests, TypeScript, Expo lint and both installed iOS exports. Verification includes isolated-profile migration/restart, all-species/variant counting, wishlist retries and rollback, authenticated requests and spoofed trainer IDs, family privacy, offline journal recovery, edits during uploads, multi-device merges, lost acknowledgements, account isolation, existing deck sync and unchanged ownership. Both installed iOS runtime fingerprints and exports pass. Existing phone/TV match protocol, Boulder, practice rotation, two-human and Fire TV regressions remain part of the full Arena suite.
 
-Physical checks still required: iPhone Collection navigation, small-screen spacing, readable print inspection, wishlist stars, airplane-mode editing/restart and reconnect sync on both trainers; Family updates after a legitimate pack opening; Quick Battle/gym smoke test on Silk. The BC-250 can be checked later and is not required for collection management. No browser visual check is claimed. No production rooms have been reset for Phase 2; activation and matching iPhone OTAs are pending restart approval.
+Physical checks still required: iPhone Collection navigation, small-screen spacing, readable print inspection, wishlist stars, airplane-mode editing/restart and reconnect sync on both trainers; Family updates after a legitimate pack opening; Quick Battle/gym smoke test on Silk. The BC-250 can be checked later and is not required for collection management. No browser visual check is claimed. Phase 2 was activated with the user’s approval after a verified backup and strict comparison of all existing household tables. The expected restart cleared in-memory rooms; all cards, points, decks, packs, sessions and badges were preserved. Both matching phone OTAs are published and delivery-verified.
 
 ## Phase 3 — Intelligent deck builder
 
