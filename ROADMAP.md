@@ -92,7 +92,7 @@ Physical checks pending: phone result/history spacing and offline access, timing
 
 ## Phase 7 — Cinematic presentation
 
-**Implemented; final release verification and activation in progress.**
+**Implemented, verified and live on Linux, browser TV and both installed iPhone preview runtimes.**
 
 - Both TV runtimes introduce the trainers briefly at each new match/rematch, add focused attack/evolution camera movement, emphasize knockouts and raise the winner onto a gold-toned victory podium. Draws have no winner podium; the next match/lobby removes it. Existing models, scenery, marble surfaces and effects are retained.
 - TV display settings offer Cinematic, Express and Reduced Motion (native uses Express/Reduce Motion toggles). Express limits effects to 750 ms; reduced motion limits them to 450 ms and suppresses camera movement. Browser system Reduce Motion takes priority. Extra camera movement is disabled in low/Fire TV mode; adaptive resolution, 30 fps pacing, shadow/material budgets and card-view fallback stay unchanged.
@@ -100,6 +100,6 @@ Physical checks pending: phone result/history spacing and offline access, timing
 - TV animation queues have a hard limit of 16 and phone queues 12. During catch-up, keep the current cue and latest events, including the latest knockout/result, while skipping old presentation backlog. Game state and legal actions are unaffected. Reduced phone effects complete within 450 ms; opening deals and card arrivals continue respecting the existing reduced-motion setting.
 - No database, pack economy, ownership or native iOS dependency changes. No new audio was generated or fetched.
 
-Local validation: 313 Arena tests, 129 phone tests, TypeScript, lint and TV bundle build pass, including rematch introductions, motion precedence, low-detail camera limits, bounded catch-up and vibration opt-in/deduplication. Final Linux/native/iOS verification and delivery records follow in ARENA.md.
+Local validation: 313 Arena tests, 129 phone tests, TypeScript, lint and TV bundle build pass, including rematch introductions, motion precedence, low-detail camera limits, bounded catch-up and vibration opt-in/deduplication. The isolated Linux full suite also passes all 313 tests; 21 presentation/entry checks pass on the final image after the last adjustments. Both installed iOS fingerprints/exports, native export/embedded checks and the runtime self-test (including podium reset) pass. Verified backups and strict data comparisons succeeded at every phase activation. Delivery details are in ARENA.md.
 
 Physical checks required: iPhone vibration strength and preference persistence, express/reduced attack-to-KO timing, small-screen result/history layout, Silk remote presentation controls and frame pacing, native BC-250 installation/camera/podium appearance when powered on. Existing browser automation is unavailable, so no visual device playtest is claimed.
