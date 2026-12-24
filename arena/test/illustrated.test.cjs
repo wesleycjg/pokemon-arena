@@ -45,15 +45,16 @@ test('illustrated lifecycle reuses images, restores scenery, handles missing art
 test('finite attack effects use elemental families and cancel on reconnect; Bench KO does not remove Active',async()=>{
  const {IllustratedStadium,effectPlan}=await import('../tv/illustrated.mjs'),root=sceneRoot(),stage=new IllustratedStadium(root),g=game();
  for(const [name,family] of [['Ember','fire'],['Water Gun','water'],['Rock Throw','earth'],['Thunderbolt','lightning'],['Razor Leaf','grass'],['Psychic','psychic']]){
-  const cue={kind:'attack',player:1,target:2,profile:attackProfile(name),before:g,after:g,duration:750};assert.equal(effectPlan(cue).family,family);stage.start(cue);assert.equal(stage.animations.length,3);assert.equal(stage.effects.children.length,1);assert.equal(stage.effects.children[0].dataset.family,family);
-  const old=[...stage.animations];stage.finish();assert.ok(old.every(a=>a.cancelled));assert.equal(stage.effects.children.length,0);
+  const cue={kind:'attack',player:1,target:2,profile:attackProfile(name),before:g,after:g,duration:750};assert.equal(effectPlan(cue).family,family);stage.start(cue);assert.equal(stage.animations.length,3);assert.equal(stage.effects.children.length,1);assert.equal(stage.effects.children[0].dataset.family,family);assert.equal(stage.scenery.impacts.length,3);
+  const old=[...stage.animations,...stage.scenery.impacts];stage.finish();assert.ok(old.every(a=>a.cancelled));assert.equal(stage.effects.children.length,0);assert.equal(stage.scenery.impacts.length,0);
  }
  stage.start({kind:'knockout',player:1,slot:2,before:g,after:g,duration:450});assert.equal(stage.animations.length,0);
  stage.start({kind:'knockout',player:1,slot:0,before:g,after:g,duration:450});assert.equal(stage.animations.length,1);
  stage.finish();assert.equal(stage.animations.length,0);
+ stage.start({kind:'intro',before:g,after:g,duration:1100});assert.equal(stage.scenery.loading.length,1);const zoom=stage.scenery.loading[0];stage.sync(g);stage.sync(g);assert.equal(stage.scenery.loading[0],zoom);stage.finish();assert.ok(zoom.cancelled);
 });
 test('reduced motion has no animated sprite/effect work and empty Active slots stay empty',async()=>{
  const {IllustratedStadium}=await import('../tv/illustrated.mjs'),stage=new IllustratedStadium(sceneRoot(),{reduced:true}),g=game();
- for(const kind of ['attack','entrance','evolve','knockout','result']){stage.start({kind,player:1,target:2,before:g,after:g,duration:450});assert.equal(stage.animations.length,0);assert.equal(stage.effects.children.length,0);}
+ for(const kind of ['intro','attack','entrance','evolve','knockout','result']){stage.start({kind,player:1,target:2,before:g,after:g,duration:450});assert.equal(stage.animations.length,0);assert.equal(stage.effects.children.length,0);assert.equal(stage.scenery.ambient.length+stage.scenery.loading.length+stage.scenery.impacts.length,0);}
  g.players[0].active.card=null;stage.sync(g);assert.equal(stage.fighters[0].holder.hidden,true);assert.equal(stage.fighters[1].holder.hidden,false);
 });

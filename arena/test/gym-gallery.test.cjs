@@ -10,7 +10,7 @@ test('the complete art catalog matches the eight Kanto gyms without opening futu
 function mockRoot(){
  const doc={activeElement:null,createElement(tag){return new Element(tag);}};
  class Element{
-  constructor(tag){this.tag=tag;this.ownerDocument=doc;this.children=[];this.attributes={};this.listeners={};this.hidden=false;this.writes=0;}
+  constructor(tag){this.tag=tag;this.ownerDocument=doc;this.children=[];this.attributes={};this.listeners={};this.dataset={};this.hidden=false;this.writes=0;}
   append(...children){this.children.push(...children);}setAttribute(k,v){this.attributes[k]=v;}removeAttribute(k){delete this[k];}addEventListener(k,v){this.listeners[k]=v;}
   set src(value){this._src=value;this.writes++;}get src(){return this._src;}
   focus(){doc.activeElement=this;}
@@ -19,7 +19,7 @@ function mockRoot(){
 }
 test('gallery loads only its selected pair, cycles all leaders and restores TV focus without a room command',async()=>{
  const {mountGymGallery}=await import('../tv/gym-gallery.mjs'),{root,doc,prior}=mockRoot();let closed=0;const gallery=mountGymGallery(root,{onClose:()=>closed++});
- const [background,,portrait]=root.children;
+ const background=root.children[0].children[0],portrait=root.children.find(x=>x.className==='gym-gallery-portrait');
  const controls=root.children.find(x=>x.className==='gym-gallery-controls'),loading=root.children.find(x=>x.className==='gym-gallery-loading');
  assert.ok(root.hidden);assert.equal(background.writes,0);assert.equal(portrait.writes,0);
  gallery.open('cascade');assert.equal(gallery.selected,'cascade');assert.match(background.src,/cerulean/);assert.match(portrait.src,/misty/);assert.equal(doc.activeElement,controls.children[1]);
@@ -34,5 +34,5 @@ test('remote arrows and Tab stay within gallery controls; an unknown URL cannot 
  const nav=root.children.find(x=>x.className==='gym-gallery-controls');
  const press=(key,shiftKey=false)=>root.listeners.keydown({key,shiftKey,preventDefault(){},stopPropagation(){}});
  press('ArrowLeft');assert.equal(gallery.selected,'earth');press('ArrowRight');assert.equal(gallery.selected,'boulder');press('Tab');assert.equal(doc.activeElement,nav.children[2]);press('Tab',true);assert.equal(doc.activeElement,nav.children[1]);
- nav.children[3].focus();press('ArrowDown');assert.equal(doc.activeElement,nav.children[0]);
+ nav.children[4].focus();press('ArrowDown');assert.equal(doc.activeElement,nav.children[0]);
 });

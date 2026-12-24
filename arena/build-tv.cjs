@@ -19,7 +19,7 @@ async function buildTV(){
  const gallery=Object.entries(result.metafile.outputs).find(([,v])=>v.entryPoint?.endsWith('tv/gym-gallery-page.mjs'));
  eager.clear();visit(gallery[0]);
  const galleryInputs=[...eager].flatMap(name=>Object.keys(result.metafile.outputs[name]?.inputs||{}));
- if(galleryInputs.some(name=>!['gym-gallery-page.mjs','gym-gallery.mjs','gym-art.mjs'].includes(path.basename(name))))throw Error('Standalone gym gallery must remain presentation-only');
+ if(galleryInputs.some(name=>!['gym-gallery-page.mjs','gym-gallery.mjs','gym-art.mjs','scenery-motion.mjs'].includes(path.basename(name))))throw Error('Standalone gym gallery must remain presentation-only');
  console.log(`Standalone gallery + static dependencies: ${[...eager].reduce((n,name)=>n+(result.metafile.outputs[name]?.bytes||0),0)} bytes; no match connection or 3D renderer.`);
 }
 buildTV().catch(error=>{console.error(error);process.exitCode=1;});

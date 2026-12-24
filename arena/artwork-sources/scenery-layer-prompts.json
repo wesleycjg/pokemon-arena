@@ -1,0 +1,12 @@
+[
+  {
+    "key": "stone",
+    "ref": "/Users/wesley/dev/pokemon/arena/public/scenes/pewter-gym-v1.jpg",
+    "prompt": "Create one isolated scenery sprite on a transparent background for the existing Pokémon Arena game. Use the supplied Pewter gym image as material and lighting reference only. A small low cluster of 3 rugged slate boulders with warm grey-brown faceted stone, cool teal shadow sides and soft amber grazing light from above, softly painterly polished 3D game environment style matching the reference. View from a low frontal perspective; widest boulder on the left, small stone on the right. Compact horizontal composition, full cluster visible, irregular silhouette with transparent space surrounding it, no floor plane, no scenery backdrop, no people, no creatures, no text, no badge, no cast shadow beyond the stones. It will sit at the far left or right perimeter of an existing arena and gently shake. Asset only, no mockup, no UI. Transparent alpha background."
+  },
+  {
+    "key": "foliage",
+    "ref": "/Users/wesley/dev/pokemon/arena/public/scenes/kanto-field-v1.jpg",
+    "prompt": "Create one isolated scenery sprite on a transparent background for the existing Pokémon Arena game. Use the supplied Kanto countryside image as style and daylight reference only. One small graceful hanging branch with a loose cluster of broad green leaves, light yellow-green tips, rich teal shadow undersides, very subtle tiny ivory blossoms. The branch enters from the upper-left and leaf tips trail toward the lower right. Polished stylized 3D-game environment art, soft natural daylight matching the reference, clean irregular botanical silhouette, full cluster visible with plenty of transparent space. No trunk, no floor, no landscape backdrop, no people, no creatures, no text. Designed to frame the extreme upper corner of an arena at small size and sway subtly, not obscure the battle. Asset only, no mockup, no UI. Transparent alpha background."
+  }
+]

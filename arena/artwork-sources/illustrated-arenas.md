@@ -6,7 +6,7 @@ The lightweight battle renderer uses two still backgrounds and cached public Pok
 
 - `arena/public/scenes/pewter-gym-v1.jpg` — generated using the built-in image tool; PNG master remains in the user's generated-images folder. JPEG encoding for delivery, 1672 × 941, approximately 541 KB.
 - `arena/public/scenes/kanto-field-v1.jpg` — same generation/encoding workflow, 1672 × 941, approximately 547 KB.
-- Build copies both into `/dist/scenes/` alongside the matching TV client and stylesheet. Only the selected background is loaded. No animated background, model download or WebGL renderer runs in Illustrated mode.
+- Build copies both into `/dist/scenes/` alongside the matching TV client and stylesheet. Only the selected background is loaded. Illustrated mode uses gentle compositor transforms and optional cutout layers; no model download or WebGL renderer runs.
 
 ### Pewter prompt
 
@@ -45,4 +45,19 @@ A new Misty character-generation request was rejected, so all eight matching por
 
 Open **TV Display → Explore gym artwork**, or `/dist/gyms.html` without starting a TV room. Left/right cycles the gyms; up/down or Tab moves between controls; Back closes the preview and restores focus. The standalone gallery has no match connection, profile API, audio or 3D renderer. Only the selected background and portrait load. Actual battles continue to use Pewter for Brock and Kanto Field for ordinary illustrated play; the gallery does not unlock the other gyms or change an opponent. Build-time dependency guards enforce the lightweight standalone path.
 
-The gallery uses the existing Bai Jamjuree fonts, italic headings, remote focus styling and static artwork. Physical Fire TV layout, selection and loading checks remain necessary; automated DOM fixtures do not replace a browser/device playtest.
+The gallery uses the existing Bai Jamjuree fonts, italic headings and remote focus styling. Physical Fire TV layout, selection and loading checks remain necessary; desktop browser and automated DOM checks do not replace a Fire Stick playtest.
+
+## Layered scenery motion — 24 December
+
+`tv/scenery-motion.mjs` adds a 24-second gentle background drift, faint moving light and two small perimeter accents. Pokémon, cards, leader portraits and interface text stay independent of the scenery transform. Rocks in Pewter/Viridian/Cinnabar jolt on impact; countryside/Celadon foliage sways; Cerulean uses water glints, Vermilion warm electrical light, Fuchsia a soft violet atmosphere and Saffron pale psychic geometry. The eight gym gallery scenes share the same motion system and a **Preview impact** button. This does not unlock future challenges or change which scenery an actual match selects.
+
+The opening trainer introduction triggers a 1.05-second zoom from 100% to the 102.5% scenery rest pose. Ordinary state updates do not restart it. Attack accents land halfway through the public attack cue, settle before the cue ends and use stronger motion for Rock/Ground/Fighting families. They never move the interface. Effects cancel on cue finish/reset, scene change, hidden document or covered arena; disposal removes listeners. Ambient work uses at most four Web Animations with transform/opacity only, no application frame loop, filters, particle emitter or extra renderer. Express, Reduced Motion, live OS reduced-motion changes, and browsers without Web Animations retain still scenery. The battle stage pauses behind the settings/gallery/start screen.
+
+Two additional transparent sprites were generated using the built-in image tool and copied unchanged into the project:
+
+- `public/scenes/layers/stone-v1.png` — 1774 × 887 RGBA, 55% fully transparent; warm slate boulders matched to the Pewter background.
+- `public/scenes/layers/foliage-v1.png` — 1536 × 1024 RGBA, 88% fully transparent; a light leafy branch matched to Kanto Field.
+
+The exact prompts and reference paths are recorded in [scenery-layer-prompts.json](scenery-layer-prompts.json). Masters remain in the local generated-images directory (`exec-38200760-23e8-43be-a8a2-b6907739db44.png` and `exec-24ee85eb-135d-476e-a318-459ffe8af866.png`). A scene requests at most one of these two assets, reused on both edges. Other gym themes use small CSS accents. Images are not preloaded across all gyms.
+
+Validation: 332 isolated Arena tests passed, including theme coverage, impact timing, animation cancellation/reuse, dynamic reduced motion, unsupported-animation fallback, gallery navigation, normal TV flow and challenge rematches. Five Python reward-repair checks passed locally and on Linux. Using Computer Use with desktop Chrome, the local in-memory test arena was visually checked through lobby, Brock setup/battle/result, the gallery and Reduced Motion; the room survived the settings reload. Dedicated browser-tab discovery still reports a native-pipe error, but native Chrome control worked. Remaining physical checks: first-generation HD Fire Stick frame pacing, decoded-image memory, overscan/remote navigation, a visible setup zoom and impact timing on its display. No native BC-250 or iPhone binaries change in this delivery.

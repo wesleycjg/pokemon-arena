@@ -24,7 +24,7 @@ audio.volumes(preferences.music??.3,preferences.sounds??.7);
 let venue=locations[0];
 function syncVenue(next){const tour=rotation.observe(next.code,next.game);venue=selectedVenue(next,preferences.venue,tour,locations);storage.setItem('arena-tv-venue',JSON.stringify(rotation.state));stage?.setLocation(venue.id);stage?.setChallenge?.(next.challenge);if(activeMode==='illustrated')venue=illustratedScene(next.challenge);const picker=document.querySelector('#tv-venue');picker.disabled=!!next.challenge||activeMode==='illustrated';picker.title=next.challenge?'This gym sets its scenery. Your preference returns in Quick Battle.':activeMode==='illustrated'?'Illustrated mode uses Pewter Gym for Brock and Kanto Field for other matches.':'';document.querySelector('#tv-scenery-note').textContent=picker.title;}
 function notify(message){notice.textContent=message;notice.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.hidden=true,7000);}
-function useIllustrated(){activeMode='illustrated';stage?.dispose?.();document.querySelector('#stadium').hidden=true;document.body.classList.remove('tv-flat');document.body.classList.add('tv-illustrated');const root=document.querySelector('#tv-illustrated-stage');root.hidden=false;stage=new IllustratedStadium(root,{reduced:quietMotion});stage.sync(room?.game||null);if(room)syncVenue(room);}
+function useIllustrated(){activeMode='illustrated';stage?.dispose?.();document.querySelector('#stadium').hidden=true;document.body.classList.remove('tv-flat');document.body.classList.add('tv-illustrated');const root=document.querySelector('#tv-illustrated-stage');root.hidden=false;stage=new IllustratedStadium(root,{reduced:quietMotion});stage.sync(room?.game||null);if(room)syncVenue(room);syncSceneryPause();}
 async function initializeStage(){
  if(activeMode==='flat'){document.body.classList.add('tv-flat');return;}
  if(activeMode==='illustrated'){useIllustrated();return;}
@@ -63,13 +63,14 @@ function receive(next){
 }
 function cardSequence(cue){const container=document.querySelector('#tv-card-sequence');container.replaceChildren();container.dataset.kind=cue.kind;container.dataset.side=cue.before.players.findIndex(p=>p.id===cue.player)===1?'away':'home';if(cue.kind==='trainer'&&cue.card){const card=document.createElement('img');card.src=art(cue.card);card.alt='';container.append(card);}if(cue.kind==='draw')for(let n=0;n<Math.min(cue.count,10);n++){const card=document.createElement('img');card.src='/media/card-back.jpg';card.alt='';card.style.animationDelay=`${n*160}ms`;container.append(card);}}
 const settings=document.querySelector('#tv-settings'),start=document.querySelector('#tv-start');
-const gymGallery=mountGymGallery(document.querySelector('#tv-gym-gallery-panel'));
-document.querySelector('#tv-gym-gallery').onclick=()=>{closeSettings();gymGallery.open(room?.challenge?.id||'boulder');};
-setInterval(()=>{if(!settings.hidden){const el=document.querySelector('#tv-performance');el.textContent=stage?.kind==='illustrated'?'Illustrated arena · still scenery and lightweight effects · no 3D rendering.':stage?`${stage.settings.low?'Smoother 3D':'High detail'} · ${stage.resolution.fps||'…'} fps · ${stage.renderer.domElement.height}p scenery. Cards and text stay sharp.`:'Card view · 3D graphics are off.';}},1000);
+const gymGallery=mountGymGallery(document.querySelector('#tv-gym-gallery-panel'),{reduced:quietMotion,onClose:syncSceneryPause});
+document.querySelector('#tv-gym-gallery').onclick=()=>{closeSettings();gymGallery.open(room?.challenge?.id||'boulder');syncSceneryPause();};
+function syncSceneryPause(){stage?.setPaused?.(!start.hidden||!settings.hidden||!document.querySelector('#tv-gym-gallery-panel').hidden);}
+setInterval(()=>{if(!settings.hidden){const el=document.querySelector('#tv-performance');el.textContent=stage?.kind==='illustrated'?`Illustrated arena · ${quietMotion?'still scenery':'gentle scenery motion'} · no 3D rendering.`:stage?`${stage.settings.low?'Smoother 3D':'High detail'} · ${stage.resolution.fps||'…'} fps · ${stage.renderer.domElement.height}p scenery. Cards and text stay sharp.`:'Card view · 3D graphics are off.';}},1000);
 function save(){storage.setItem('arena-tv-preferences',JSON.stringify(preferences));}
-function openSettings(){settings.hidden=false;document.querySelector('#tv-quality').focus();}
-function closeSettings(){settings.hidden=true;document.querySelector('#tv-settings-toggle').focus();}
-document.querySelector('#tv-enter').onclick=()=>{start.hidden=true;audio.unlock();document.querySelector('#tv-settings-toggle').focus();};document.querySelector('#tv-enter').focus();
+function openSettings(){settings.hidden=false;syncSceneryPause();document.querySelector('#tv-quality').focus();}
+function closeSettings(){settings.hidden=true;syncSceneryPause();document.querySelector('#tv-settings-toggle').focus();}
+document.querySelector('#tv-enter').onclick=()=>{start.hidden=true;audio.unlock();syncSceneryPause();document.querySelector('#tv-settings-toggle').focus();};document.querySelector('#tv-enter').focus();
 document.querySelector('#tv-settings-toggle').onclick=openSettings;document.querySelector('#tv-settings-close').onclick=closeSettings;
 document.querySelector('#tv-quality').value=query.get('quality')||preferences.quality||'auto';document.querySelector('#tv-quality').onchange=e=>{preferences.quality=e.target.value;save();query.set('quality',e.target.value);location.search=query.toString();};
 document.querySelector('#tv-motion').value=preferences.motion||'cinematic';document.querySelector('#tv-motion').onchange=e=>{preferences.motion=e.target.value;save();location.reload();};

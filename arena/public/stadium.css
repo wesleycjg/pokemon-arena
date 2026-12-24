@@ -17,6 +17,27 @@ body.tv .tv-lobby-title em{font-family:inherit}.tv-lobby-bottom{left:15vw}
 /* Illustrated mode: one still background, two cached cutouts, no render loop. */
 #tv-illustrated-stage{position:fixed;inset:0;overflow:hidden;background:#18323b;pointer-events:none}
 .tv-scene-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tv-scenery-world{position:absolute;inset:0;overflow:hidden;transform:scale(1.025);transform-origin:50% 60%;pointer-events:none}
+.tv-scenery-world>img{transform:scale(1.018)}
+.tv-scenery-atmosphere{position:absolute;inset:0;opacity:.55;pointer-events:none}
+.tv-scenery-light{position:absolute;left:20%;top:0;width:60%;height:58%;opacity:.6;background:linear-gradient(115deg,transparent 28%,#ffe5a915 40%,transparent 48%,#ffdf9c12 61%,transparent 72%)}
+.tv-scenery-accent{position:absolute;bottom:40%;width:19%;height:17%;transform-origin:50% 100%;pointer-events:none}
+.tv-scenery-accent-0{left:-5%}.tv-scenery-accent-1{right:-5%}
+.tv-scenery-cutout{width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:15% 15%}
+.tv-scenery-accent-1 .tv-scenery-cutout{object-position:right bottom}
+.tv-scenery-world[data-theme=garden] .tv-scenery-accent,.tv-scenery-world[data-theme=mist] .tv-scenery-accent{top:9%;bottom:auto;width:25%;height:31%;transform-origin:0 0}
+.tv-scenery-world[data-theme=garden] .tv-scenery-accent-1,.tv-scenery-world[data-theme=mist] .tv-scenery-accent-1{top:16%;right:-12%}
+.tv-scenery-world[data-theme=mist] .tv-scenery-cutout{opacity:.5}
+.tv-scenery-world[data-theme=garden] .tv-scenery-light{background:radial-gradient(ellipse at 70% 30%,#fff5b71c,transparent 65%)}
+.tv-scenery-world[data-theme=water] .tv-scenery-light{background:radial-gradient(ellipse at 50% 90%,#6ee8ff2e,transparent 65%)}
+.tv-scenery-world[data-theme=electric] .tv-scenery-light{background:linear-gradient(110deg,transparent 20%,#fff6aa22 45%,transparent 60%)}
+.tv-scenery-world[data-theme=mist] .tv-scenery-light,.tv-scenery-world[data-theme=psychic] .tv-scenery-light{top:18%;background:radial-gradient(ellipse,#dbb4ff25,transparent 70%)}
+.tv-scenery-world[data-theme=ember] .tv-scenery-light{top:15%;background:radial-gradient(ellipse at 50% 80%,#ff9f3f29,transparent 70%)}
+.tv-scenery-detail{position:absolute;inset:15%;opacity:.3;pointer-events:none}
+.tv-scenery-world[data-theme=water] .tv-scenery-detail{border:2px solid #b2f4ff;border-radius:50%;height:16%;top:65%;box-shadow:0 -9px 0 -2px #81dce96b}
+.tv-scenery-world[data-theme=electric] .tv-scenery-detail{background:linear-gradient(transparent,#ffe9a2,transparent);left:40%;width:2px;top:-55%;height:130%}
+.tv-scenery-world[data-theme=psychic] .tv-scenery-detail{border:1px solid #d4b1f2;top:0;width:30%;height:45%;border-radius:20%;background:#c595f70a}
+@media(prefers-reduced-motion:reduce){.tv-scenery-world{transform:none}.tv-scenery-atmosphere{display:none}}
 .tv-figure{position:absolute;bottom:37%;width:27vw;max-height:35vh;transform:translateX(-50%)}
 .tv-figure-0{left:23%}.tv-figure-1{left:77%}
 .tv-figure-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
