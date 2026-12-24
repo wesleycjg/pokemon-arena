@@ -14,7 +14,7 @@ test('additive migration preserves old tables and badges survive restart with no
  t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
  const f=setup(store),before=existingData(store);
  store.db.exec('DROP TABLE trainer_badges; DROP TABLE gym_results; DROP TABLE arena_migrations;');store.close();store=new CollectionStore({file});f.store=store;f.rooms.collections=store;
- assert.deepEqual(existingData(store),before);assert.equal(store.db.prepare('SELECT count(*) AS n FROM arena_migrations').get().n,1);
+ assert.deepEqual(existingData(store),before);assert.equal(store.db.prepare("SELECT count(*) AS n FROM arena_migrations WHERE version='001-kanto-gyms'").get().n,1);
  const selection=enter(f),opponent=f.room.players[1];f.rooms.challenge(f.room,f.identity,selection);assert.equal(f.room.players.length,2);assert.equal(f.room.players[1],opponent);
  start(f);win(f);const result=f.room.match.gymResult;assert.ok(result.badgeAwarded);assert.equal(store.gymProgress('test-ash').badges.length,1);
  for(let i=0;i<3;i++)f.rooms.completeChallenge(f.room);

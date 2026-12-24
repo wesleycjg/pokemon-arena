@@ -10,7 +10,7 @@ import {OfflineCollection,isOfflineState,isCollection,type SyncFailure} from './
 import {offlineStorage} from './offlineStorage';
 import {useCardCatalog} from './cardCatalog';
 export type {Collection,Receipt,Tier,Pack} from './collectionModel';
-const emptyView={profile:null,pendingCount:0,blocked:[],lastSynced:'',notice:''};
+const emptyView={profile:null,pendingCount:0,pendingWishCount:0,blockedWishes:[],blocked:[],lastSynced:'',notice:''};
 export function useCollection(){
  const base=normaliseServer(collectionOrigin('')),key=profileStorageKey(base),catalog=useCardCatalog(base);
  const [auth,setAuth]=useState({base:'',token:''}),[restoring,setRestoring]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -45,7 +45,7 @@ export function useCollection(){
   if(!token)return;
   void (async()=>{
    const storage=await offlineStorage(`collection:${scope}`,isOfflineState);
-   const store=await new OfflineCollection({storage,transport:{profile:()=>request('collection'),save:(deck,expected)=>request('collection/decks',{deck,expected})},uuid:()=>Crypto.randomUUID()}).restore();
+   const store=await new OfflineCollection({storage,transport:{profile:()=>request('collection'),save:(deck,expected)=>request('collection/decks',{deck,expected}),wish:(key,wanted,requestId)=>request('collection/wishlist',{key,wanted,requestId})},uuid:()=>Crypto.randomUUID()}).restore();
    if(!live)return;bound.current={scope,store};
    const update=()=>{if(live)setSnapshot({scope,view:store.view()});};unsubscribe=store.subscribe(update);update();setRestoring(false);void refresh();
   })().catch(e=>{if(live){setError((e as Error).message);setRestoring(false);}});
@@ -66,7 +66,7 @@ export function useCollection(){
   authRevision.current++;await SecureStore.setItemAsync(key,data.token);
   try{
    const prior=await bound.current?.store.copyState(),storage=await offlineStorage(`collection:${base}|${data.token}`,isOfflineState);
-   await storage.save({profile:data.profile,pending:prior&&prior.profile?.id===data.profile.id?prior.pending:[],lastSynced:new Date().toISOString(),notice:prior&&prior.profile?.id===data.profile.id?prior.notice:''});
+   await storage.save({profile:data.profile,pending:prior&&prior.profile?.id===data.profile.id?prior.pending:[],pendingWishes:prior&&prior.profile?.id===data.profile.id?prior.pendingWishes:[],lastSynced:new Date().toISOString(),notice:prior&&prior.profile?.id===data.profile.id?prior.notice:''});
   }finally{setRestoring(true);setConnection('checking');setAuth({base,token:data.token});}
   void SecureStore.setItemAsync(LAST_COLLECTION_SERVER,base).catch(()=>{});return data.profile as Collection;
  });
@@ -79,8 +79,10 @@ export function useCollection(){
   requireOnline();return currentStore().remote(async()=>{const data=await request('collection/open',{packId});if(!data.receipt?.cards?.length)throw Error('The server did not return the pack contents. Reconnect and try again to recover your saved pack.');return {profile:data.profile,value:data.receipt as Receipt};});
  });
  const save=async(deck:SavedDeck,baseline?:SavedDeck|null)=>{await currentStore().save(deck,baseline);void refresh();};
+ const setWish=async(key:string,wanted:boolean)=>{try{await currentStore().setWish(key,wanted);void refresh();}catch(e){setError((e as Error).message);}};
+ const cancelWish=(changeId:string)=>{void currentStore().cancelWish(changeId).catch(e=>setError(e.message));};
  const saveProfile=(name:string)=>perform(async()=>{requireOnline();return currentStore().remote(async()=>{const profile=await request('collection/profile',{name});return {profile,value:profile as Collection};});});
  const dismissSyncNotice=()=>{void currentStore().dismissNotice().catch(e=>setError(e.message));};
- return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,saveProfile,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
+ return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,setWish,cancelWish,saveProfile,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
 }
 export type CollectionController=ReturnType<typeof useCollection>;

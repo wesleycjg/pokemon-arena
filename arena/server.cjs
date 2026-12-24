@@ -46,6 +46,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.post('/api/collection/open',collectionRoute(req=>{const {id}=account(req),receipt=collections.open(id,req.body.packId);return {receipt,profile:collections.summary(id)};}));
   app.post('/api/collection/decks',collectionRoute(req=>collections.saveDeck(account(req).id,req.body.deck,req.body.expected)));
   app.post('/api/collection/profile',collectionRoute(req=>collections.saveProfile(account(req).id,req.body)));
+  app.post('/api/collection/wishlist',collectionRoute(req=>collections.setWish(account(req).id,req.body)));
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {

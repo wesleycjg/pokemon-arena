@@ -1,13 +1,12 @@
+import {CollectionBrowser} from './CollectionBrowser';
+import {discoveryProgress} from './pokedex';
 import {GymChallenge} from './GymChallenge';
 import {packContents,packAccent,packGuarantee} from './packDetails';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,FlatList,KeyboardAvoidingView,Platform,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import type {Room} from './types';
-import type {LibraryCard} from './deckRules';
 import type {CollectionController,Receipt,Pack} from './collection';
-import {CardArt} from './battle/visuals';
-import {CardFocus} from './battle/CardFocus';
 import {PackReveal} from './PackReveal';
 import {PackArt,packName} from './PackArt';
 import {theme,ui} from './theme';
@@ -23,7 +22,7 @@ function ProfileName({collection:c}:{collection:CollectionController}){
 export function ArenaHome(p:Props){
  const {collection:c,room}=p,{profile}=c;
  const [gymsOpen,setGymsOpen]=useState(false);
- const [tab,setTab]=useState('Play'),[pairId,setPairId]=useState('wesley'),[pairCode,setPairCode]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('Owned'),[inspect,setInspect]=useState<LibraryCard|null>(null),[openingPack,setOpeningPack]=useState<{pack:Pack;receipt?:Receipt}|null>(null);
+ const [tab,setTab]=useState('Play'),[pairId,setPairId]=useState('wesley'),[pairCode,setPairCode]=useState(''),[openingPack,setOpeningPack]=useState<{pack:Pack;receipt?:Receipt}|null>(null);
  const visibleError=c.error||(tab==='Play'?p.error:null);
  const {catalog,catalogError,catalogLoading}=c,cards=catalog?.cards||[];
  const artwork=useArtworkDownloads(c.base,cards,profile?.inventory);
@@ -33,27 +32,24 @@ export function ArenaHome(p:Props){
  function openDeckBuilder(){if(!profile){setTab('Play');c.setError('Pair your trainer profile to build and save decks.');return;}p.build();}
  function open(pack:Pack,receipt?:Receipt){c.setError('');setOpeningPack({pack,receipt});}
  async function buy(tier:string){const key=purchaseKeys.current[tier]||(purchaseKeys.current[tier]=c.newRequest());const pack=await c.buy(tier,key);if(pack){delete purchaseKeys.current[tier];open(pack);}}
- const visible=cards.filter(card=>(`${card.name} ${card.rarity||''}`.toLowerCase().includes(query.toLowerCase()))&&(filter==='All'||filter==='Shiny'&&card.shiny||filter==='Rare'&&/Rare/.test(card.rarity||'')||filter==='Owned'&&(profile?.inventory[card.fullName]||0)>0));
- function renderCollectionCard({item:card}:{item:LibraryCard}){
-  const n=profile?.inventory[card.fullName]||0;
-  const dexNumber=card.kind==='POKEMON'&&card.dex?`#${String(card.dex).padStart(3,'0')}`:null;
-  return <Pressable onPress={()=>setInspect(card)} accessibilityLabel={`Inspect ${card.name}${dexNumber?`, Pokédex ${dexNumber}`:''}, ${n} owned`} style={s.collectionCard}><View style={[s.cardArt,!n&&{opacity:.3}]}><CardArt card={card} server={c.base}/></View>{dexNumber&&<Text style={[s.micro,{color:theme.mint}]}>{dexNumber}</Text>}<Text numberOfLines={1} style={s.cardName}>{card.name}</Text><Text style={[s.micro,{color:n?theme.mint:theme.muted}]}>{n?`${n} OWNED`:'NOT FOUND'}{card.shiny?' · ✦':''}</Text></Pressable>;
- }
- return <SafeAreaView style={s.screen} edges={['top','left','right']}>
-  <View style={s.header}><View style={s.mark}><Text style={s.markText}>A</Text></View><View style={ui.grow}><Text style={s.wordmark}>POKÉMON ARENA</Text><Text style={s.micro}>WESLEY & TARYN’S KANTO CLUB</Text></View><View style={s.status}><View style={[s.dot,{backgroundColor:c.online?theme.mint:theme.muted}]}/><Text style={s.statusText}>{profile?(c.online?(c.blocked.length?'REVIEW':c.pendingCount?'SYNCING':'SYNCED'):'OFFLINE'):(p.connected?'LIVE':'HOME')}</Text></View></View>
-  <KeyboardAvoidingView style={ui.grow} behavior={Platform.OS==='ios'?'padding':undefined}><FlatList key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
-   data={tab==='Collection'?visible:[]} numColumns={3} keyExtractor={card=>card.fullName} renderItem={renderCollectionCard}
-   columnWrapperStyle={s.gridRow} initialNumToRender={3} maxToRenderPerBatch={3} windowSize={5}
-   ListHeaderComponent={<View style={s.sections}>
-   {profile&&(!c.online||c.pendingCount>0)&&<View style={s.syncPanel}><Text style={ui.text}>{!c.online?'Offline collection':c.syncing?'Syncing your collection…':'Deck changes saved on this iPhone'}</Text><Text style={ui.body}>{c.pendingCount?`${c.pendingCount} deck ${c.pendingCount===1?'change':'changes'} waiting to sync.`:'Showing your last saved collection.'}{!c.online?' You can browse and edit decks.':''}</Text><Action secondary disabled={c.syncing} onPress={()=>void c.refresh()}>{c.syncing?'Connecting…':'Sync now'}</Action></View>}
+ const speciesCount=profile&&catalog?discoveryProgress(catalog,profile.inventory).species.length:profile?.pokedex?.species.length||0;
+ const notices=<>   {profile&&(!c.online||c.pendingCount>0||c.pendingWishCount>0)&&<View style={s.syncPanel}><Text style={ui.text}>{!c.online?'Offline collection':c.syncing?'Syncing your collection…':'Changes saved on this iPhone'}</Text><Text style={ui.body}>{c.pendingCount?`${c.pendingCount} deck ${c.pendingCount===1?'change':'changes'} waiting to sync.`:'Showing your last saved collection.'}{!c.online?' You can browse, edit decks and update your wishlist.':''}{c.pendingWishCount?` ${c.pendingWishCount} wishlist changes waiting to sync.`:''}</Text><Action secondary disabled={c.syncing} onPress={()=>void c.refresh()}>{c.syncing?'Connecting…':'Sync now'}</Action></View>}
    {!!c.notice&&<Pressable style={s.syncPanel} onPress={c.dismissSyncNotice}><Text style={ui.body}>{c.notice}</Text><Text style={s.micro}>TAP TO DISMISS ×</Text></Pressable>}
    {c.blocked.map(item=><View key={item.id} style={s.syncPanel}><Text style={s.sectionTitle}>{item.name}</Text><Text style={ui.body}>{item.error} Your draft is saved here. Edit it to finish syncing.</Text><Action secondary onPress={p.build}>Edit decks</Action></View>)}
    {visibleError&&<Pressable accessibilityRole="alert" onPress={()=>{p.clearError();c.setError('');}} style={s.error}><Text style={ui.text}>{visibleError}</Text><Text style={s.micro}>TAP TO DISMISS ×</Text></Pressable>}
    {disabled&&<ActivityIndicator color={theme.yellow}/>}
    {(tab==='Collection'||tab==='Packs')&&catalogLoading&&<View style={ui.row}><ActivityIndicator color={theme.mint}/><Text style={ui.body}>Loading card library…</Text></View>}
    {(tab==='Collection'||tab==='Packs')&&!!catalogError&&<View style={ui.panel}><Text style={ui.body}>{catalogError}</Text><Action secondary onPress={c.reloadCatalog}>Retry card library</Action></View>}
+   {c.blockedWishes.map(item=><View key={item.changeId} style={s.syncPanel}><Text style={ui.body}>{item.error}</Text><Action secondary onPress={()=>c.cancelWish(item.changeId)}>Discard this wishlist change</Action></View>)}
+ </>;
+ return <SafeAreaView style={s.screen} edges={['top','left','right']}>
+  <View style={s.header}><View style={s.mark}><Text style={s.markText}>A</Text></View><View style={ui.grow}><Text style={s.wordmark}>POKÉMON ARENA</Text><Text style={s.micro}>WESLEY & TARYN’S KANTO CLUB</Text></View><View style={s.status}><View style={[s.dot,{backgroundColor:c.online?theme.mint:theme.muted}]}/><Text style={s.statusText}>{profile?(c.online?(c.blocked.length||c.blockedWishes.length?'REVIEW':c.pendingCount||c.pendingWishCount?'SYNCING':'SYNCED'):'OFFLINE'):(p.connected?'LIVE':'HOME')}</Text></View></View>
+  <KeyboardAvoidingView style={ui.grow} behavior={Platform.OS==='ios'?'padding':undefined}>{tab==='Collection'?<CollectionBrowser collection={c} notices={notices}/>:<FlatList key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
+   data={[]} renderItem={()=>null}
+   ListHeaderComponent={<View style={s.sections}>
+   {notices}
    {tab==='Play'&&<>
-    {profile?<View style={s.profileRow}><View style={s.avatar}><Text style={s.avatarLetter}>{profile.name[0]}</Text></View><View style={ui.grow}><Text style={s.sectionTitle}>Welcome, {profile.name}.</Text><Text style={ui.body}>{profile.uniqueCards} discoveries · {profile.totalCards} cards</Text></View><View style={s.points}><Text style={s.pointsNumber}>{profile.points}</Text><Text style={s.micro}>PIP POINTS</Text></View></View>:<Text style={ui.body}>Your collection is available even when the TV is off. Pair your trainer profile to get started.</Text>}
+    {profile?<View style={s.profileRow}><View style={s.avatar}><Text style={s.avatarLetter}>{profile.name[0]}</Text></View><View style={ui.grow}><Text style={s.sectionTitle}>Welcome, {profile.name}.</Text><Text style={ui.body}>{speciesCount} / 151 species · {profile.uniqueCards} prints</Text></View><View style={s.points}><Text style={s.pointsNumber}>{profile.points}</Text><Text style={s.micro}>PIP POINTS</Text></View></View>:<Text style={ui.body}>Your collection is available even when the TV is off. Pair your trainer profile to get started.</Text>}
     {profile&&<CutPanel style={ui.panel}><Text style={ui.label}>KANTO GYM CHALLENGE</Text><View style={ui.row}><Text style={[s.sectionTitle,ui.grow]}>Your badge journey</Text><Text style={s.pointsNumber}>{profile.gym?.badges.length||0}<Text style={ui.body}> / 8</Text></Text></View><Text style={ui.body}>Face Brock at Mt. Moon. Explore the map and your trophy cabinet.</Text><Action secondary onPress={()=>setGymsOpen(true)}>Gyms & trophy cabinet →</Action></CutPanel>}
     {!!profile?.packs.length&&<Pressable style={s.notice} onPress={()=>setTab('Packs')}><Text style={[ui.text,{fontWeight:'700'}]}>{profile.packs.some(x=>x.tier==='starter')?'Your Starter Arena Pack is waiting.':`${profile.packs.length} unopened packs`}</Text><Text style={s.arrow}>↗</Text></Pressable>}
     {!room?<CutPanel style={ui.panel}><Text style={s.sectionTitle}>Meet at the stadium.</Text><Action onPress={p.scan}>Scan the TV code ↗</Action><Text style={ui.label}>OR CONNECT MANUALLY</Text><TextInput accessibilityLabel="Arena address" value={p.address} onChangeText={p.setAddress} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder={c.base} placeholderTextColor={theme.muted} style={ui.input}/><TextInput accessibilityLabel="Room code" value={p.code} onChangeText={v=>p.setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="ROOM CODE" placeholderTextColor={theme.muted} style={[ui.input,{letterSpacing:5,fontWeight:'700'}]}/><Action secondary disabled={disabled||!profile||!c.online||p.code.length!==6} onPress={p.join}>{!profile?'Pair your profile below to join':c.online?'Join stadium →':'Reconnect to join'}</Action></CutPanel>:<CutPanel style={ui.panel}><View style={ui.row}><Text style={[ui.label,ui.grow]}>{room.challenge?`${room.challenge.badge.toUpperCase()} CHALLENGE`:`QUICK BATTLE · ${room.code}`}</Text><Text style={[ui.label,{color:theme.mint}]}>{room.hostOnline?'TV CONNECTED':'TV OFFLINE'}</Text></View>{[0,1].map(i=><View key={i} style={s.seat}><Text style={s.seatIndex}>0{i+1}</Text><View style={ui.grow}><Text style={s.sectionTitle}>{room.players[i]?.name||'Your rival goes here'}</Text><Text style={ui.body}>{room.players[i]?.deckName||'Join with another iPhone'}</Text></View><Text style={[ui.label,{color:theme.mint}]}>{room.players[i]?.ready?'READY':''}</Text></View>)}
@@ -64,7 +60,6 @@ export function ArenaHome(p:Props){
     </CutPanel>}
     {c.base&&(!profile||c.needsPairing)&&<CutPanel style={ui.panel}><Text style={s.sectionTitle}>Your own collection.</Text><Text style={ui.body}>Choose your profile and enter its one-time pairing code. Your cards are saved on your home server.</Text><View style={ui.row}>{[['wesley','Wesley'],['taryn','Taryn']].map(([id,name])=><Pressable key={id} onPress={()=>setPairId(id)} style={[s.chip,ui.grow,pairId===id&&s.chipSelected]}><Text style={[s.chipText,pairId===id&&{color:theme.navy}]}>{name}</Text></Pressable>)}</View><TextInput accessibilityLabel="Profile pairing code" value={pairCode} onChangeText={v=>setPairCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={10} placeholder="10-CHARACTER CODE" placeholderTextColor={theme.muted} style={ui.input}/>{!!c.error&&<Action secondary onPress={()=>void c.refresh()}>Retry profile connection</Action>}<Action disabled={c.busy||pairCode.length!==10} onPress={()=>void c.pair(pairId,pairCode)}>Pair my profile →</Action></CutPanel>}
    </>}
-   {tab==='Collection'&&<><Text style={ui.label}>THE ORIGINAL 151 · NEW DISCOVERIES</Text><Text style={ui.title}>Your Kanto{ '\n' }collection.</Text><Text style={ui.body}>Scarlet & Violet—151, rare artwork and shiny Kanto Pokémon from Paldean Fates.</Text><View style={ui.row}><Text style={[s.pointsNumber,{fontSize:32}]}>{profile?.uniqueCards||0}<Text style={ui.body}> / {cards.length||247} prints</Text></Text><View style={ui.grow}/><Action secondary disabled={!profile?.totalCards} onPress={p.build}>Build a deck</Action></View><TextInput value={query} onChangeText={setQuery} placeholder="Find a Pokémon or rarity" placeholderTextColor={theme.muted} style={ui.input}/><View style={ui.row}>{['Owned','All','Rare','Shiny'].map(v=><Pressable key={v} onPress={()=>setFilter(v)} style={[s.chip,filter===v&&s.chipSelected]}><Text style={[s.chipText,filter===v&&{color:theme.navy}]}>{v}</Text></Pressable>)}</View></>}
    {tab==='Packs'&&<><Text style={ui.label}>A LITTLE EVERYDAY MAGIC</Text><Text style={ui.title}>Good days.{ '\n' }Great discoveries.</Text><Text style={ui.body}>Complete tasks in PiP, earn {profile?.rewardPerTask||10} points each, and turn them into new cards.</Text><CutPanel style={s.wallet} fill={theme.yellow} accent={theme.yellow}><Text style={[ui.label,{color:theme.navy}]}>YOUR PIP POINTS</Text><Text style={s.walletNumber}>{profile?.points||0}</Text></CutPanel>
     {!profile&&<Text style={ui.body}>Pair your trainer profile on the Play tab to open packs.</Text>}
     {profile?.packs.map(pack=><CutPanel key={pack.id} style={[ui.panel,{borderWidth:1,borderColor:theme.yellow}]} texture accent={theme.yellow}><PackArt tier={pack.tier} width={190}/><Text style={s.sectionTitle}>{packName(pack.tier)}</Text><Text style={ui.body}>{packContents(pack.tier,profile.tiers.find(t=>t.id===pack.tier)?.guaranteed)}</Text><Action disabled={c.busy||!cards.length||!c.online} onPress={()=>open(pack)}>{c.online?'Open pack ✦':'Reconnect to open'}</Action></CutPanel>)}
@@ -85,13 +80,11 @@ export function ArenaHome(p:Props){
     </CutPanel>
     <CutPanel style={ui.panel}><Text style={s.sectionTitle}>Points activity</Text>{profile?.history.length?profile.history.map((item,i)=><View key={i} style={ui.row}><View style={ui.grow}><Text style={ui.text}>{item.reason}</Text><Text style={s.micro}>{new Date(item.createdAt).toLocaleDateString()}</Text></View><Text style={[s.sectionTitle,{color:item.delta>0?theme.mint:theme.muted}]}>{item.delta>0?'+':''}{item.delta}</Text></View>):<Text style={ui.body}>New PiP task completions appear here. Each task earns points once.</Text>}</CutPanel><Text style={s.micro}>POKÉMON ARENA · KANTO COLLECTION PREVIEW</Text></>}
   </View>}
-   ListEmptyComponent={tab==='Collection'&&!catalogLoading&&!catalogError?<Text style={ui.body}>{!profile?'Pair your trainer profile on the Play tab to see your cards.':profile.totalCards?'No cards match this filter. Try All or clear your search.':'Open your Starter Arena Pack to begin your collection.'}</Text>:undefined}
-  /></KeyboardAvoidingView>
+  />}</KeyboardAvoidingView>
   <SafeAreaView edges={['bottom']} style={s.nav}><View style={s.navRow}>{[['Play','◉'],['Collection','▦'],['Deck Builder','▤'],['Packs','✦'],['Settings','☷']].map(([name,icon])=><Pressable key={name} accessibilityRole={name==='Deck Builder'?'button':'tab'} accessibilityLabel={name} accessibilityState={{selected:tab===name}} onPress={()=>name==='Deck Builder'?openDeckBuilder():setTab(name)} style={s.navItem}><Text style={[s.navIcon,tab===name&&{color:theme.yellow}]}>{icon}</Text><Text style={[s.navText,tab===name&&{color:theme.paper}]}>{name}</Text>{tab===name&&<View style={s.navDot}/>}</Pressable>)}</View></SafeAreaView>
-  {inspect&&<CardFocus card={inspect} initialMode="card" server={c.base} reduceMotion={false} close={()=>setInspect(null)} context={`${profile?.inventory[inspect.fullName]||0} owned · ${inspect.rarity||''}`} canAttack={false} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/>}
   {openingPack&&<PackReveal key={openingPack.pack.id} pack={openingPack.pack} guaranteed={profile?.tiers.find(t=>t.id===openingPack.pack.tier)?.guaranteed} initialReceipt={openingPack.receipt} cards={cards} server={c.base} error={c.error}
    openPack={async()=>{const result=await c.open(openingPack.pack.id);if(result)setOpeningPack(current=>current?.pack.id===result.id?{...current,receipt:result}:current);return result;}}
-   close={()=>{if(openingPack.receipt){setFilter('Owned');setQuery('');setTab('Collection');}setOpeningPack(null);}}/>}
+   close={()=>{if(openingPack.receipt){setTab('Collection');}setOpeningPack(null);}}/>}
  {gymsOpen&&<GymChallenge collection={c} room={room} connected={p.connected} busy={disabled} error={p.error} choose={id=>p.command('challenge',{id})} close={()=>setGymsOpen(false)}/>}
  </SafeAreaView>;
 }

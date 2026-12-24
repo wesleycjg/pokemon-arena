@@ -6,6 +6,7 @@ const {LIBRARY,DECKS,validateDeck}=require('./engine.cjs');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const economy=require('./economy.json'),TIERS=economy.tiers;
 const {migrateGym,gymProgress,recordGymResult}=require('./gym-progress.cjs');
+const {collectionProgress,migratePokedex,wishlist,setWish,familyProgress}=require('./pokedex.cjs');
 const pools={
  common:LIBRARY.filter(c=>!c.shiny&&c.rarity==='Common'&&c.superType!==3),
  uncommon:LIBRARY.filter(c=>!c.shiny&&c.rarity==='Uncommon'),
@@ -30,6 +31,7 @@ class CollectionStore {
    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
   this.db.prepare('INSERT OR IGNORE INTO settings VALUES(?,?)').run('rewards_since',this.now());
   migrateGym(this.db,this.now);
+  migratePokedex(this.db,this.now);
   const pairing={};
   for(const [id,name,deck] of [['wesley','Wesley','ember'],['taryn','Taryn','tide']]){
    if(!this.db.prepare('SELECT id FROM profiles WHERE id=?').get(id)){
@@ -46,6 +48,7 @@ class CollectionStore {
  close(){this.db.close();}
  gymProgress(id){return gymProgress(this.db,id);}
  recordGymResult(result){return recordGymResult(this,result);}
+ setWish(id,input){return setWish(this,id,input);}
  transaction(fn){this.db.exec('BEGIN IMMEDIATE');try{const result=fn();this.db.exec('COMMIT');return result;}catch(e){this.db.exec('ROLLBACK');throw e;}}
  profiles(){return this.db.prepare('SELECT id,name,claim_hash IS NOT NULL AS needsPairing FROM profiles ORDER BY id DESC').all();}
  pairing(){return this.profiles().filter(p=>p.needsPairing&&this.hostCodes[p.id]).map(p=>({name:p.name,code:this.hostCodes[p.id]}));}
@@ -58,7 +61,7 @@ class CollectionStore {
  balance(id){return this.db.prepare('SELECT coalesce(sum(delta),0) AS balance FROM ledger WHERE profile_id=?').get(id).balance;}
  inventory(id){return Object.fromEntries(this.db.prepare('SELECT card,count FROM inventory WHERE profile_id=? AND count>0').all(id).map(r=>[r.card,r.count]));}
  summary(id){const p=this.db.prepare('SELECT id,name,starter_deck FROM profiles WHERE id=?').get(id);if(!p)throw Error('Unknown trainer.');const inventory=this.inventory(id);
-  return {id:p.id,name:p.name,starterDeck:p.starter_deck,points:this.balance(id),inventory,totalCards:Object.values(inventory).reduce((n,v)=>n+v,0),uniqueCards:Object.keys(inventory).length,gym:this.gymProgress(id),
+  return {id:p.id,name:p.name,starterDeck:p.starter_deck,points:this.balance(id),inventory,totalCards:Object.values(inventory).reduce((n,v)=>n+v,0),uniqueCards:Object.keys(inventory).length,gym:this.gymProgress(id),pokedex:collectionProgress(inventory),wishlist:wishlist(this.db,id),family:familyProgress(this),
    packs:this.db.prepare('SELECT id,tier,created_at AS createdAt FROM packs WHERE profile_id=? AND opened_at IS NULL ORDER BY created_at').all(id),
    openedPacks:this.db.prepare('SELECT id,tier,cards,opened_at AS openedAt FROM packs WHERE profile_id=? AND opened_at IS NOT NULL ORDER BY opened_at DESC LIMIT 20').all(id).map(p=>({...p,cards:JSON.parse(p.cards)})),
    decks:this.db.prepare('SELECT id,name,cards FROM decks WHERE profile_id=? ORDER BY name').all(id).map(d=>({...d,cards:JSON.parse(d.cards)})),

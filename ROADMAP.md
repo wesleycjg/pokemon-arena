@@ -21,7 +21,18 @@ Activation completed with approval: a fresh verified SQLite backup preceded the 
 
 ## Phase 2 — Pokédex and collection
 
-Track all 151 species separately from prints, artwork and rarities. Add trainer wishlists and shared family progress. Produce a reviewable duplicate-exchange design before implementing any spending, conversion rates or rewards. Do not change the current pack economy or PiP rewards without review.
+**Implemented and staged for activation; Phase 3 has not started.** The user approved moving into Phase 2 while the BC-250 is unavailable. Its Phase 1 installation and physical tests remain pending.
+
+- Collection now has Pokédex, Cards and Family views. The Pokédex groups all 247 supported prints into 151 Pokémon species (217 Pokémon prints plus Trainer/Energy prints), counts a species only once across alternate artwork, ex and shiny versions, and keeps print, rare and shiny totals separate. Rare/shiny totals overlap by design.
+- Search by name or zero-padded Pokédex number; browse owned/missing species, owned/all/rare/shiny prints, or wishlist filters. Species details list their variants and individual ownership. Full card inspection and the existing deck-builder navigation remain available.
+- Wish for any version of a species or a particular print. Wishes remain marked after collection until explicitly removed. Each trainer's wishlist is private. Offline edits use the existing durable account-scoped journal and sync on reconnect, with request receipts preventing duplicate/lost-ack replay. Distinct targets merge; a newly accepted change to the same target wins. Blocked changes stay visible for review.
+- Family progress shares only names, species discovery IDs and aggregate print/rarity counts. The union counts shared species once. Other trainers' exact inventories, wishes, decks, points and receipts stay private; family discoveries confer no ownership. A dated cached snapshot remains available offline after one connected launch.
+- Additive migration `002-pokedex-wishlist` creates `profile_wishlist` and `wishlist_requests`. All original tables and existing badges remain intact. No pack, point, reward or ownership writes are part of this phase.
+- [Duplicate-exchange proposal](DUPLICATE_EXCHANGE.md) is design only: voluntary one-for-one spare-copy swaps, two confirmations, protected deck copies and transactional conservation. It requires review before any trading endpoint or ownership change is implemented.
+
+Validation passes 288 Arena tests locally and in the isolated staged Linux image, plus 113 mobile tests, TypeScript, Expo lint and both installed iOS exports. Verification includes isolated-profile migration/restart, all-species/variant counting, wishlist retries and rollback, authenticated requests and spoofed trainer IDs, family privacy, offline journal recovery, edits during uploads, multi-device merges, lost acknowledgements, account isolation, existing deck sync and unchanged ownership. Both installed iOS runtime fingerprints and exports pass. Existing phone/TV match protocol, Boulder, practice rotation, two-human and Fire TV regressions remain part of the full Arena suite.
+
+Physical checks still required: iPhone Collection navigation, small-screen spacing, readable print inspection, wishlist stars, airplane-mode editing/restart and reconnect sync on both trainers; Family updates after a legitimate pack opening; Quick Battle/gym smoke test on Silk. The BC-250 can be checked later and is not required for collection management. No browser visual check is claimed. No production rooms have been reset for Phase 2; activation and matching iPhone OTAs are pending restart approval.
 
 ## Phase 3 — Intelligent deck builder
 
