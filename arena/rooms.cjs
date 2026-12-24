@@ -12,9 +12,10 @@ class Rooms {
     player.customDeck={name:deck.name,cards:deck.cards.slice()};player.demoDeckPending=true;
   }
   startMatch(room) {
-    room.players.forEach(p=>this.verifyDeck(p));
+    room.players.forEach(p=>this.verifyDeck(p,room));
     for(const player of room.players)if(player.isDemo&&!player.demoDeckPending)this.prepareDemoDeck(room,player);
     const match=new Match(room.players);
+    if(room.testDeck)match.training={kind:'test-deck',playerId:room.testDeck.playerId};
     if(room.challenge){
       const human=room.players.find(p=>!p.isDemo),demo=room.players.find(p=>p.isDemo);
       if(!this.collections||!human?.profileId||!demo)throw Error('Gym challenges need one paired trainer and a gym opponent.');
@@ -23,8 +24,48 @@ class Rooms {
     for(const player of room.players)if(player.isDemo)player.demoDeckPending=false;
     return match;
   }
-  verifyDeck(player){if(this.collections&&!player.isDemo){if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');this.collections.assertDeck(player.profileId,player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[]);player.name=this.collections.summary(player.profileId).name;}}
-  linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
+  verifyDeck(player,room){
+    if(this.collections&&!player.isDemo){
+      if(!player.profileId)throw Error('Pair your trainer profile and open your Starter Arena Pack first.');
+      const cards=player.customDeck?.cards||DECKS.find(d=>d.id===player.deck)?.cards||[];
+      if(room?.testDeck){
+        if(room.challenge||room.testDeck.playerId!==player.id||room.players.length!==2||!room.players.some(p=>p.isDemo))throw Error('Loan decks can only play a solo test match against the demo.');
+        validateDeck(cards);
+      }else this.collections.assertDeck(player.profileId,cards);
+      player.name=this.collections.summary(player.profileId).name;
+    }
+  }
+  clearTestDeck(room){
+    if(!room.testDeck)return;
+    const player=room.players.find(p=>p.id===room.testDeck.playerId);
+    if(player){player.deck=room.testDeck.original.deck;player.customDeck=room.testDeck.original.customDeck;player.ready=false;}
+    room.testDeck=null;
+  }
+  testDeck(room,identity,input){
+    this.requirePlayer(identity);
+    if(identity.player.isDemo||!this.collections||!identity.player.profileId)throw Error('Pair your trainer profile to test a deck.');
+    if(typeof input.requestId!=='string'||input.requestId.length<16||input.requestId.length>100)throw Error('Please try the test deck again.');
+    if(identity.player.requests.has(input.requestId))return;
+    this.requireLobby(room);
+    if(input.revision!==room.revision)throw Error('The room changed. Please try again.');
+    if(input.enabled===false){if(room.testDeck){this.clearTestDeck(room);for(const p of room.players)p.ready=false;this.changed(room);}}
+    else {
+      if(input.enabled!==true)throw Error('Choose whether to test this deck.');
+      if(room.challenge)throw Error('Return to Quick Battle before testing loan cards.');
+      if(room.players.some(p=>p!==identity.player&&!p.isDemo))throw Error('Test decks are solo practice. Keep owned decks for two trainers.');
+      const {name,cards}=input.customDeck||{};
+      if(typeof name!=='string'||!name.trim()||name.trim().length>32)throw Error('Name your test deck using 1–32 characters.');
+      const legal=validateDeck(cards);
+      if(!room.players.some(p=>p.isDemo))this.demo(room,identity,{enabled:true});
+      room.testDeck ||= {playerId:identity.playerId,original:{deck:identity.player.deck,customDeck:identity.player.customDeck?{name:identity.player.customDeck.name,cards:[...identity.player.customDeck.cards]}:null}};
+      identity.player.deck='custom';identity.player.customDeck={name:name.trim(),cards:[...legal]};
+      for(const p of room.players)p.ready=false;
+      this.changed(room);
+    }
+    identity.player.requests.set(input.requestId,true);
+    if(identity.player.requests.size>200)identity.player.requests.delete(identity.player.requests.keys().next().value);
+  }
+  linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);if(room.testDeck)throw Error('Exit the test deck before changing trainer.');const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
   create({trustedHost=false}={}) {
     this.expire();
     if (this.rooms.size >= 16) throw new Error('Too many rooms. Restart the server to clear old games.');
@@ -58,6 +99,7 @@ class Rooms {
     if (typeof joinKey !== 'string' || joinKey.length < 16 || joinKey.length > 100) throw new Error('Please start joining again.');
     const existing = room.players.find(p => p.joinKey === joinKey);
     if (existing) return existing;
+    if(room.testDeck)throw Error('This room is testing a loan deck. Return to Quick Battle before another trainer joins.');
     if (room.players.length >= 2 || room.match) throw new Error('Both seats are taken. Use your original phone tab to reconnect.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 24) throw new Error('Enter a name of 1–24 characters.');
     if (!DECKS.some(d => d.id === deck)) throw new Error('Choose a starter deck.');
@@ -70,7 +112,7 @@ class Rooms {
   ready(room, identity) {
     if (identity.role !== 'player') throw new Error('Join from a phone to play.');
     if (room.match) return;
-    this.verifyDeck(identity.player);
+    this.verifyDeck(identity.player,room);
     identity.player.ready = true;
     if (room.players.length === 2 && room.players.every(p => p.ready))room.match = this.startMatch(room);
     room.revision++;
@@ -91,7 +133,7 @@ class Rooms {
   }
   completeChallenge(room){
     const match=room.match,context=match?.gym;
-    if(!context||match.gymResult)return;
+    if(!context||match.gymResult||match.training)return;
     const game=match.view();if(game.phase!=='FINISHED')return;
     const outcome=match.concededBy?match.concededBy===context.playerId?'conceded':'opponent_conceded':game.winner==='draw'?'draw':game.winner===context.playerId?'win':'loss';
     match.gymResult=this.collections.recordGymResult({...context,outcome});
@@ -129,11 +171,13 @@ class Rooms {
     if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish or concede this match first.');
     this.completeChallenge(room);
     room.match = null; room.replayPlayerIds = [];
+    this.clearTestDeck(room);
     for (const player of room.players) {player.ready = false; player.requests.clear();}
     this.changed(room);
   }
   configure(room, identity, input) {
     this.requirePlayer(identity); this.requireLobby(room);
+    if(room.testDeck)throw Error('Exit the test deck before choosing an owned deck.');
     if(input.customDeck){
       const {name,cards}=input.customDeck;
       if(typeof name!=='string'||!name.trim()||name.trim().length>32)throw Error('Name your deck using 1–32 characters.');
@@ -149,6 +193,7 @@ class Rooms {
   }
   demo(room, identity, input) {
     this.requirePlayer(identity); this.requireLobby(room);
+    if(room.testDeck&&!input.enabled)throw Error('Exit the test deck before removing its opponent.');
     if (typeof input.enabled !== 'boolean') throw new Error('Choose whether to play the demo.');
     const demo = room.players.find(player => player.isDemo);
     if (input.enabled) {
@@ -168,6 +213,7 @@ class Rooms {
     if(identity.player.requests.has(input.requestId))return;
     this.requireLobby(room);
     if(input.revision!==room.revision)throw Error('The room changed. Please choose again.');
+    if(room.testDeck)throw Error('Exit the test deck before entering a gym.');
     const gym=input.id===null?null:GYMS.find(g=>g.id===input.id&&g.available);
     if(input.id!==null&&!gym)throw Error('This gym is not open yet.');
     if(room.players.some(p=>p!==identity.player&&!p.isDemo))throw Error('Gym challenges are solo. Keep Quick Battle for two trainers.');
@@ -198,7 +244,7 @@ class Rooms {
     if (room.players.every(player => player.isDemo)) {room.players = [];room.challenge=null;}
   }
   view(room, identity) {
-    return { code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,
+    return { code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,testDecks:!!this.collections,testDeck:room.testDeck?{playerId:room.testDeck.playerId,mode:'loan'}:null,
       challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
       revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],

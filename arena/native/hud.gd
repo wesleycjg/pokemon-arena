@@ -116,13 +116,14 @@ func _draw():
 			if cue.get("damage",0): centered(str(cue.damage)+" DAMAGE",295,22)
 
 func lobby():
+	var training = room.get("testDeck") != null
 	var gym = room.get("challenge")
 	panel(Rect2(70,210,585,605),Color("19253bef"))
 	text("POKÉMON ARENA",Vector2(110,265),20,gold)
-	text("Boulder" if gym else "A new way",Vector2(110,355),58)
-	text("Badge" if gym else "to play",Vector2(110,432),67)
-	text("Challenge" if gym else "together.",Vector2(110,509),58,gold)
-	text("Brock · Boulder Brawlers" if gym else "Collect. Build. Battle.",Vector2(110,570),25,muted)
+	text("Loan" if training else "Boulder" if gym else "A new way",Vector2(110,355),58)
+	text("deck" if training else "Badge" if gym else "to play",Vector2(110,432),67)
+	text("practice" if training else "Challenge" if gym else "together.",Vector2(110,509),58,gold)
+	text("Temporary cards · no progress" if training else "Brock · Boulder Brawlers" if gym else "Collect. Build. Battle.",Vector2(110,570),25,muted)
 	for i in range(2):
 		var p = room.players[i] if i < room.players.size() else {}
 		var y = 660+i*80

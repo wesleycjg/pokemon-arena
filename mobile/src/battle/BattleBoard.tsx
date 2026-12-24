@@ -264,7 +264,7 @@ export function BattleBoard(props: Props) {
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <ArenaAtmosphere element={mySlots[0].card?.types[0]} myTurn={game.activePlayer === me.id} reduceMotion={reduceMotion}/><View style={styles.outerRing}/><View style={styles.innerRing}/>
           <View style={styles.centerLine}/><View style={styles.centerBall}><View style={styles.centerDot}/></View>
-          <Text style={styles.matWord}>BATTLE CLUB</Text>
+          <Text style={styles.matWord}>{room.testDeck?'LOAN PRACTICE':'BATTLE CLUB'}</Text>
         </View>
         <View style={[styles.active, {top: layout.activeTop, marginLeft: -activeWidth / 2}]}><ActiveMotion cue={feedback.cue} reduceMotion={reduceMotion}><BattleSlot server={server} slot={mySlots[0]} width={activeWidth} height={activeHeight}
           label="ACTIVE" own glow={!!drag?.targets.includes(0)} hovered={hover === 0} attacking={canAct && !!game.legalMoves?.attacks.length}
@@ -347,7 +347,7 @@ export function BattleBoard(props: Props) {
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
-    <MatchResult challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
+    <MatchResult practice={!!room.testDeck} challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
         if (!room.canReplayFromPhone) {props.reportError('Phone Replay needs the pending arena server update. Your app is ready.'); return;}

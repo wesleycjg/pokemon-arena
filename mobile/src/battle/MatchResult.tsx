@@ -6,8 +6,8 @@ import type {Game} from '../types';
 import {matchOutcome} from './feedback';
 import {ActionButton, colors} from './visuals';
 
-export function MatchResult({challenge,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
-  challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
+export function MatchResult({practice=false,challenge,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
+  practice?:boolean;challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
@@ -33,7 +33,7 @@ export function MatchResult({challenge,game, me, visible, reduceMotion, waiting,
     <SafeAreaView style={styles.safe}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close match result" onPress={close} style={styles.close}><Text style={styles.cross}>×</Text></Pressable>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.eyebrow}>{challenge?`${challenge.badge.toUpperCase()} CHALLENGE`:'MATCH COMPLETE'}</Text>
+        <Text style={styles.eyebrow}>{practice?'LOAN-DECK PRACTICE':challenge?`${challenge.badge.toUpperCase()} CHALLENGE`:'MATCH COMPLETE'}</Text>
         <View style={styles.emblemArea}>
           {outcome.kind === 'win' && !reduceMotion && Array.from({length: 12}, (_, i) => {
             const angle = i * Math.PI / 6;
@@ -48,7 +48,7 @@ export function MatchResult({challenge,game, me, visible, reduceMotion, waiting,
         </View>
         <Animated.View style={{alignItems: 'center', gap: 12, opacity: progress, transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 1], outputRange: [30, 0]})}]}}>
           <Text style={[styles.title, {color: accent}]}>{outcome.title}</Text><Text style={styles.subtitle}>{outcome.subtitle}</Text>
-          <Text style={styles.caption}>{outcome.kind === 'win' ? 'Your deck. Your victory.' : outcome.kind === 'loss' ? 'Shuffle up. Your next win is waiting.' : 'One more round to settle it.'}</Text>
+          <Text style={styles.caption}>{practice?'Temporary cards · no badges or records. Returning to the lobby restores your owned deck.':outcome.kind === 'win' ? 'Your deck. Your victory.' : outcome.kind === 'loss' ? 'Shuffle up. Your next win is waiting.' : 'One more round to settle it.'}</Text>
         </Animated.View>
         <View style={styles.actions}>
           {challenge&&<Text accessibilityRole="text" style={[styles.caption,{color:colors.gold}]}>{gymResultText(challenge)}</Text>}

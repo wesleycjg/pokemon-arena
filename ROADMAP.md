@@ -36,7 +36,17 @@ Physical checks still required: iPhone Collection navigation, small-screen spaci
 
 ## Phase 3 — Intelligent deck builder
 
-Build legal decks around selected favourites using owned cards. Explain evolution chains, Energy choices, gaps and swaps. Isolated test decks may use temporary loans; server boundaries must prevent loans entering inventory, packs, points or permanent decks.
+**Implemented and staged; activation follows the phase checks under the user's continuing restart permission.**
+
+- Deck Builder → Build around my favourites selects one or two Kanto species and proposes a deck using only owned prints. The deterministic assistant supports all 151 species, follows complete evolution/Fossil chains, shares the four-copy limit across variants and plans Basic Energy from printed attack costs, including Dragonite's Water/Lightning requirements. It favours draw/search/recovery Trainers and explains the choices. Insufficient collections produce an explicit draft and collection gaps, never fabricated ownership.
+- The normal editor remains available. Current-deck advice shows missing parents and Energy recommendations; suggested single-card swaps use available owned copies and require an explicit tap. Plans are starting points to test, not claims of optimal competitive play. Owned generation, advice and draft saving work offline using the existing caches and journal.
+- Loan-card test is a separate, clearly labelled plan mode. It cannot call the save-deck path. Starting it requires a paired trainer in a solo Quick Battle lobby and a legal 60-card library deck; the server adds/uses the demo, marks the match as training and retains the previous owned loadout only in room memory. No collection or database migration is involved.
+- Training matches cannot enter gyms, replace another human, change profile or remove their demo opponent. Ready and replay revalidate the isolated mode. Reconnect/replay keeps the test; exit to the lobby or leaving restores the previous owned deck. Empty exit requests cannot disturb ordinary two-human readiness. Normal save/configure paths still reject unowned cards, regardless of client-supplied loan flags. The training marker must also exclude these matches from future league statistics and highlights intended as progression.
+- Phones, browser TV and standalone TV show loan-practice labels, with no badges or records. Fire TV quality settings, rendering budgets and existing assets remain unchanged.
+
+Validation: 295 Arena tests and 121 mobile tests locally, TypeScript, Expo lint and both compatible iOS exports. Generator cases cover every Kanto species, owned starters, mixed favourites, alternate prints, Fossils, Energy types, scarcity and safe swaps. Loan tests cover real phone/TV socket entry, reconnect/replay/exit, natural win and concession, owned-loadout restoration, malicious/invalid requests, unchanged household tables and private projections. The standalone Linux export and embedded presentation checks pass, along with the 151-model/235-move runtime self-test. Staged Linux suite is checked before activation.
+
+Physical checks still required: iPhone favourite selection, plan explanations, swap buttons and offline draft saving; entering a loan test from a paired solo TV room, replay and restoration of an owned custom deck; Fire Stick loan labels and frame pacing; BC-250 installation when available. Automated exports/protocol checks are not device playtests.
 
 ## Phase 4 — Living Room League
 

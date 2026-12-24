@@ -23,6 +23,10 @@ func _initialize():
 	main.room = {"challenge":null}
 	main.apply_venue()
 	assert(main.stadium.selected == "seafoam")
+	main.room = {"challenge":null,"testDeck":{"mode":"loan"}}
+	main.apply_venue()
+	assert(main.stadium.selected == "seafoam")
+	assert(hud.venue_caption.contains("LOAN-DECK PRACTICE"))
 	hud.free()
 	main.free()
 	print("Gym presentation: fixed Mt. Moon and restored Quick Battle scenery passed.")
