@@ -1,0 +1,29 @@
+extends SceneTree
+# Instantiates presentation scripts without adding the game node to the scene tree:
+# no bridge connection, household room or audio playback.
+class StageStub extends RefCounted:
+	var selected = ""
+	func set_location(id): selected = id
+func _initialize():
+	var main = load("res://main.gd").new()
+	var hud = load("res://hud.gd").new()
+	main.stadium = StageStub.new()
+	main.hud = hud
+	main.venue_mode = "cinnabar"
+	main.apply_venue()
+	assert(main.stadium.selected == "cinnabar")
+	main.room = {"challenge":{"id":"boulder","badge":"Boulder","leader":"Brock","venue":"moon"}}
+	main.apply_venue()
+	assert(main.stadium.selected == "moon")
+	assert(hud.venue_name == "Mt. Moon")
+	assert(hud.venue_caption.contains("BOULDER BADGE CHALLENGE"))
+	main.venue_mode = "seafoam"
+	main.apply_venue()
+	assert(main.stadium.selected == "moon")
+	main.room = {"challenge":null}
+	main.apply_venue()
+	assert(main.stadium.selected == "seafoam")
+	hud.free()
+	main.free()
+	print("Gym presentation: fixed Mt. Moon and restored Quick Battle scenery passed.")
+	quit(0)

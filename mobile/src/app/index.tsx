@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import {RoomScanner} from '../RoomScanner';
@@ -83,6 +83,8 @@ export default function ArenaScreen() {
     setCode(params.room || '');
   }
   const game=room?.game;
+  const gymResultId=room?.challenge?.result?.matchId,refreshCollection=collection.refresh;
+  useEffect(()=>{if(gymResultId)void refreshCollection();},[gymResultId,refreshCollection]);
   const me=game?.players.find(p=>p.id===room?.playerId);
   const rival=game?.players.find(p=>p.id!==room?.playerId);
   const act:Action=payload=>arena.command('move',payload);

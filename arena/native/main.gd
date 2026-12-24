@@ -84,9 +84,14 @@ func apply_venue():
 	if venue_mode!="tour":
 		for venue in venues:
 			if venue.id==venue_mode: chosen=venue
+	var challenge = room.get("challenge")
+	if challenge:
+		for venue in venues:
+			if venue.id==challenge.get("venue"): chosen=venue
 	stadium.set_location(str(chosen.id))
 	hud.venue_name = str(chosen.name)
 	hud.venue_caption = "KANTO TOUR · %02d / %02d" % [int(venue_rotation.state.index)+1,venues.size()] if venue_mode=="tour" else "KANTO · "+str(chosen.subtitle).to_upper()
+	if challenge: hud.venue_caption = str(challenge.badge).to_upper()+" BADGE CHALLENGE · "+str(challenge.leader).to_upper()
 	hud.queue_redraw()
 
 func build_menu(canvas):

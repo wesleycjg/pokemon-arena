@@ -1,12 +1,13 @@
 const { randomInt, randomUUID } = require('node:crypto');
 const { Match, DECKS, validateDeck } = require('./engine.cjs');
-const { nextDemoDeck } = require('./demo-decks.cjs');
+const { nextDemoDeck, DEMO_DECKS } = require('./demo-decks.cjs');
+const { GYMS } = require('./gym-progress.cjs');
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
   constructor({collections=null,demoRandom=randomInt}={}) { this.rooms = new Map();this.collections=collections;this.demoRandom=demoRandom; }
   prepareDemoDeck(room, player) {
-    const deck=nextDemoDeck(room.demoRotation ||= {},this.demoRandom);
+    const deck=room.challenge?DEMO_DECKS.find(d=>d.id===room.challenge.deckId):nextDemoDeck(room.demoRotation ||= {},this.demoRandom);
     player.deck='custom';player.demoDeckId=deck.id;
     player.customDeck={name:deck.name,cards:deck.cards.slice()};player.demoDeckPending=true;
   }
@@ -14,6 +15,11 @@ class Rooms {
     room.players.forEach(p=>this.verifyDeck(p));
     for(const player of room.players)if(player.isDemo&&!player.demoDeckPending)this.prepareDemoDeck(room,player);
     const match=new Match(room.players);
+    if(room.challenge){
+      const human=room.players.find(p=>!p.isDemo),demo=room.players.find(p=>p.isDemo);
+      if(!this.collections||!human?.profileId||!demo)throw Error('Gym challenges need one paired trainer and a gym opponent.');
+      match.gym={matchId:randomUUID(),profileId:human.profileId,playerId:human.id,challengeId:room.challenge.id};
+    }
     for(const player of room.players)if(player.isDemo)player.demoDeckPending=false;
     return match;
   }
@@ -73,6 +79,7 @@ class Rooms {
   move(room, identity, input) {
     if (identity.role !== 'player' || !room.match) throw new Error('The match has not started.');
     if (!input || typeof input !== 'object' || typeof input.requestId !== 'string' || input.requestId.length > 100) throw new Error('Invalid move.');
+    this.completeChallenge(room);
     if (identity.player.requests.has(input.requestId)) return;
     if (input.revision !== room.revision) throw new Error('The board changed. Please try your move again.');
     room.match.act(identity.playerId, input);
@@ -80,8 +87,17 @@ class Rooms {
     room.updated = Date.now();
     identity.player.requests.set(input.requestId, true);
     if (identity.player.requests.size > 200) identity.player.requests.delete(identity.player.requests.keys().next().value);
+    this.completeChallenge(room);
+  }
+  completeChallenge(room){
+    const match=room.match,context=match?.gym;
+    if(!context||match.gymResult)return;
+    const game=match.view();if(game.phase!=='FINISHED')return;
+    const outcome=match.concededBy?match.concededBy===context.playerId?'conceded':'opponent_conceded':game.winner==='draw'?'draw':game.winner===context.playerId?'win':'loss';
+    match.gymResult=this.collections.recordGymResult({...context,outcome});
   }
   rematch(room, identity) {
+    this.completeChallenge(room);
     if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish this match first, or create a new room.');
     if (identity.role === 'player') {
       if (!room.match) throw new Error('Ready up for your next match.');
@@ -111,6 +127,7 @@ class Rooms {
   lobby(room, identity) {
     this.requirePlayer(identity);
     if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish or concede this match first.');
+    this.completeChallenge(room);
     room.match = null; room.replayPlayerIds = [];
     for (const player of room.players) {player.ready = false; player.requests.clear();}
     this.changed(room);
@@ -140,25 +157,49 @@ class Rooms {
       const player = this.join(room, 'Arena Demo', 'ember', randomUUID());
       player.isDemo = true; player.online = 1;
       this.prepareDemoDeck(room,player);
-    } else if (demo) room.players = room.players.filter(player => player !== demo);
+    } else if (demo) {room.players = room.players.filter(player => player !== demo);room.challenge=null;}
     for (const player of room.players) player.ready = false;
     this.changed(room);
+  }
+  challenge(room,identity,input){
+    this.requirePlayer(identity);
+    if(identity.player.isDemo||!this.collections||!identity.player.profileId)throw Error('Pair your trainer profile to enter a gym.');
+    if(typeof input.requestId!=='string'||input.requestId.length<16||input.requestId.length>100)throw Error('Please choose the challenge again.');
+    if(identity.player.requests.has(input.requestId))return;
+    this.requireLobby(room);
+    if(input.revision!==room.revision)throw Error('The room changed. Please choose again.');
+    const gym=input.id===null?null:GYMS.find(g=>g.id===input.id&&g.available);
+    if(input.id!==null&&!gym)throw Error('This gym is not open yet.');
+    if(room.players.some(p=>p!==identity.player&&!p.isDemo))throw Error('Gym challenges are solo. Keep Quick Battle for two trainers.');
+    const previous=room.challenge;
+    if((previous?.id||null)!==(gym?.id||null)){
+      let opponent=room.players.find(p=>p.isDemo);
+      room.challenge=gym?{...gym}:null;
+      if(gym&&!opponent){opponent=this.join(room,gym.leader,'ember',randomUUID());opponent.isDemo=true;opponent.online=1;}
+      if(opponent){opponent.name=gym?gym.leader:'Arena Demo';this.prepareDemoDeck(room,opponent);}
+      for(const player of room.players)player.ready=false;
+      this.changed(room);
+    }
+    identity.player.requests.set(input.requestId,true);
+    if(identity.player.requests.size>200)identity.player.requests.delete(identity.player.requests.keys().next().value);
   }
   concede(room, identity) {
     this.requirePlayer(identity);
     if (!room.match) throw new Error('There is no match to concede.');
     room.match.concede(identity.playerId);
     this.changed(room);
+    this.completeChallenge(room);
   }
   leave(room, identity) {
     this.requirePlayer(identity);
     if (room.match && room.match.view().phase !== 'FINISHED') throw new Error('Finish or concede your match before leaving.');
     this.lobby(room, identity);
     room.players = room.players.filter(player => player.id !== identity.playerId);
-    if (room.players.every(player => player.isDemo)) room.players = [];
+    if (room.players.every(player => player.isDemo)) {room.players = [];room.challenge=null;}
   }
   view(room, identity) {
-    return { code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,
+    return { code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,
+      challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
       revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
       players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),

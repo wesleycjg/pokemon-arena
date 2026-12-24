@@ -128,6 +128,7 @@ class Match {
     const player = this.state.players.find(p => p.id === playerId);
     const opponentIndex = this.state.players.findIndex(p => p.id !== playerId);
     if (!player || opponentIndex < 0) throw new Error('Join this match first.');
+    this.concededBy = playerId;
     // A voluntary concession always awards the opponent the match, even during setup.
     // AbortGameAction instead applies upstream disconnect/prize-count rules.
     for (const prompt of this.state.prompts) if (prompt.result === undefined) prompt.result = null;

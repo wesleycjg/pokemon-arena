@@ -131,7 +131,7 @@ export function useArena() {
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
   }
-  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile', payload: Record<string, unknown> = {}) {
+  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return false;
     if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
@@ -139,7 +139,7 @@ export function useArena() {
     }
     busyRef.current = true; setBusy(true); setError(null);
     try {
-      await rpc(socket, event, event === 'move' ? { ...payload, revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
+      await rpc(socket, event, event === 'move' || event === 'challenge' ? { ...payload, revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
       return true;
     } catch (e) { setError((e as Error).message); return false; }
     finally { busyRef.current = false; setBusy(false); }

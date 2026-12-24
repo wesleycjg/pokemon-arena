@@ -1,12 +1,13 @@
 import {useEffect, useState} from 'react';
 import {AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {gymResultText,type Challenge} from '../gym';
 import type {Game} from '../types';
 import {matchOutcome} from './feedback';
 import {ActionButton, colors} from './visuals';
 
-export function MatchResult({game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
-  game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
+export function MatchResult({challenge,game, me, visible, reduceMotion, waiting, disabled, error, replay, exit, close}: {
+  challenge?:Challenge|null;game: Game; me: number; visible: boolean; reduceMotion: boolean; waiting: boolean; disabled: boolean; error: string | null;
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
@@ -32,7 +33,7 @@ export function MatchResult({game, me, visible, reduceMotion, waiting, disabled,
     <SafeAreaView style={styles.safe}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close match result" onPress={close} style={styles.close}><Text style={styles.cross}>×</Text></Pressable>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.eyebrow}>MATCH COMPLETE</Text>
+        <Text style={styles.eyebrow}>{challenge?`${challenge.badge.toUpperCase()} CHALLENGE`:'MATCH COMPLETE'}</Text>
         <View style={styles.emblemArea}>
           {outcome.kind === 'win' && !reduceMotion && Array.from({length: 12}, (_, i) => {
             const angle = i * Math.PI / 6;
@@ -50,8 +51,9 @@ export function MatchResult({game, me, visible, reduceMotion, waiting, disabled,
           <Text style={styles.caption}>{outcome.kind === 'win' ? 'Your deck. Your victory.' : outcome.kind === 'loss' ? 'Shuffle up. Your next win is waiting.' : 'One more round to settle it.'}</Text>
         </Animated.View>
         <View style={styles.actions}>
+          {challenge&&<Text accessibilityRole="text" style={[styles.caption,{color:colors.gold}]}>{gymResultText(challenge)}</Text>}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          <ActionButton title={waiting ? 'Waiting for your opponent…' : 'Replay'} disabled={disabled || waiting} onPress={replay}/>
+          <ActionButton title={waiting ? 'Waiting for your opponent…' : challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
           <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>
