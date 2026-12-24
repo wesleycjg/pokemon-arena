@@ -89,7 +89,7 @@ func show_game(value):
 	queue_redraw()
 
 func _process(_delta):
-	if not cue.is_empty(): queue_redraw()
+	if not cue.is_empty() or (game != null and game.phase == "FINISHED" and room.get("insights") and Time.get_ticks_msec()-recap_start < 8400): queue_redraw()
 
 func _draw():
 	draw_rect(Rect2(0,0,1920,145), Color("19253be6"))
