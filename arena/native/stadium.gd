@@ -20,6 +20,7 @@ var rim_light: DirectionalLight3D
 var scenery_light: DirectionalLight3D
 var volume: FogVolume
 const Surfaces = preload("res://surface_library.gd")
+const ModelSmoothing = preload("res://model_smoothing.gd")
 var cue = {}
 var cue_time = 0.0
 var did_swap = false
@@ -143,6 +144,7 @@ func set_quality(value: String):
 		for material in scenery.wind_materials:
 			if material.shader==preload("res://foliage.gdshader"): material.set_shader_parameter("subsurface",0.045 if advanced else 0.0)
 	if fx and "quality_scale" in fx: fx.quality_scale = quality_config.particles
+	for fighter in fighters.values(): ModelSmoothing.apply(fighter.model,ModelSmoothing.level_for(quality,fighter.name))
 
 func mat(color: Color, glow = false):
 	var m = StandardMaterial3D.new()
@@ -299,7 +301,9 @@ func calibrate(fighter: Dictionary):
 
 func model_for(pokemon: String):
 	if model_cache.has(pokemon):
-		return model_cache[pokemon].instantiate()
+		var cached = model_cache[pokemon].instantiate()
+		ModelSmoothing.apply(cached,ModelSmoothing.level_for(quality,pokemon))
+		return cached
 	var file = asset_root.path_join("models").path_join(pokemon + ".glb")
 	if not FileAccess.file_exists(file):
 		var token = Node3D.new()
@@ -331,13 +335,41 @@ func model_for(pokemon: String):
 			var rotation = Quaternion(raw[0],raw[1],raw[2],raw[3]).normalized()
 			node.xform = Transform3D(Basis(rotation).scaled(s),node.position)
 	var scene = document.generate_scene(state)
+	prepare_model_animations(scene)
 	prepare_model_materials(scene,pokemon)
+	ModelSmoothing.apply(scene,ModelSmoothing.level_for(quality,pokemon))
 	var packed = PackedScene.new()
 	packed.pack(scene)
 	model_cache[pokemon] = packed
 	if model_cache.size() > 16:
 		model_cache.erase(model_cache.keys()[0])
 	return scene
+
+func prepare_model_animations(node: Node):
+	# Inverse bind data can reintroduce a fully collapsed rest basis even after
+	# sanitizing GLTF nodes. Its imported pose still carries a valid orientation.
+	for skeleton in node.find_children("*","Skeleton3D",true,false):
+		for bone in range(skeleton.get_bone_count()):
+			var rest: Transform3D = skeleton.get_bone_rest(bone)
+			if rest.basis.x.length_squared()+rest.basis.y.length_squared()+rest.basis.z.length_squared()<0.0000000001:
+				rest.basis = Basis(skeleton.get_bone_pose_rotation(bone)).scaled(Vector3.ONE*0.00001)
+				skeleton.set_bone_rest(bone,rest)
+	var player = animation(node)
+	if not player: return
+	# Hidden helper parts (notably Pikachu's attack extras) use zero scale in
+	# the source clips as well as the rest pose. Keep them visually hidden but
+	# invertible, so animation blending never decomposes a singular transform.
+	for name in player.get_animation_list():
+		var clip = player.get_animation(name)
+		for track in range(clip.get_track_count()):
+			if clip.track_get_type(track)!=Animation.TYPE_SCALE_3D: continue
+			for key in range(clip.track_get_key_count(track)):
+				var original: Vector3 = clip.track_get_key_value(track,key)
+				var value = original
+				for axis in range(3):
+					if absf(value[axis])<0.00001:
+						value[axis] = -0.00001 if value[axis]<0.0 else 0.00001
+				if value!=original: clip.track_set_key_value(track,key,value)
 
 func prepare_model_materials(node: Node, pokemon: String):
 	# Preserve the supplied meshes, skeletons, colour maps and silhouettes.

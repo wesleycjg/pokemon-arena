@@ -32,6 +32,10 @@ The existing Low Graphics setting migrates to Performance; new installations use
 
 Use Godot 4.8 and the existing prepared local model/card/effect assets. `ARENA_ASSETS` points to `arena/public`. The fixture is synthetic public state with no household information. Its damage value is a presentation-test cue, not a simulation of legal card rules. Captures never open a socket, write settings, spend points or update match state. Audio is disabled in the fixture.
 
+After preparing assets or checking out a clean project, run `godot --headless --path arena/native --editor --import` once before launching a capture. The normal Linux build script already performs this import step. Local font/import sidecars remain ignored but should not be deleted between direct preview runs.
+
+The follow-on model rounding pass and its separate verification are recorded in `MODEL_SMOOTHING.md`. `--original-models` disables only that refinement for a comparison with identical lighting and camera settings.
+
 ```sh
 ARENA_ASSETS="$PWD/arena/public" godot --path arena/native --audio-driver Dummy -- \
   --capture="$PWD/native/review/locked" --sequence --locked-camera \

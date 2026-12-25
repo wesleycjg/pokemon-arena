@@ -28,6 +28,10 @@ var venues = JSON.parse_string(FileAccess.get_file_as_string("res://kanto_locati
 var venue_rotation = preload("res://venue_rotation.gd").new()
 
 func _ready():
+	# Establish fixture isolation before loading resources: a failed font/model
+	# import must never let a capture attempt connect to the live bridge.
+	for arg in OS.get_cmdline_user_args():
+		if arg=="--self-test" or arg.begins_with("--capture="): testing=true
 	get_tree().auto_accept_quit = false
 	asset_root = OS.get_environment("ARENA_ASSETS")
 	if asset_root.is_empty(): asset_root = OS.get_executable_path().get_base_dir().path_join("../arena/public").simplify_path()

@@ -76,7 +76,7 @@ page = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewp
 <script>const wipe=document.querySelector('#wipe'),old=document.querySelector('#before');wipe.oninput=()=>old.style.clipPath=`inset(0 ${100-wipe.value}% 0 0)`;document.querySelectorAll('[data-scene]').forEach(button=>button.onclick=()=>{for(const side of ['before','after']){const path=`${side}-${button.dataset.scene}.png`;document.getElementById(side).src=path;document.getElementById(side+'-link').href=path;}});</script></html>'''
 (output / 'index.html').write_text(page.replace('GALLERY', gallery).replace('ITERATIONS', iterations).replace('TABLE', table))
 
-binary = root / 'native/PokemonArena.x86_64'
+binary = root / 'native/PokemonArena.graphics-slice-d71069e.x86_64'
 digest = hashlib.sha256(binary.read_bytes()).hexdigest()
 metrics = '\n'.join('| ' + label + ' | ' + ' | '.join(values) + ' |' for label, values, _ in rows)
 results = f'''# Native graphics verification
@@ -106,7 +106,7 @@ The first post-upgrade Balanced run had p99 32.28 ms and a 125.89 ms worst frame
 
 Local review: `native/graphics-review/index.html`, `comparison.png`, `before-after.mp4`, `cinematic-attacks.mp4`, original PNGs and raw JSON/CSV measurements. Videos contain actual captured frames and no audio; their fixed 30 fps playback is not a live-performance claim. Assets and recordings remain outside Git.
 
-Staged binary: `native/PokemonArena.x86_64`.
+Archived slice binary: `native/PokemonArena.graphics-slice-d71069e.x86_64`. The current `native/PokemonArena.x86_64` includes the follow-on model refinement documented in `MODEL_SMOOTHING.md`.
 
 SHA-256: `{digest}`
 

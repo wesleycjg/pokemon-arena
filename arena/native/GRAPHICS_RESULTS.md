@@ -30,7 +30,7 @@ The first post-upgrade Balanced run had p99 32.28 ms and a 125.89 ms worst frame
 
 Local review: `native/graphics-review/index.html`, `comparison.png`, `before-after.mp4`, `cinematic-attacks.mp4`, original PNGs and raw JSON/CSV measurements. Videos contain actual captured frames and no audio; their fixed 30 fps playback is not a live-performance claim. Assets and recordings remain outside Git.
 
-Staged binary: `native/PokemonArena.x86_64`.
+Archived slice binary: `native/PokemonArena.graphics-slice-d71069e.x86_64`. The current `native/PokemonArena.x86_64` includes the follow-on model refinement documented in `MODEL_SMOOTHING.md`.
 
 SHA-256: `621595fcc53a8632370b3ad70642b54be2d64f924f05d9a4c98b2809ea85272f`
 

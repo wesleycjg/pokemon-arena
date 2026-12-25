@@ -132,8 +132,9 @@ func run(main, destination: String):
 		"adapter":RenderingServer.get_video_adapter_name(), "renderer":RenderingServer.get_current_rendering_method(),
 		"driver":RenderingServer.get_current_rendering_driver_name(), "resolution":[1920,1080],
 		"preset":argument("--preset","baseline"), "venue":stage.venue_id,
+		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
-		"sequence":"eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle"),
+		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
 		"camera":"locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography","fps_cap":Engine.max_fps,
 		"bc250_verified":false, "warmup_frames":LOOP_FRAMES if benchmark else 0}
 	if benchmark:
