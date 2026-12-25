@@ -18,6 +18,8 @@ var sound = 0.7
 var reduced = false
 var express = false
 var low = false
+var graphics_quality = "balanced"
+var frame_limit = 60
 var asset_root = ""
 var testing = false
 var closing = false
@@ -35,6 +37,9 @@ func _ready():
 	reduced = settings.get_value("display","reduced",false)
 	express = settings.get_value("display","express",false)
 	low = settings.get_value("display","low",false)
+	graphics_quality = preload("res://graphics_settings.gd").migrate(settings)
+	frame_limit = 30 if int(settings.get_value("display","frame_limit",60))==30 else 60
+	Engine.max_fps = frame_limit
 	venue_mode = settings.get_value("display","venue","tour")
 	venue_rotation.restore(settings.get_value("display","tour",{}))
 	stadium = load("res://stadium.gd").new()
@@ -42,6 +47,7 @@ func _ready():
 	stadium.reduced = reduced or express
 	stadium.quality_low = low
 	add_child(stadium)
+	stadium.set_quality(graphics_quality)
 	stadium.sync_game(null)
 	var canvas = CanvasLayer.new()
 	add_child(canvas)
@@ -75,11 +81,14 @@ func save_settings():
 	settings.set_value("display","reduced",reduced)
 	settings.set_value("display","express",express)
 	settings.set_value("display","low",low)
+	settings.set_value("display","quality",graphics_quality)
+	settings.set_value("display","frame_limit",frame_limit)
 	settings.set_value("display","venue",venue_mode)
 	settings.save("user://settings.cfg")
 	audio.set_volumes(music,sound)
 	stadium.reduced = reduced or express
-	stadium.quality_low = low
+	stadium.set_quality(graphics_quality)
+	Engine.max_fps = frame_limit
 	apply_venue()
 
 func apply_venue():
@@ -149,7 +158,24 @@ func build_menu(canvas):
 			else: sound = value
 			save_settings())
 		list.add_child(slider)
-	for item in [["Reduce motion",reduced],["Express · faster effects",express],["Low graphics · no shadows",low]]:
+	var graphics_picker = OptionButton.new()
+	for name in ["Performance · lighter effects", "Balanced · recommended", "Cinematic · richer lighting"]: graphics_picker.add_item(name)
+	graphics_picker.select(["performance","balanced","cinematic"].find(graphics_quality))
+	graphics_picker.custom_minimum_size.y = 44
+	graphics_picker.item_selected.connect(func(index):
+		graphics_quality = ["performance","balanced","cinematic"][index]
+		low = graphics_quality=="performance"
+		save_settings())
+	list.add_child(graphics_picker)
+	var pacing = OptionButton.new()
+	pacing.add_item("Frame target · 60 fps")
+	pacing.add_item("Frame target · 30 fps")
+	pacing.select(1 if frame_limit==30 else 0)
+	pacing.item_selected.connect(func(index):
+		frame_limit = 30 if index==1 else 60
+		save_settings())
+	list.add_child(pacing)
+	for item in [["Reduce motion",reduced],["Express · faster effects",express]]:
 		var check = CheckButton.new()
 		check.text = item[0]
 		check.button_pressed = item[1]
@@ -158,7 +184,6 @@ func build_menu(canvas):
 		check.toggled.connect(func(value):
 			if key == "Reduce motion": reduced = value
 			elif key == "Express · faster effects": express = value
-			else: low = value
 			save_settings())
 		list.add_child(check)
 	for item in ["Resume arena","Full screen / window","Return to Steam"]:
@@ -328,6 +353,9 @@ func self_test():
 	shutdown()
 
 func capture(file: String):
+	if "--sequence" in OS.get_cmdline_user_args() or "--benchmark" in OS.get_cmdline_user_args():
+		await preload("res://capture_sequence.gd").new().run(self,file)
+		return
 	var fixture_file = ""
 	var move = ""
 	var entrance_time = -1.0

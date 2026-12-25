@@ -18,6 +18,8 @@ The music is existing licensed original chiptune music; it is not an official Po
 
 The eight Kanto-inspired arena backdrops are procedural geometry and shaders authored for this application, with no extracted map assets. Their locations follow [Kanto's towns and landmarks](https://bulbapedia.bulbagarden.net/wiki/Kanto). Marble, water, clouds, crystals and ambient motion are rendered locally by Godot.
 
+The native graphics vertical slice adds original seeded rock meshes/LODs, curved instanced leaves, gabled buildings, triplanar surface shaders, marble joints, water/lava normals, atmospheric ribbons and elemental stream shaders. Their source is included under the application's MIT licence. Shared height and normal maps are generated locally using Godot's bundled FastNoiseLite with a fixed seed; no new external environment textures, models or music are downloaded. Existing Kenney CC0 sprites listed above remain in use. Pokémon meshes and colour maps retain their existing provenance and are not relicensed by these rendering changes. See `GRAPHICS.md` for the staged-build and device-test boundaries.
+
 Damaging attacks use separate, short nonverbal hurt recordings, including knockouts. Entrance names are never used for damage. `arena/prepare-hit-reactions.py` trims, pitch-edits, fades and normalises the existing recordings into six variants, chosen by the defender's canonical height with alternating takes. Sources:
 
 - [Ogrebane, Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack), CC0: monster-2, 3, 4, 5 and 7 recordings.

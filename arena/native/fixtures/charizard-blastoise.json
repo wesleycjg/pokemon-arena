@@ -1,0 +1,301 @@
+{
+  "code": "SLICE1",
+  "game": {
+    "phase": "PLAYER_TURN",
+    "format": "Arena 151",
+    "stadium": null,
+    "turn": 3,
+    "activePlayer": 1,
+    "winner": null,
+    "players": [
+      {
+        "id": 1,
+        "name": "Trainer Red",
+        "active": {
+          "card": {
+            "name": "Charizard ex",
+            "fullName": "Charizard ex MEW",
+            "species": "Charizard",
+            "artworkFormat": "png",
+            "rarity": "Double Rare",
+            "shiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "STAGE_2",
+            "evolvesFrom": "Charmeleon",
+            "hp": 330,
+            "playsAsPokemon": false,
+            "types": [
+              "FIRE"
+            ],
+            "powers": [],
+            "attacks": [
+              {
+                "name": "Brave Wing",
+                "damage": "60+",
+                "text": "If this Pok\u00e9mon has any damage counters on it, this attack does 100 more damage.",
+                "cost": [
+                  "FIRE"
+                ],
+                "useOnBench": false
+              },
+              {
+                "name": "Explosive Vortex",
+                "damage": "330",
+                "text": "Discard 3 Energy from this Pok\u00e9mon.",
+                "cost": [
+                  "FIRE",
+                  "FIRE",
+                  "FIRE",
+                  "FIRE"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "Pok\u00e9mon ex rule: When your Pok\u00e9mon ex is Knocked Out, your opponent takes 2 Prize cards.",
+            "retreat": 2,
+            "weakness": [
+              "WATER"
+            ]
+          },
+          "damage": 0,
+          "hp": 330,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Charmander",
+              "fullName": "Charmander MEW",
+              "species": "Charmander",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 70,
+              "playsAsPokemon": false,
+              "types": [
+                "FIRE"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Blazing Destruction",
+                  "damage": "",
+                  "text": "Discard a Stadium in play.",
+                  "cost": [
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Steady Firebreathing",
+                  "damage": "30",
+                  "text": "",
+                  "cost": [
+                    "FIRE",
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "WATER"
+              ]
+            },
+            "damage": 0,
+            "hp": 70,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 6,
+        "deckCount": 46,
+        "prizes": 6,
+        "discard": []
+      },
+      {
+        "id": 2,
+        "name": "Trainer Blue",
+        "active": {
+          "card": {
+            "name": "Blastoise ex",
+            "fullName": "Blastoise ex MEW",
+            "species": "Blastoise",
+            "artworkFormat": "png",
+            "rarity": "Double Rare",
+            "shiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "STAGE_2",
+            "evolvesFrom": "Wartortle",
+            "hp": 330,
+            "playsAsPokemon": false,
+            "types": [
+              "WATER"
+            ],
+            "powers": [
+              {
+                "name": "Solid Shell",
+                "text": "This Pok\u00e9mon takes 30 less damage from attacks (after applying Weakness and Resistance).",
+                "usable": false
+              }
+            ],
+            "attacks": [
+              {
+                "name": "Twin Cannons",
+                "damage": "140\u00d7",
+                "text": "Discard up to 2 Basic Water Energy cards from your hand. This attack does 140 damage for each card you discarded in this way.",
+                "cost": [
+                  "WATER",
+                  "WATER"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "Pok\u00e9mon ex rule: When your Pok\u00e9mon ex is Knocked Out, your opponent takes 2 Prize cards.",
+            "retreat": 3,
+            "weakness": [
+              "LIGHTNING"
+            ]
+          },
+          "damage": 0,
+          "hp": 330,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Squirtle",
+              "fullName": "Squirtle MEW",
+              "species": "Squirtle",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 60,
+              "playsAsPokemon": false,
+              "types": [
+                "WATER"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Withdraw",
+                  "damage": "",
+                  "text": "Flip a coin. If heads, during your opponent's next turn, prevent all damage done to this Pok\u00e9mon by attacks.",
+                  "cost": [
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Skull Bash",
+                  "damage": "20",
+                  "text": "",
+                  "cost": [
+                    "WATER",
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "LIGHTNING"
+              ]
+            },
+            "damage": 0,
+            "hp": 60,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 5,
+        "deckCount": 47,
+        "prizes": 6,
+        "discard": []
+      }
+    ],
+    "prompts": [],
+    "waitingFor": [],
+    "logs": []
+  },
+  "players": [
+    {
+      "name": "Trainer Red",
+      "deckName": "Ember 151"
+    },
+    {
+      "name": "Trainer Blue",
+      "deckName": "Tidal 151"
+    }
+  ]
+}

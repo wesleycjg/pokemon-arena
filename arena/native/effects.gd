@@ -9,14 +9,32 @@ var ball: Node3D
 var ball_lid: Node3D
 var ball_start = Vector3.ZERO
 var ball_end = Vector3.ZERO
+var quality_scale = 0.75
+var current_family = ""
+var effect_root: Node3D
+var cached_attacks = {}
+var active_cache_key = ""
+
+func container() -> Node3D:
+	if not is_instance_valid(effect_root):
+		effect_root = Node3D.new()
+		add_child(effect_root)
+	return effect_root
 
 func clear():
-	for child in get_children(): child.queue_free()
-	pieces.clear()
+	# Keep recent attack resources alive: releasing/recreating them stalls some
+	# Compatibility drivers. Hidden cached roots have no processing or draw cost.
+	if is_instance_valid(effect_root):
+		effect_root.visible = false
+		if active_cache_key.is_empty(): effect_root.queue_free()
+	effect_root = null
+	active_cache_key = ""
+	pieces = []
 	light = null
 	ball = null
 	ball_lid = null
 	elapsed = 0.0
+	current_family = ""
 
 func material(color: Color, sprite = ""):
 	var m = StandardMaterial3D.new()
@@ -24,8 +42,16 @@ func material(color: Color, sprite = ""):
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if sprite.is_empty() and current_family in ["rocks","quake","ice","leaves"]:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		m.roughness = 0.18 if current_family=="ice" else 0.88
+		m.metallic = 0.0
 	if not sprite.is_empty():
-		if not textures.has(sprite): textures[sprite] = load("res://assets/"+sprite+".png")
+		if not textures.has(sprite):
+			var image = load("res://assets/"+sprite+".png").get_image()
+			if not image.has_mipmaps(): image.generate_mipmaps()
+			textures[sprite] = ImageTexture.create_from_image(image)
 		m.albedo_texture = textures[sprite]
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		if sprite in ["flame_01","fire_01","spark_01","star_04","trace_01"]:
@@ -41,14 +67,21 @@ func piece(mesh: Mesh, color: Color, origin: Vector3, destination: Vector3, dela
 	n.material_override = material(color,sprite)
 	n.position = origin
 	n.visible = false
-	add_child(n)
+	container().add_child(n)
 	pieces.append({"node":n,"start":origin,"end":destination,"delay":delay,"life":life,"size":size,"arc":arc,"spin":spin,"growth":growth,"color":color})
 	return n
 
 func sprite(color, origin, destination, delay, life, size, texture_name="spark_01", arc=0.0, growth=1.0):
 	var q = QuadMesh.new()
 	q.size = Vector2.ONE
-	return piece(q,color,origin,destination,delay,life,size,texture_name,arc,0,growth)
+	var n = piece(q,color,origin,destination,delay,life,size,texture_name,arc,0,growth)
+	if texture_name=="flame_01" and current_family in ["firestream","fireburst","fireball","explosion"]:
+		var flame = ShaderMaterial.new()
+		flame.shader = preload("res://element_flame.gdshader")
+		flame.set_shader_parameter("grain_map",preload("res://surface_library.gd").grain())
+		flame.set_shader_parameter("flame_map",textures[texture_name])
+		n.material_override = flame
+	return n
 
 func orb(color, origin, destination, delay, life, size, arc=0.0):
 	var sphere = SphereMesh.new()
@@ -79,7 +112,7 @@ func line(color, a: Vector3, b: Vector3, delay: float, life: float, width: float
 	return n
 
 func scatter(color, at, count, delay, texture_name="spark_01", radius=2.0):
-	for i in range(count):
+	for i in range(maxi(1,int(count*quality_scale))):
 		var offset = Vector3(rng.randf_range(-1,1),rng.randf_range(0.2,1.8),rng.randf_range(-1,1))*radius
 		sprite(color,at,at+offset,delay+rng.randf_range(0,0.12),0.7,rng.randf_range(0.2,0.5),texture_name,0.2)
 
@@ -94,7 +127,7 @@ func send_out(at: Vector3, reduced=false):
 		burst(at+Vector3.UP,Color("bdeaff"),true)
 		return
 	ball = Node3D.new()
-	add_child(ball)
+	container().add_child(ball)
 	ball_start = Vector3(-8 if at.x<0 else 8,1.2,6)
 	ball_end = at+Vector3(0,0.8,0)
 	# Both shells share the sphere's equator. A Godot hemisphere's height
@@ -156,11 +189,27 @@ func shell_material(color: Color):
 
 func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary, reduced: bool):
 	clear()
+	var cache_key = str([_move,origin,target,profile,quality_scale])
+	if not reduced and cached_attacks.has(cache_key):
+		var cached = cached_attacks[cache_key]
+		active_cache_key = cache_key
+		effect_root = cached.root
+		pieces = cached.pieces
+		light = cached.light
+		current_family = cached.family
+		effect_root.visible = true
+		light.light_energy = 0.0
+		for p in pieces:
+			p.node.visible = false
+			p.node.rotation = p.initial_rotation
+		return
 	rng.seed = int(profile.get("seed",7))
 	var family = str(profile.get("family","impact"))
+	current_family = family
 	var variant = str(profile.get("variant","default"))
 	var color = Color(str(profile.get("color","ffe2a6")))
-	var count = int(profile.get("count",8))
+	var count = maxi(1,int(int(profile.get("count",8))*quality_scale))
+	if family in ["firestream","fireburst","waterbeam"]: count=maxi(count,int(18*quality_scale))
 	var size = float(profile.get("scale",0.8))
 	var tempo = float(profile.get("tempo",1))
 	if reduced:
@@ -170,14 +219,29 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 	light.position = target+Vector3.UP
 	light.light_color = color
 	light.omni_range = 6
-	add_child(light)
+	light.light_energy = 0.0
+	light.shadow_enabled = false
+	container().add_child(light)
+	element_layers(family,color,origin,target)
 	match family:
 		"firestream", "waterbeam":
+			if family=="waterbeam":
+				for side in [-1,1] if _move=="Twin Cannons" else [0]:
+					var nozzle = origin+Vector3(0,0,side*0.46)
+					var jet = line(Color(0.24,0.66,0.88,0.78),nozzle,target+Vector3(0,0,side*0.3),0.38,0.86,0.105)
+					var fluid = ShaderMaterial.new()
+					fluid.shader = preload("res://element_stream.gdshader")
+					jet.material_override = fluid
 			for i in range(count):
 				var spread = Vector3(0,rng.randf_range(-0.45,0.45),rng.randf_range(-0.55,0.55))*size
-				sprite(color,origin,target+spread,0.2+float(i)/count*0.85,0.5/tempo,size*1.5,"flame_01" if family=="firestream" else "trace_01",0,1.7)
+				var nozzle = origin+Vector3(0,0,(-0.46 if i%2==0 else 0.46)) if _move=="Twin Cannons" else origin
+				sprite(color,nozzle,target+spread,0.2+float(i)/count*0.85,0.5/tempo,size*1.5,"flame_01" if family=="firestream" else "trace_01",0,1.7)
 			scatter(color,target,26,0.8,"fire_01" if family=="firestream" else "spark_01")
 		"fireburst":
+			for i in range(maxi(4,int(8*quality_scale))):
+				var a = float(i)/8*TAU
+				var at = target+Vector3(cos(a)*2.0,-1.8,sin(a)*2.0)
+				sprite(Color("ff9a3d"),at,at+Vector3.UP*1.6,0.48+i*0.035,0.95,1.6,"flame_01",0,1.4)
 			if variant == "star":
 				orb(color,origin,target,0.15,0.6,0.8)
 				for i in range(5):
@@ -188,7 +252,7 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				for i in range(count):
 					var a = float(i)/count*TAU*3
 					var at = target+Vector3(cos(a)*1.5,float(i)/count*3-1,sin(a)*1.5)
-					sprite(color,at,at+Vector3.UP,0.25+float(i)/count,0.7,size,"flame_01")
+					sprite(color,at,at+Vector3.UP*0.8,0.25+float(i)/count*0.75,0.85,size*1.4,"flame_01")
 		"fireball":
 			for i in range(count):
 				var end = target+Vector3(0,rng.randf_range(-0.35,0.35),rng.randf_range(-0.5,0.5))
@@ -205,7 +269,7 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				n.scale.z = 0.6
 			scatter(color,target,35,1.0)
 		"vortex":
-			for i in range(32):
+			for i in range(maxi(8,int(32*quality_scale))):
 				var a = float(i)/32*TAU*3
 				var at = target+Vector3(cos(a)*1.8,-1+float(i)/32*3.8,sin(a)*1.8)
 				sprite(color,at,at+Vector3(-sin(a),1,cos(a)),0.2+float(i)/32*0.6,0.9,0.8,"trace_01")
@@ -251,7 +315,7 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				ring(color,a,b,0.2+i*0.075,0.75,0.22,true,2.5)
 			scatter(color,origin if family=="drain" else target,20,1.0,"star_04")
 		"poison":
-			for i in range(26):
+			for i in range(maxi(8,int(26*quality_scale))):
 				var offset = Vector3(0,rng.randf_range(-0.3,1),rng.randf_range(-1.2,1.2))
 				sprite(Color(color,0.6),origin,target+offset,0.15+i*0.035,0.8,0.6,"smoke_07",0.3,3)
 		"vines":
@@ -281,7 +345,7 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 			for i in range(5): ring(color,at-Vector3(0,0.8,0),at+Vector3(0,1.4,0),i*0.16,0.9,0.8,false,1.2)
 			scatter(color,at,18,0.2,"star_04",1.3)
 		"explosion":
-			for i in range(50):
+			for i in range(maxi(12,int(50*quality_scale))):
 				var end = origin+Vector3(rng.randf_range(-4,4),rng.randf_range(0,4),rng.randf_range(-3,3))
 				sprite(color,origin,end,0.3,0.9,1,"fire_01",0,2)
 			ring(color,Vector3(origin.x,0.2,0),Vector3(origin.x,0.2,0),0.3,0.9,0.3,false,10)
@@ -290,6 +354,38 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				var at = target+Vector3(0,rng.randf_range(-0.5,0.5),rng.randf_range(-0.5,0.5))
 				sprite(color,at,at,0.4+i*0.14,0.35,1.1,"star_04",0,1.8)
 				ring(color,at,at,0.4+i*0.14,0.4,0.2,true,4)
+	for p in pieces: p.initial_rotation = p.node.rotation
+	while cached_attacks.size()>=8:
+		var oldest = cached_attacks.keys()[0]
+		cached_attacks[oldest].root.queue_free()
+		cached_attacks.erase(oldest)
+	active_cache_key = cache_key
+	cached_attacks[cache_key] = {"root":effect_root,"pieces":pieces,"light":light,"family":current_family}
+
+func element_layers(family: String, color: Color, origin: Vector3, target: Vector3):
+	# Accent layers are bounded and finish inside the existing attack cue.
+	# This changes presentation only, never the authoritative state/damage timing.
+	var floor_at = Vector3(target.x,0.16,target.z)
+	if family in ["firestream","fireburst","fireball","explosion"]:
+		for i in range(maxi(3,int(8*quality_scale))):
+			var offset = Vector3(rng.randf_range(-0.7,0.7),rng.randf_range(0.0,0.5),rng.randf_range(-0.6,0.6))
+			sprite(Color("ffdf9a"),origin,target+offset,0.25+i*0.045,0.42,0.35,"flame_01",0.1,1.8)
+			sprite(Color(0.16,0.13,0.12,0.18),target+offset,target+offset+Vector3(0.2,1.4,0),0.85+i*0.035,0.85,0.65,"smoke_07",0.0,2.5)
+		scatter(Color("ffd482"),target,14,0.80,"spark_01",2.1)
+	elif family in ["waterbeam","wave","bubbles","vortex"]:
+		if family=="waterbeam":
+			for i in range(8):
+				var a = origin.lerp(target,float(i)/8)
+				var b = origin.lerp(target,float(i+1)/8)
+				line(Color(0.68,0.91,1.0,0.55),a,b,0.22+i*0.06,0.38,0.035)
+		for i in range(2): ring(Color(0.67,0.89,0.95,0.42),floor_at,floor_at,0.72+i*0.16,0.7,0.5,false,4.0)
+		scatter(Color(0.78,0.94,1.0,0.6),target,20,0.80,"spark_01",1.8)
+	elif family in ["ice","psychic","beam","lightning"]:
+		ring(Color(color,0.3),floor_at,floor_at,0.65,0.75,0.35,false,5.0)
+		scatter(color.lightened(0.45),target,10,0.72,"star_04",1.25)
+	elif family in ["impact","slash","kick","bite","rocks","quake"]:
+		scatter(Color(0.49,0.45,0.39,0.28),floor_at,10,0.65,"smoke_07",1.8)
+		ring(Color(0.79,0.73,0.59,0.26),floor_at,floor_at,0.6,0.55,0.4,false,4.0)
 
 func _process(delta):
 	elapsed += delta
@@ -299,7 +395,7 @@ func _process(delta):
 		ball.rotation.z = t*TAU*2
 		ball_lid.rotation.x = -smoothstep(0.8,1.0,elapsed)*1.7
 		ball.visible = elapsed<1.08
-	if is_instance_valid(light): light.light_energy = maxf(0,sin(clampf((elapsed-0.35)/1.4,0,1)*PI))*2
+	if is_instance_valid(light): light.light_energy = maxf(0,sin(clampf((elapsed-0.45)/0.85,0,1)*PI))*1.6*quality_scale
 	for p in pieces:
 		var t = (elapsed-p.delay)/p.life
 		p.node.visible = t>=0 and t<1
@@ -309,4 +405,7 @@ func _process(delta):
 		p.node.rotation.z += delta*p.spin
 		var c = p.color
 		c.a *= smoothstep(0,0.12,t)*(1-smoothstep(0.7,1,t))
-		p.node.material_override.albedo_color = c
+		if p.node.material_override is ShaderMaterial:
+			p.node.material_override.set_shader_parameter("tint",c)
+			p.node.material_override.set_shader_parameter("progress",t)
+		else: p.node.material_override.albedo_color = c

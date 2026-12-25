@@ -9,6 +9,12 @@ var motions = []
 var water_materials = []
 var materials = {}
 var rng = RandomNumberGenerator.new()
+const Surfaces = preload("res://surface_library.gd")
+const Rocks = preload("res://rock_geometry.gd")
+var detailed_materials = []
+var wind_materials = []
+var leaf_batches = []
+var atmosphere_batches = []
 
 func build(id: String):
 	for child in get_children():
@@ -17,12 +23,16 @@ func build(id: String):
 	motions.clear()
 	water_materials.clear()
 	materials.clear()
+	detailed_materials.clear()
+	wind_materials.clear()
+	leaf_batches.clear()
+	atmosphere_batches.clear()
 	clock = 0.0
 	location = locations[0]
 	for item in locations:
 		if item.id==id: location=item
 	rng.seed = str(location.id).hash()
-	ground(Color(location.ground))
+	ground(Color(preload("res://venue_look.gd").get_look(str(location.id)).ground))
 	match str(location.id):
 		"pallet": pallet()
 		"viridian": forest()
@@ -32,17 +42,22 @@ func build(id: String):
 		"seafoam": seafoam()
 		"cinnabar": cinnabar()
 		"indigo": indigo()
+	add_atmosphere()
 
-func material(color: Color, glow=false):
-	var key = color.to_html()+str(glow)
+func material(color: Color, glow=false, kind=0):
+	var key = color.to_html()+str(glow)+str(kind)
 	if materials.has(key): return materials[key]
-	var m = StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.8
+	var m
 	if glow:
+		m = StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 0.34
 		m.emission_enabled = true
 		m.emission = color
-		m.emission_energy_multiplier = 0.7
+		m.emission_energy_multiplier = 0.25
+	else:
+		m = Surfaces.stone(color,kind)
+		detailed_materials.append(m)
 	materials[key] = m
 	return m
 
@@ -52,6 +67,7 @@ func shape(geometry: Mesh, color: Color, at: Vector3, size=Vector3.ONE, glow=fal
 	node.material_override = material(color,glow)
 	node.position = at
 	node.scale = size
+	node.layers = 2
 	# Scenery stays beyond the court; distant props don't need expensive shadows.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -81,23 +97,63 @@ func cone(radius: float, height: float, color: Color, at: Vector3, sides=8, top=
 func ground(color: Color):
 	var mesh = PlaneMesh.new()
 	mesh.size = Vector2(160,130)
-	shape(mesh,color,Vector3(0,-0.82,-30))
+	var node = shape(mesh,color,Vector3(0,-0.82,-30))
+	var kind = 4 if location.id in ["pallet","viridian"] else (3 if location.id=="cerulean" else 2)
+	node.material_override = Surfaces.stone(color,kind)
+	detailed_materials.append(node.material_override)
 
 func hill(at: Vector3, size: Vector3, color: Color):
-	return round_shape(size,color,at)
+	var node = shape(Rocks.get_mesh(3),color,at,size)
+	node.material_override = material(color,false,4 if location.id in ["pallet","viridian"] else 0)
+	return node
 
 func rock(at: Vector3, size: Vector3, color: Color):
-	var n = cone(1,2,color,at,7,0.55)
-	n.scale = size
+	var n = shape(Rocks.get_mesh(rng.randi_range(0,4)),color,at,size)
+	n.material_override = material(color,false,1 if location.id in ["viridian","cerulean"] else (6 if location.id=="seafoam" else 0))
 	n.rotation.y = rng.randf_range(0,TAU)
 	n.rotation.z = rng.randf_range(-0.12,0.12)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	n.visibility_range_end = 115.0
 	return n
 
 func tree(at: Vector3, height: float, color: Color):
-	cone(height*0.07,height*0.63,Color("655345"),at+Vector3.UP*height*0.27,10,height*0.05)
-	round_shape(Vector3(0.34,0.3,0.32)*height,color,at+Vector3.UP*height*0.67)
-	round_shape(Vector3(0.25,0.23,0.26)*height,color.lightened(0.1),at+Vector3(height*0.12,height*0.88,0))
-	round_shape(Vector3(0.22,0.2,0.24)*height,color.darkened(0.07),at+Vector3(-height*0.18,height*0.62,height*0.05))
+	var trunk = cone(height*0.07,height*0.7,Color("655345"),at+Vector3.UP*height*0.3,10,height*0.035)
+	trunk.material_override = Surfaces.stone(Color("655345"),5)
+	detailed_materials.append(trunk.material_override)
+	for side in [-1,1]:
+		var branch = cone(height*0.026,height*0.4,Color("655345"),at+Vector3(side*height*0.1,height*0.56,0),7,height*0.012)
+		branch.rotation.z = side*0.65
+		branch.material_override = trunk.material_override
+	var leaf = SurfaceTool.new()
+	leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points = [Vector3(0,0,0),Vector3(-0.32,0.4,0),Vector3(0,1,0),Vector3(0.32,0.4,0),Vector3(0,0.45,0.12)]
+	for index in [0,1,4,1,2,4,2,3,4,3,0,4]:
+		leaf.set_uv(Vector2(points[index].x+0.5,points[index].y))
+		leaf.add_vertex(points[index])
+	leaf.generate_normals()
+	var batch = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = leaf.commit()
+	batch.instance_count = 150
+	for i in range(batch.instance_count):
+		var direction = Vector3(rng.randf_range(-1,1),rng.randf_range(-0.8,1),rng.randf_range(-1,1)).normalized()
+		var pos = at+Vector3.UP*height*0.68+direction*height*rng.randf_range(0.05,0.30)
+		var basis = Basis.from_euler(Vector3(rng.randf_range(-PI,PI),rng.randf_range(-PI,PI),rng.randf_range(-PI,PI))).scaled(Vector3.ONE*height*0.23)
+		batch.set_instance_transform(i,Transform3D(basis,pos))
+		batch.set_instance_color(i,Color.WHITE.darkened(rng.randf_range(0.0,0.28)))
+	var node = MultiMeshInstance3D.new()
+	node.layers = 2
+	node.multimesh = batch
+	var foliage = ShaderMaterial.new()
+	foliage.shader = preload("res://foliage.gdshader")
+	foliage.set_shader_parameter("leaf_color",color)
+	node.material_override = foliage
+	node.visibility_range_end = 105.0
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	wind_materials.append(foliage)
+	leaf_batches.append(batch)
 
 func pine(at: Vector3, height: float, color: Color):
 	cone(height*0.045,height*0.7,Color("655659"),at+Vector3.UP*height*0.3,8,height*0.04)
@@ -105,10 +161,12 @@ func pine(at: Vector3, height: float, color: Color):
 		cone(height*(0.27-n*0.055),height*0.55,color.lightened(n*0.04),at+Vector3.UP*height*(0.42+n*0.2),9)
 
 func house(at: Vector3, size: float, roof_color: Color, lab=false):
-	box(Vector3(4,2.7,3)*size,Color("efe6cf"),at+Vector3.UP*1.2*size)
-	var roof = cone(3.25*size,1.5*size,roof_color,at+Vector3.UP*3.1*size,4)
-	roof.rotation.y = PI/4
-	roof.scale.z = 0.8
+	var walls = box(Vector3(4,2.7,3)*size,Color("efe6cf"),at+Vector3.UP*1.2*size)
+	walls.material_override = material(Color("efe6cf"),false,7)
+	var gable = PrismMesh.new()
+	gable.size = Vector3(4.7,1.5,3.6)*size
+	shape(gable,roof_color,at+Vector3.UP*3.1*size)
+	for side in [-1,1]: box(Vector3(0.15,0.12,3.8)*size,roof_color.darkened(0.25),at+Vector3(side*2.35,2.4,0)*size)
 	box(Vector3(0.85,1.65,0.12)*size,Color("527078"),at+Vector3(0,0.65,1.56)*size)
 	for x in [-1.3,1.3]:
 		box(Vector3(0.85,0.8,0.12)*size,Color("a7e2eb"),at+Vector3(x,1.5,1.56)*size,true)
@@ -148,16 +206,59 @@ func water(at: Vector3, size: Vector2, color: Color, lava=false, waterfall=false
 	m.set_shader_parameter("water_color",color)
 	m.set_shader_parameter("foam_color",Color("ffdc78") if lava else Color("b7f1f5"))
 	m.set_shader_parameter("waterfall",waterfall)
+	m.set_shader_parameter("lava",lava)
+	Surfaces.bind(m)
 	m.set_shader_parameter("glow",0.9 if lava else 0.08)
 	node.material_override = m
 	water_materials.append(m)
 	return node
 
+func add_atmosphere():
+	var look = preload("res://venue_look.gd").get_look(str(location.id))
+	# Shallow mist ribbons stay behind the court, never in front of faces/HUD.
+	for i in range(3):
+		var plane = QuadMesh.new()
+		plane.size = Vector2(48,3.5+i)
+		var node = MeshInstance3D.new()
+		node.mesh = plane
+		node.position = Vector3(0,0.5+i*1.1,-24-i*9)
+		var mist = ShaderMaterial.new()
+		mist.shader = preload("res://atmosphere.gdshader")
+		Surfaces.bind(mist)
+		mist.set_shader_parameter("tint",Color(Color(look.fog),0.08 if look.atmosphere=="mist" else 0.04))
+		node.material_override = mist
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		wind_materials.append(mist)
+	var batch = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	var dust = QuadMesh.new()
+	dust.size = Vector2.ONE*(0.07 if look.atmosphere=="snow" else 0.035)
+	batch.mesh = dust
+	batch.instance_count = 48
+	for i in range(batch.instance_count):
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(rng.randf_range(-22,22),rng.randf_range(0.3,9),rng.randf_range(-32,-13))))
+		batch.set_instance_custom_data(i,Color(rng.randf(),0,0,1))
+	var particles = MultiMeshInstance3D.new()
+	particles.multimesh = batch
+	var dust_material = ShaderMaterial.new()
+	dust_material.shader = preload("res://atmosphere.gdshader")
+	Surfaces.bind(dust_material)
+	dust_material.set_shader_parameter("motes",true)
+	dust_material.set_shader_parameter("falling",look.atmosphere=="snow")
+	dust_material.set_shader_parameter("tint",Color(1.0,0.62,0.24,0.5) if look.atmosphere=="embers" else Color(0.8,0.85,0.86,0.4))
+	particles.material_override = dust_material
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(particles)
+	wind_materials.append(dust_material)
+	atmosphere_batches.append(batch)
+
 func crystals(at: Vector3, color: Color, height=4.0):
 	for n in range(3):
 		var crystal = cone(0.55,height*(1.0-n*0.22),color,at+Vector3((n-1)*0.75,height*(0.5-n*0.11),0),5,0.06)
 		crystal.rotation.z = (n-1)*0.2
-		crystal.material_override = material(color,true)
+		crystal.material_override = material(color,false,6) if location.id=="seafoam" else material(color,true)
 
 func pallet():
 	water(Vector3(0,-0.72,-55),Vector2(140,40),Color("398ea8"))
@@ -183,17 +284,35 @@ func forest():
 	motes(Color("e4f6ad"),32)
 
 func moon():
+	# Broken strata, an open moonlit arch, and low foreground shoulders.
+	# Every formation stays outside the established clear battle volume.
+	for n in range(16):
+		var x = -36.0+n*4.8
+		if absf(x)<8.0: continue
+		for level in range(3):
+			var at = Vector3(x+rng.randf_range(-1.2,1.2),1.3+level*3.6,-23-rng.randf_range(0,5))
+			rock(at,Vector3(rng.randf_range(3.3,5.2),rng.randf_range(2.5,3.4),rng.randf_range(3.0,4.8)),Color("66696a").darkened(level*0.035))
+	for side in [-1,1]:
+		rock(Vector3(side*15.5,0.6,-6),Vector3(3.1,2.1,4.1),Color("51585b"))
+		rock(Vector3(side*18.5,1.7,-12),Vector3(4.8,3.7,4.0),Color("60666a"))
+		for n in range(9):
+			rock(Vector3(side*(12.5+rng.randf_range(0,8)),0.1,-11-n*1.7),Vector3(0.7,0.5,0.6)*rng.randf_range(0.5,1.7),Color("737574"))
 	for n in range(13):
-		var at = Vector3(-34+n*5.5,2.0,-20-rng.randf_range(0,12))
-		rock(at,Vector3(4.3,rng.randf_range(5,9),3.5),Color("434960").lightened(n%3*0.035))
-	for x in [-16,-9,11,18]: crystals(Vector3(x,-0.5,-14-absf(x)*0.25),Color("a199dc"),3.7)
-	# A curved stone arch frames the cave, entirely behind the battle floor.
-	for n in range(11):
-		var a = float(n)/10*PI
-		var stone = rock(Vector3(cos(a)*11,3+sin(a)*7,-29),Vector3(2.4,2.8,2),Color("535a76"))
+		var a = float(n)/12*PI
+		var stone = rock(Vector3(cos(a)*11,2+sin(a)*10,-32),Vector3(3.2,2.0,3.3),Color("6b6e72"))
 		stone.rotation.z = a-PI/2
-	round_shape(Vector3.ONE*1.5,Color("e7dcff"),Vector3(1,12,-43),true)
-	motes(Color("dfc8ff"),22)
+	for x in [-17,16]: crystals(Vector3(x,-0.5,-18),Color("7a9baa"),2.7)
+	for x in [-14,14]:
+		var glow = OmniLight3D.new()
+		glow.position = Vector3(x,1.5,-12)
+		glow.light_color = Color("f7bd80")
+		glow.light_energy = 0.9
+		glow.omni_range = 11
+		glow.light_cull_mask = 2
+		glow.shadow_contact_shadows_allow = false
+		add_child(glow)
+	round_shape(Vector3.ONE*1.7,Color("b7cdd9"),Vector3(1,10,-57),true)
+	motes(Color("c6cbd2"),22)
 
 func cerulean():
 	water(Vector3(0,-0.65,-22),Vector2(130,90),Color("258aa0"))
@@ -245,9 +364,9 @@ func cinnabar():
 	for n in range(5):
 		var plume = round_shape(Vector3(2+n*0.5,1.4,1.7),Color("8c7885"),Vector3(2+n*0.5,13+n*1.1,-37))
 		motions.append({"node":plume,"at":plume.position,"drift":Vector3(0.4,0.25,0),"phase":n*0.8,"speed":0.25})
-	for x in [-16,16]:
-		rock(Vector3(x,0,-15),Vector3(5,2.2,4),Color("4b454f"))
-		water(Vector3(x,0.25,-15),Vector2(2,7),Color("c65c36"),true)
+	for x in [-18,18]:
+		rock(Vector3(x,0,-16),Vector3(5,2.2,4),Color("4b454f"))
+		water(Vector3(x,0.25,-16),Vector2(2,7),Color("c65c36"),true)
 	house(Vector3(-10,0,-22),1.4,Color("9c5048"),true)
 	for n in range(7): rock(Vector3(-28+n*9,-0.25,-27),Vector3(3,1.6,2.6),Color("65545c"))
 	motes(Color("ffd09a"),16)
@@ -277,7 +396,11 @@ func indigo():
 
 func _process(delta):
 	if not reduced: clock += delta
-	for m in water_materials: m.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	for m in water_materials+wind_materials:
+		m.set_shader_parameter("motion",0.0 if reduced else 1.0)
+		m.set_shader_parameter("motion_time",clock)
+	for batch in leaf_batches: batch.visible_instance_count = 100 if low else -1
+	for batch in atmosphere_batches: batch.visible_instance_count = 16 if low else -1
 	for i in range(motions.size()):
 		var item = motions[i]
 		item.node.visible = not low or i%2==0
