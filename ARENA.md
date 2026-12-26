@@ -628,3 +628,13 @@ The shared phone home header now displays the existing Poké Ball-and-cards app 
 TypeScript, Expo lint, both installed-runtime fingerprints and both iOS exports passed. The actual home screen was visually checked in the isolated React Native Web phone preview at 390×844; the logo, title and sync indicator fit without overlap. The test preview was stopped afterward. Physical iPhone rendering remains a device check. No server restart or household-data changes are required.
 
 Both preview updates are published and their delivery manifests verified against the installed runtimes. Build 3: `01a2b372-6a89-708d-bb8e-cbf2abd4df04` ([group](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/6f63a7cf-a2f6-4897-b199-487c29ec0e81)); build 4: `01a2b372-7020-7803-9ac0-b77a5629ecfa` ([group](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/40e49cb6-e514-4626-ac86-4dd550578448)). Apply **Settings → Check for app updates → Restart**; no reinstall.
+
+## Trainer welcome avatars (December 26)
+
+The Play tab uses the previously created personal trainer artwork instead of profile initials for the two household profiles. Selection uses stable profile IDs, independent of editable trainer names. The existing 43-point circle frames the face and shoulders, with a mint rim. Other profiles retain the initial fallback. Images are bundled for offline use; no profile database change is required.
+
+Build prerequisite: copy `wes-trainer-v1.png` and `taryn-trainer-v1.png` from `arena/local-art/trainers/` to `mobile/assets/trainers/`. These personal images remain excluded from the public source repository; the requested household preview updates include them. Originals are retained unchanged.
+
+TypeScript, Expo lint, both installed-runtime fingerprints and both iOS exports passed. The actual home screen was inspected with isolated in-memory profiles at 390×844: both portraits, alternate display names and the unrelated-profile fallback displayed correctly. The local preview was stopped after verification. Physical iPhone portrait framing remains a device check. Household data, server rooms and TV builds were not changed.
+
+Both preview updates are published and delivery-verified. Build 3: `01a2b379-13e7-7732-bb12-9dba21fdb8be` ([group](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/d12789d5-0a35-4203-8a26-dbd346c3d40a)); build 4: `01a2b379-14a2-713d-b9a5-b2243f643a04` ([group](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/updates/ff4ffe68-6d95-4115-b44a-8229139e40fe)). The installed runtimes remain unchanged. Apply **Settings → Check for app updates → Restart**; no reinstall.
