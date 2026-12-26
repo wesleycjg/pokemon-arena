@@ -95,3 +95,6 @@ body.tv.tv-illustrated .tv-shade{background:linear-gradient(#081522d9,transparen
 
 /* Result explanations stay readable on the HD Fire TV layout. */
 .tv-result{top:21%;left:18%;right:18%;padding:20px 30px}.tv-result .tv-ending{color:#f4f4f6;font-size:clamp(15px,1.35vw,24px);line-height:1.45;max-width:48em;margin:16px auto}.tv-result h2{font-size:clamp(17px,1.6vw,29px)}@media(max-height:650px){.tv-result{top:20%;padding:12px 24px}.tv-result h1{font-size:40px;margin:8px 0}.tv-result p{margin:10px 0}.tv-result .tv-ending{margin:10px auto}.tv-result .tv-recap{margin-top:12px;padding:10px 18px}}
+
+/* Small, static enamel badges share the phone's original vector designs. */
+.gym-gallery-badge-heading{display:flex;align-items:center;gap:1.4vw;margin-top:2.5vh}.gym-gallery-badge{width:clamp(64px,6.5vw,116px);height:clamp(64px,6.5vw,116px);object-fit:contain;flex-shrink:0}.gym-gallery-badge-heading .gym-gallery-type{margin:0;line-height:1.6}.tv-result-badge{width:clamp(64px,6vw,112px);height:clamp(64px,6vw,112px);object-fit:contain;vertical-align:middle;margin-right:16px}@media(max-height:650px){.gym-gallery-badge{width:60px;height:60px}.gym-gallery-badge-heading{margin-top:2vh}.gym-gallery-description{margin:2vh 0}.tv-result-badge{width:58px;height:58px}}

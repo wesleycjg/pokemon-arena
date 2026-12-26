@@ -12,7 +12,8 @@ export function mountGymGallery(root,{onClose=()=>{},reduced=false}={}){
  background.alt='';background.decoding='async';portrait.decoding='async';
  const text=make('section','gym-gallery-copy'),eyebrow=make('span','gym-gallery-kicker','KANTO GYM COLLECTION'),type=make('p','gym-gallery-type'),name=make('h1','gym-gallery-name'),city=make('h2','gym-gallery-city'),description=make('p','gym-gallery-description'),status=make('p','gym-gallery-status');
  status.textContent='Artwork preview · the later gym challenges are still in development.';
- text.append(eyebrow,type,name,city,description,status);
+ const badgeHeading=make('div','gym-gallery-badge-heading'),badge=make('img','gym-gallery-badge');badge.decoding='async';badgeHeading.append(badge,type);
+ text.append(eyebrow,badgeHeading,name,city,description,status);
  const nav=make('nav','gym-gallery-controls'),previous=make('button','','← Previous'),picker=make('select',''),next=make('button','','Next →'),close=make('button','gym-gallery-close','Back to arena'),impact=make('button','','Preview impact');
  impact.disabled=reduced;impact.title=reduced?'Motion is off in Express / Reduced Motion.':'Preview how this scenery reacts to a hit.';
  picker.setAttribute('aria-label','Choose a gym leader');nav.setAttribute('aria-label','Gym gallery controls');
@@ -22,6 +23,7 @@ export function mountGymGallery(root,{onClose=()=>{},reduced=false}={}){
  let selected='boulder',returnFocus=null,version=0;
  function show(id){
   const g=gymArt(id),current=++version;selected=g.id;picker.value=g.id;type.textContent=`${g.type.toUpperCase()} · ${g.badge.toUpperCase()} BADGE`;name.textContent=g.name;city.textContent=`${g.city} Gym`;description.textContent=g.description;
+  badge.src=g.badgeImage;badge.alt=`${g.badge} Badge · ${g.type}`;
   scenery.setScene(g.id);scenery.setPaused(false);
   status.textContent=g.id==='boulder'?'Boulder Challenge is available in the app. This gallery is a preview.':'Artwork preview · this gym challenge is still in development.';
   loading.hidden=false;loading.textContent='Loading artwork…';let pending=2,failed=false;
@@ -30,7 +32,7 @@ export function mountGymGallery(root,{onClose=()=>{},reduced=false}={}){
   portrait.alt=`${g.name}, ${g.city} Gym Leader`;
  }
  function step(direction){show(galleryStep(selected,direction));}
- function dismiss(){root.hidden=true;version++;scenery.setPaused(true);background.removeAttribute('src');portrait.removeAttribute('src');onClose();returnFocus?.focus?.();}
+ function dismiss(){root.hidden=true;version++;scenery.setPaused(true);background.removeAttribute('src');portrait.removeAttribute('src');badge.removeAttribute('src');onClose();returnFocus?.focus?.();}
  previous.onclick=()=>step(-1);next.onclick=()=>step(1);picker.onchange=()=>show(picker.value);close.onclick=dismiss;
  impact.onclick=()=>scenery.impact(['boulder','earth'].includes(selected)?'earth':'impact',1,900);
  root.addEventListener('keydown',event=>{

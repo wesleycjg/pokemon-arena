@@ -1,3 +1,4 @@
+import {GymBadge,badgeStyle} from '../GymBadge';
 import {MatchInsightsPanel} from '../MatchInsightsPanel';
 import {endingText,type MatchReport} from '../insights';
 import {seriesScore,type LeagueSeries} from '../league';
@@ -14,6 +15,7 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
+  const showBadge=!!challenge&&challenge.result?.outcome==='win'&&outcome?.kind==='win';
   const ending=game.ending||report?.ending,reason=endingText(ending);
   const [progress] = useState(() => new Animated.Value(0));
   const [presented, setPresented] = useState(false);
@@ -32,7 +34,7 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
     return () => animation.stop();
   }, [visible, presented, title, subtitle, reason, progress, reduceMotion]);
   if (!outcome) return null;
-  const accent = outcome.kind === 'win' ? colors.gold : outcome.kind === 'loss' ? colors.red : colors.cyan;
+  const accent = showBadge&&challenge?badgeStyle(challenge.id).accent:outcome.kind === 'win' ? colors.gold : outcome.kind === 'loss' ? colors.red : colors.cyan;
   return <Modal visible={visible && presented} animationType="fade" onRequestClose={close}>
     <SafeAreaView style={styles.safe}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close match result" onPress={close} style={styles.close}><Text style={styles.cross}>×</Text></Pressable>
@@ -46,8 +48,8 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
               transform: [{translateX: progress.interpolate({inputRange: [0, 1], outputRange: [0, Math.cos(angle) * 116]})},
                 {translateY: progress.interpolate({inputRange: [0, 1], outputRange: [0, Math.sin(angle) * 116]})}, {rotate: `${i * 30}deg`}]}]}/>;
           })}
-          <Animated.View style={[styles.emblem, {borderColor: accent, transform: [{scale: reduceMotion ? 1 : progress.interpolate({inputRange: [0, 0.75, 1], outputRange: [0.4, 1.06, 1]})}], opacity: progress}]}>
-            <Text style={[styles.symbol, {color: accent}]}>{outcome.kind === 'win' ? '★' : outcome.kind === 'loss' ? '◇' : '='}</Text>
+          <Animated.View style={[styles.emblem, showBadge&&styles.badgeEmblem, {borderColor: accent, transform: [{scale: reduceMotion ? 1 : progress.interpolate({inputRange: [0, 0.75, 1], outputRange: [0.4, 1.06, 1]})}], opacity: progress}]}>
+            {showBadge&&challenge?<GymBadge id={challenge.id} size={180}/>:<Text style={[styles.symbol, {color: accent}]}>{outcome.kind === 'win' ? '★' : outcome.kind === 'loss' ? '◇' : '='}</Text>}
           </Animated.View>
         </View>
         <Animated.View style={{alignItems: 'center', gap: 12, opacity: progress, transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 1], outputRange: [30, 0]})}]}}>
@@ -76,6 +78,7 @@ const styles = StyleSheet.create({
   eyebrow: {color: colors.muted, fontSize: 12, letterSpacing: 3, fontWeight: '800'},
   emblemArea: {height: 245, width: 245, alignItems: 'center', justifyContent: 'center'},
   emblem: {width: 150, height: 150, borderRadius: 75, borderWidth: 3, backgroundColor: '#183149', justifyContent: 'center', alignItems: 'center'},
+  badgeEmblem:{width:180,height:180,borderWidth:0,backgroundColor:'transparent'},
   symbol: {fontSize: 86, fontWeight: '900'}, spark: {position: 'absolute', width: 7, height: 16, borderRadius: 3},
   title: {fontSize: 44, fontWeight: '900', letterSpacing: 3}, subtitle: {color: colors.white, fontSize: 20, textAlign: 'center', fontWeight: '700'},
   caption: {color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center'}, actions: {alignSelf: 'stretch', gap: 12, marginTop: 20},

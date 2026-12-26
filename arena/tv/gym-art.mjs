@@ -9,6 +9,6 @@ export const gymArtwork=Object.freeze([
  {id:'marsh',leaderId:'sabrina',name:'Sabrina',city:'Saffron',type:'Psychic',badge:'Marsh',description:'A violet mirrored hall of floating geometry and luminous doorways.'},
  {id:'volcano',leaderId:'blaine',name:'Blaine',city:'Cinnabar',type:'Fire',badge:'Volcano',description:'A polished obsidian court inside a volcanic research cavern.'},
  {id:'earth',leaderId:'giovanni',name:'Giovanni',city:'Viridian',type:'Ground',badge:'Earth',description:'An imposing stone sanctuary with amber lines and layered earth.'},
-].map(g=>Object.freeze({...g,portrait:`/art/${g.leaderId}-leader-lgpe.png`,background:`/dist/scenes/${g.city.toLowerCase()}-gym-v1.jpg`})));
+].map(g=>Object.freeze({...g,badgeImage:`/dist/badges/${g.id}-v1.svg`,portrait:`/art/${g.leaderId}-leader-lgpe.png`,background:`/dist/scenes/${g.city.toLowerCase()}-gym-v1.jpg`})));
 export function gymArt(id){return gymArtwork.find(g=>g.id===id)||gymArtwork[0];}
 export function galleryStep(id,direction){const at=gymArtwork.findIndex(g=>g.id===id);return gymArtwork[((at<0?0:at)+(direction<0?-1:1)+gymArtwork.length)%gymArtwork.length].id;}

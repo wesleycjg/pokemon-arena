@@ -10,6 +10,7 @@ async function buildTV(){
  await fs.copyFile(path.join(__dirname,'public/stadium.css'),path.join(out,'stadium.css'));
  await fs.copyFile(path.join(__dirname,'public/gyms.html'),path.join(out,'gyms.html'));
  await fs.cp(path.join(__dirname,'public/scenes'),path.join(out,'scenes'),{recursive:true});
+ await fs.cp(path.join(__dirname,'public/badges'),path.join(out,'badges'),{recursive:true});
  const entry=Object.entries(result.metafile.outputs).find(([,v])=>v.entryPoint?.endsWith('tv/main.mjs'));
  const eager=new Set();function visit(name){if(eager.has(name))return;eager.add(name);for(const item of result.metafile.outputs[name]?.imports||[])if(item.kind!=='dynamic-import'&&!item.external)visit(item.path);}
  visit(entry[0]);
