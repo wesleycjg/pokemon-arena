@@ -27,6 +27,8 @@ node_modules
 /mobile/assets/card-back.jpg
 # Personal portraits are bundled in household app builds, not the public fork.
 /mobile/assets/trainers/*.png
+# Previously downloaded leader art stays out of the public fork.
+/mobile/assets/gym-leaders/*.png
 /arena/native/.godot/
 /arena/native/.build/
 /arena/native/*.uid

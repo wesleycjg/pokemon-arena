@@ -3,6 +3,16 @@ export type Gym={id:string;badge:string;city:string;leader:string;theme:string;a
 export type GymResult={matchId:string;outcome:'win'|'loss'|'draw'|'conceded'|'opponent_conceded';badgeAwarded:boolean;earnedAt:string|null};
 export type GymProgress={version:number;gyms:Gym[];badges:{id:string;earnedAt:string}[];eliteFour:{available:boolean;requiredBadges:number}};
 export type Challenge=Gym&{matchId:string|null;result:GymResult|null};
+/** Presentation only: availability and earned badges always come from the server snapshot. */
+export function gymHomePreview(progress?:GymProgress){
+ const gyms=progress?.gyms||[];
+ const earnedIds=[...new Set((progress?.badges||[]).filter(b=>gyms.some(g=>g.id===b.id)).map(b=>b.id))];
+ const remaining=gyms.filter(g=>!earnedIds.includes(g.id));
+ const next=remaining.find(g=>g.available)||remaining[0]||null;
+ const rematch=gyms.find(g=>g.available&&earnedIds.includes(g.id))||null;
+ const kind: 'loading'|'ready'|'coming-soon'|'complete'=!gyms.length?'loading':!next?'complete':next.available?'ready':'coming-soon';
+ return {next,rematch,earnedIds,kind,total:gyms.length||8};
+}
 export function gymEntry(room:Room|null,connected:boolean,profileId?:string){
  if(!profileId)return 'Pair your trainer profile on Play first.';
  if(!room)return 'Choose Play on this phone or join a TV room from Play, then return here to choose your challenge.';
