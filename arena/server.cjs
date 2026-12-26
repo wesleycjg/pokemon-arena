@@ -31,6 +31,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
     .filter(a => a && a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))
     .map(a => `http://${a.address}:${http.address()?.port || port}`);
   app.get('/api/info', (_req, res) => res.json({
+    phonePlay: !!collections,
     decks: DECKS.map(({ cards, ...d }) => ({ ...d, count: cards.length })),
     addresses: process.env.ARENA_ORIGIN ? [process.env.ARENA_ORIGIN] : addresses()
   }));
@@ -119,6 +120,17 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       if(collections&&payload.profileToken&&!player.profileId)rooms.linkProfile(room,rooms.identify(room,player.token),payload.profileToken);
       attach(socket, room, rooms.identify(room, player.token));
       return { code: room.code, token: player.token, role: 'player' };
+    });
+    on('createPhone', payload => {
+      if(socket.data.room){
+        const {room,identity}=socket.data;
+        if(room.presentation==='phone'&&identity?.role==='player'&&collections?.identify(payload.profileToken)?.id===identity.player.profileId)
+          return {code:room.code,token:identity.player.token,role:'player'};
+        throw Error('Leave your current room before starting phone play.');
+      }
+      const {room,player} = rooms.createPhone(payload.profileToken,payload.joinKey);
+      attach(socket,room,rooms.identify(room,player.token));
+      return {code:room.code,token:player.token,role:'player'};
     });
     on('resume', payload => {
       const room = rooms.get(payload.code);

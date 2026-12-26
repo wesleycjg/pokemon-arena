@@ -30,14 +30,14 @@ export function EnergyDots({types, small = false}: {types: string[]; small?: boo
   </View>)}{types.length > 8 && <Text style={styles.moreEnergy}>+{types.length - 8}</Text>}</View>;
 }
 
-export function EnergyBadge({cards}: {cards: Card[]}) {
+export function EnergyBadge({cards,small=false}: {cards: Card[];small?:boolean}) {
   if (!cards.length) return null;
   const types = [...new Set(cards.flatMap(card => card.types))];
   const type = types.length === 1 ? types[0] : 'COLORLESS';
-  return <View accessibilityLabel={`${cards.length} attached Energy cards: ${types.map(pretty).join(', ')}`} style={styles.energyBadge}>
+  return <View accessibilityLabel={`${cards.length} attached Energy cards: ${types.map(pretty).join(', ')}`} style={[styles.energyBadge,small&&{height:16}]}>
     <View style={[styles.energy, styles.energySmall, {backgroundColor: type === 'FIRE' ? '#d96541' : type === 'WATER' ? '#389de5' : '#8396a9'}]}>
       <Text style={[styles.energyText, {fontSize: 9}]}>{type === 'COLORLESS' ? '★' : type[0]}</Text>
-    </View><Text style={styles.energyCount}>{cards.length}</Text>
+    </View><Text style={[styles.energyCount,small&&{fontSize:9}]}>{cards.length}</Text>
   </View>;
 }
 

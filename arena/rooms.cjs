@@ -75,13 +75,31 @@ class Rooms {
     if(identity.player.requests.size>200)identity.player.requests.delete(identity.player.requests.keys().next().value);
   }
   linkProfile(room,identity,token){this.requirePlayer(identity);this.requireLobby(room);if(room.seriesId)throw Error('Series decks and trainers stay fixed.');if(room.testDeck)throw Error('Exit the test deck before changing trainer.');const p=this.collections?.identify(token);if(!p)throw Error('Profiles are not enabled on this arena.');if(room.players.some(x=>x!==identity.player&&x.profileId===p.id))throw Error('That trainer already has a seat in this room.');identity.player.profileId=p.id;identity.player.name=p.name;identity.player.deck=this.collections.summary(p.id).starterDeck;identity.player.customDeck=null;identity.player.ready=false;this.changed(room);}
-  create({trustedHost=false}={}) {
+  createPhone(profileToken, joinKey) {
+    if (!this.collections) throw Error('Phone play needs the household collection service.');
+    const profile = this.collections.identify(profileToken);
+    if (typeof joinKey !== 'string' || joinKey.length < 16 || joinKey.length > 100) throw Error('Please start phone play again.');
+    // A lost acknowledgement or app reinstall must recover the trainer's seat,
+    // not create another match. Only authenticated profiles can create rooms.
+    this.expire();
+    for (const room of this.rooms.values()) {
+      const player = room.presentation === 'phone' && room.players.find(p => p.profileId === profile.id);
+      if (player) return {room, player};
+    }
+    const room = this.create({presentation:'phone'});
+    try {
+      const player = this.join(room, profile.name, this.collections.summary(profile.id).starterDeck, joinKey);
+      this.linkProfile(room, this.identify(room, player.token), profileToken);
+      return {room, player};
+    } catch (error) { this.rooms.delete(room.code); throw error; }
+  }
+  create({trustedHost=false,presentation='tv'}={}) {
     this.expire();
     if (this.rooms.size >= 16) throw new Error('Too many rooms. Restart the server to clear old games.');
     let code;
     do { code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''); }
     while (this.rooms.has(code));
-    const room = { code, trustedHost, hostToken: randomUUID(), players: [], match: null, revision: 0,
+    const room = { code, trustedHost, presentation, hostToken: randomUUID(), players: [], match: null, revision: 0,
       updated: Date.now(), hostOnline: 0, replayPlayerIds: [] };
     this.rooms.set(code, room);
     return room;
@@ -92,9 +110,9 @@ class Rooms {
     }
   }
   get(code) {
-    if (typeof code !== 'string') throw new Error('Enter the room code on your TV.');
+    if (typeof code !== 'string') throw new Error('Enter the room code.');
     const room = this.rooms.get(code.toUpperCase());
-    if (!room) throw new Error('Room not found. Check the code on your TV.');
+    if (!room) throw new Error('Room not found. Check the code or create a new phone room.');
     return room;
   }
   identify(room, token) {
@@ -297,12 +315,13 @@ class Rooms {
     if(room.seriesId){League.closeSeries(this.collections,room.seriesId);room.seriesId=null;}
     room.players = room.players.filter(player => player.id !== identity.playerId);
     if (room.players.every(player => player.isDemo)) {room.players = [];room.challenge=null;}
+    if (room.presentation === 'phone' && !room.players.length && !room.hostOnline) this.rooms.delete(room.code);
   }
   view(room, identity) {
     return { insights:Insights.summary(room.match?.insights?.finished),opponentOptions:true,opponentDifficulty:room.challenge?'standard':room.opponentDifficulty||'standard',code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,leagueEnabled:!!this.collections,series:League.publicSeries(this.collections,room),leagueResult:room.match?.leagueResult||null,testDecks:!!this.collections,testDeck:room.testDeck?{playerId:room.testDeck.playerId,mode:'loan'}:null,
       challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
-      revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
+      presentation:room.presentation||'tv', revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
       players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };
   }

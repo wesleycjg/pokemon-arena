@@ -61,9 +61,9 @@ function FanCard(props: HandCard & Gestures & {server: string; hidden: boolean; 
   </Animated.View>;
 }
 
-export function FanHand(props: Gestures & {cards: HandCard[]; width: number; server: string; dragging: number | null; hiddenIndices?: number[]; focusRequest?: {id: string; index: number}; compact: boolean; reduceMotion: boolean}) {
+export function FanHand(props: Gestures & {cards: HandCard[]; width: number; server: string; dragging: number | null; hiddenIndices?: number[]; focusRequest?: {id: string; index: number}; compact: boolean; reduceMotion: boolean;maxCardWidth?:number}) {
   const stacks = handStacks(props.cards, [props.dragging, ...(props.hiddenIndices || [])]);
-  const cardWidth = Math.min(props.compact ? 126 : 150, props.width * 0.4);
+  const cardWidth = Math.min(props.maxCardWidth??(props.compact ? 126 : 150), props.width * 0.4);
   const layout = fanLayout(stacks.length, props.width, cardWidth);
   const [scrollX] = useState(() => new Animated.Value(0));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);

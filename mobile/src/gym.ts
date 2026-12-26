@@ -5,7 +5,7 @@ export type GymProgress={version:number;gyms:Gym[];badges:{id:string;earnedAt:st
 export type Challenge=Gym&{matchId:string|null;result:GymResult|null};
 export function gymEntry(room:Room|null,connected:boolean,profileId?:string){
  if(!profileId)return 'Pair your trainer profile on Play first.';
- if(!room)return 'Join the TV stadium from Play, then return here to choose your challenge.';
+ if(!room)return 'Choose Play on this phone or join a TV room from Play, then return here to choose your challenge.';
  if(!connected)return 'Reconnect to the stadium to enter a gym.';
  if(!room.gymChallenges)return 'This stadium needs the Gym Challenge server update. Quick Battle is still available.';
  if(room.game)return 'Finish your match and return to the lobby first.';

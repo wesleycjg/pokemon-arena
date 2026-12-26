@@ -37,7 +37,7 @@ export function useArena() {
   const sessionRef = useRef<Session | null>(null);
   const roomRef = useRef<Room | null>(null);
   const busyRef = useRef(false);
-  const pendingJoin = useRef<Record<string, string> | null>(null);
+  const pendingJoin = useRef<{event:'join'|'createPhone';payload:Record<string,string>} | null>(null);
 
   function rpc(socket: Socket, event: string, payload: object): Promise<Reply> {
     return new Promise((resolve, reject) => {
@@ -67,13 +67,13 @@ export function useArena() {
     });
     socket.on('seat-ended', () => {void forgetSeat();});
     socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => { setConnected(false); setError('Cannot reach the arena. Check Wi-Fi, the TV address, and Local Network access in iPhone Settings.'); setBusy(false); busyRef.current = false; });
+    socket.on('connect_error', () => { setConnected(false); setError('Cannot reach Arena. Check your internet or Wi-Fi connection and the server address.'); setBusy(false); busyRef.current = false; });
     socket.on('connect', async () => {
       setError(null);
       try {
         if (sessionRef.current) await rpc(socket, 'resume', sessionRef.current);
         else if (pendingJoin.current) {
-          const result = await rpc(socket, 'join', pendingJoin.current);
+          const result = await rpc(socket, pendingJoin.current.event, pendingJoin.current.payload);
           const session = { server: base, code: result.code!, token: result.token! };
           sessionRef.current = session;
           pendingJoin.current = null;
@@ -124,12 +124,23 @@ export function useArena() {
       if (!/^[A-Z2-9]{6}$/.test(code.trim().toUpperCase())) throw new Error('Enter the six-character room code.');
       if (!name.trim()) throw new Error('Enter your trainer name.');
       busyRef.current = true; setBusy(true); setError(null);
-      const previous = pendingJoin.current;
-      pendingJoin.current = { code: code.trim().toUpperCase(), name: name.trim(), deck, ...(profileToken?{profileToken}:{}),
-        joinKey: previous?.code === code.trim().toUpperCase() && previous.name === name.trim() ? previous.joinKey : Crypto.randomUUID() };
+      const previous = pendingJoin.current?.payload;
+      pendingJoin.current = {event:'join',payload:{ code: code.trim().toUpperCase(), name: name.trim(), deck, ...(profileToken?{profileToken}:{}),
+        joinKey: previous?.code === code.trim().toUpperCase() && previous.name === name.trim() ? previous.joinKey : Crypto.randomUUID() }};
       sessionRef.current = null;
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
+  }
+  function createPhone(address: string, profileToken?:string) {
+    if (busyRef.current || roomRef.current) return;
+    try {
+      const base=normaliseServer(address);
+      if(!profileToken)throw new Error('Pair your trainer profile to play on this phone.');
+      busyRef.current=true;setBusy(true);setError(null);
+      const previous=pendingJoin.current;
+      pendingJoin.current={event:'createPhone',payload:{profileToken,joinKey:previous?.event==='createPhone'?previous.payload.joinKey:Crypto.randomUUID()}};
+      sessionRef.current=null;connect(base);
+    } catch(e){setError((e as Error).message);busyRef.current=false;setBusy(false);}
   }
   async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge' | 'testDeck' | 'league' | 'opponent', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
@@ -148,5 +159,5 @@ export function useArena() {
     if (roomRef.current?.phoneControls && !await command('leave')) return;
     await forgetSeat();
   }
-  return { room, boardKey, server, connected, busy, restoring, error, setError, join, command, leave };
+  return { room, boardKey, server, connected, busy, restoring, error, setError, join, createPhone, command, leave };
 }

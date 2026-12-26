@@ -3,12 +3,12 @@ import type {BattleCue} from './feedback';
 import type {Rect} from './interaction';
 import {CardArt, colors, EnergyDots, typeColor} from './visuals';
 
-export function CardPlayEffects({cue, progress, width, slots, server, reduceMotion}: {
-  cue: BattleCue; progress: Animated.Value; width: number; slots: Rect[]; server: string; reduceMotion: boolean;
+export function CardPlayEffects({cue, progress, width, slots, server, reduceMotion,targetFrame}: {
+  cue: BattleCue; progress: Animated.Value; width: number; slots: Rect[]; server: string; reduceMotion: boolean;targetFrame?:Rect;
 }) {
   const color = typeColor(cue.element);
   const defaultFrame = {x: width / 2 - 60, y: 28, width: 120, height: 168};
-  const frame = cue.incoming ? {x: width - 110, y: 24, width: 84, height: 118} : slots[cue.targetSlot ?? 0] || defaultFrame;
+  const frame = targetFrame || (cue.incoming ? {x: width - 110, y: 24, width: 84, height: 118} : slots[cue.targetSlot ?? 0] || defaultFrame);
   const centreX = frame.x + frame.width / 2, centreY = frame.y + frame.height / 2;
   const fade = progress.interpolate({inputRange: [0,0.12,0.73,1], outputRange: [0,1,1,0]});
   const burst = progress.interpolate({inputRange: [0,0.25,0.45,1], outputRange: [0,0,0.85,0]});

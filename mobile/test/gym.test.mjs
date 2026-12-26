@@ -3,7 +3,7 @@ import {gymEntry,gymResultText} from '../src/gym.ts';
 import {OfflineCollection} from '../src/offlineCollection.ts';
 const room={profileId:'test',playerId:1,players:[{id:1}],gymChallenges:true,game:null};
 test('phone gym entry keeps Quick Battle available and explains missing connection, profile and occupied seats',()=>{
- assert.match(gymEntry(null,false),/Pair/);assert.match(gymEntry(null,false,'test'),/Join the TV/);assert.match(gymEntry(room,false,'test'),/Reconnect/);
+ assert.match(gymEntry(null,false),/Pair/);assert.match(gymEntry(null,false,'test'),/Play on this phone/);assert.match(gymEntry(room,false,'test'),/Reconnect/);
  assert.match(gymEntry({...room,gymChallenges:undefined},true,'test'),/Quick Battle/);assert.match(gymEntry({...room,game:{}},true,'test'),/Finish/);assert.match(gymEntry({...room,profileId:'other'},true,'test'),/profile/);
  assert.match(gymEntry({...room,players:[{id:1},{id:2}]},true,'test'),/Another trainer/);assert.equal(gymEntry({...room,players:[{id:1},{id:2,isDemo:true}]},true,'test'),null);
 });
