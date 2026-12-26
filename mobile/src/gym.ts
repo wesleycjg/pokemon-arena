@@ -13,6 +13,21 @@ export function gymHomePreview(progress?:GymProgress){
  const kind: 'loading'|'ready'|'coming-soon'|'complete'=!gyms.length?'loading':!next?'complete':next.available?'ready':'coming-soon';
  return {next,rematch,earnedIds,kind,total:gyms.length||8};
 }
+export type GymPageChoice={progressKey:string;id:string};
+/** A manual revisit lasts only for this trainer and earned-badge snapshot. A new badge advances the page. */
+export function gymChallengeView(progress:GymProgress|undefined,trainerId:string|undefined,choice:GymPageChoice|null=null){
+ const journey=gymHomePreview(progress),gyms=progress?.gyms||[];
+ const progressKey=JSON.stringify([trainerId||'',journey.earnedIds.slice().sort()]);
+ const manual=choice?.progressKey===progressKey?gyms.find(g=>g.id===choice.id):null;
+ const selected=manual||journey.next||journey.rematch||gyms[0]||null;
+ const earned=!!selected&&journey.earnedIds.includes(selected.id);
+ const completed=gyms.filter(g=>journey.earnedIds.includes(g.id));
+ return {...journey,progressKey,selected,earned,completed,
+  isNext:!!selected&&selected.id===journey.next?.id,
+  canChallenge:!!selected?.available,
+  heading:earned?'BADGE EARNED · REMATCH':selected?.available?'NEXT CHALLENGE':'NEXT STOP · COMING LATER',
+ };
+}
 export function gymEntry(room:Room|null,connected:boolean,profileId?:string,online=false){
  if(!profileId)return 'Pair your trainer profile on Play first.';
  if(!room)return online?null:'Reconnect to begin a Gym Challenge on this phone.';

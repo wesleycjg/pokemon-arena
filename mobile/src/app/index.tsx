@@ -13,6 +13,7 @@ import {ArenaHome} from '../ArenaHome';
 import {GymChallenge} from '../GymChallenge';
 import {GymPreparation} from '../GymPreparation';
 import {gymEntry,gymPreparationKey} from '../gym';
+import {friendlyEntry} from '../playEntry';
 import {useCollection} from '../collection';
 import {COLLECTION_SERVICE} from '../collectionConnection';
 import {CardArt} from '../battle/visuals';
@@ -82,6 +83,7 @@ export default function ArenaScreen() {
   const [dismissedGym,setDismissedGym]=useState<string|null>(null);
   const [selectingGym,setSelectingGym]=useState(false);
   const gymRequest=useRef(false);
+  const friendlyRequest=useRef(false);
   const [checkingUpdate,setCheckingUpdate]=useState(false);
   const incomingLink = `${params.server || ''}|${params.room || ''}`;
   const [lastLink,setLastLink] = useState(incomingLink);
@@ -119,6 +121,21 @@ export default function ArenaScreen() {
   function resumeChallenge(){setDismissedGym(null);setAtHome(!room?.game);}
   async function startGym(){if(await arena.command('ready')){setDismissedGym(null);setAtHome(false);}}
   async function returnToPractice(){if(await arena.command('challenge',{id:null})){setDismissedGym(null);setAtHome(true);}}
+  async function friendlyBattle(){
+    if(friendlyRequest.current||gymRequest.current||busy||restoring||collection.busy)return;
+    friendlyRequest.current=true;
+    try{
+      let entry=friendlyEntry(room,connected,collection.profile?.id,collection.online);
+      if(entry.action==='create'){
+        const recovered=await arena.createPhone(collection.base,collection.token);
+        if(!recovered)return;
+        entry=friendlyEntry(recovered,true,collection.profile?.id,collection.online);
+      }
+      if(entry.action==='blocked'){arena.setError(entry.issue||'This room is not ready.');return;}
+      if(entry.action==='clearChallenge'&&!await arena.command('challenge',{id:null}))return;
+      setDismissedGym(null);setAtHome(entry.action!=='resume');
+    }finally{friendlyRequest.current=false;}
+  }
   async function scan() {
     const p=permission?.granted?permission:await requestPermission();
     if(p.granted)setScanning(true);else arena.setError('Allow Camera access in Settings to scan, or enter the address and room code below.');
@@ -154,7 +171,7 @@ export default function ArenaScreen() {
   return <>
     {preparingGym&&room?<GymPreparation room={room} collection={collection} connected={connected} busy={busy||restoring||collection.busy} error={error}
       home={()=>setDismissedGym(preparationKey)} map={()=>setGymsOpen(true)} build={()=>setBuilding(true)} start={()=>void startGym()} quickBattle={()=>void returnToPractice()}/>:<ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
-      scan={()=>void scan()} createPhone={()=>arena.createPhone(collection.base,collection.token)} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
+      scan={()=>void scan()} friendlyBattle={()=>void friendlyBattle()} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
       openGyms={()=>setGymsOpen(true)} resumeChallenge={resumeChallenge} resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>}
     {gymsOpen&&<GymChallenge collection={collection} room={room} connected={connected} busy={busy||restoring||collection.busy||selectingGym} error={error} choose={chooseGym} close={closeGymMap}/>}
     {building&&collection.profile&&<DeckBuilder catalog={collection.catalog} catalogError={collection.catalogError} reloadCatalog={collection.reloadCatalog} syncStatus={collection.online?((collection.pendingCount+collection.pendingDefaultCount)?`${collection.pendingCount+collection.pendingDefaultCount} deck changes waiting to sync`:'Decks synced'):'Offline · decks save on this iPhone and sync when connected'} server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} canSelectDeck={!!room&&!room.game&&!room.testDeck&&!room.series&&connected&&collection.online} selectedDeck={room?.customDeck||collection.catalog?.starters.find(d=>d.id===room?.players.find(p=>p.id===room.playerId)?.deck)} defaultDeckId={collection.profile.defaultDeckId} pendingDefault={!!collection.pendingDefaultCount} defaultDeckError={collection.defaultDeckError} setDefaultDeck={collection.setDefaultDeck} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}

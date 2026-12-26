@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {gymEntry,gymResultText,gymHomePreview,gymPreparationKey,gymStartIssue} from '../src/gym.ts';
+import {gymEntry,gymResultText,gymHomePreview,gymChallengeView,gymPreparationKey,gymStartIssue} from '../src/gym.ts';
 import {createRequire} from 'node:module';
 import {OfflineCollection} from '../src/offlineCollection.ts';
 const {GYMS}=createRequire(import.meta.url)('../../arena/gym-progress.cjs');
@@ -65,4 +65,34 @@ test('complete and missing progression show no invented next challenge or unlock
  for(const value of [undefined,{...progress(),gyms:[]}]){
   const empty=gymHomePreview(value);assert.equal(empty.kind,'loading');assert.equal(empty.next,null);assert.equal(empty.earnedIds.length,0);
  }
+});
+
+test('gym page advances after a confirmed badge, even while revisiting the previous gym',()=>{
+ const fresh=progress(),first=gymChallengeView(fresh,'test');
+ assert.equal(first.selected.id,'boulder');assert.equal(first.earned,false);assert.equal(first.canChallenge,true);
+ const choice={progressKey:first.progressKey,id:'boulder'},won=progress(['boulder']);
+ const next=gymChallengeView(won,'test',choice);
+ assert.equal(next.selected.id,'cascade');assert.equal(next.canChallenge,false);assert.equal(next.isNext,true);
+ assert.deepEqual(next.completed.map(g=>g.id),['boulder']);assert.match(next.heading,/COMING LATER/);
+ const rematch=gymChallengeView(won,'test',{progressKey:next.progressKey,id:'boulder'});
+ assert.equal(rematch.selected.id,'boulder');assert.equal(rematch.earned,true);assert.equal(rematch.canChallenge,true);
+ assert.equal(rematch.next.id,'cascade');assert.match(rematch.heading,/REMATCH/);
+});
+test('manual gym previews persist on refresh but never leak across trainers or new awards',()=>{
+ const snapshot=progress(['boulder']),base=gymChallengeView(snapshot,'test');
+ const choice={progressKey:base.progressKey,id:'volcano'};
+ assert.equal(gymChallengeView(structuredClone(snapshot),'test',choice).selected.id,'volcano');
+ assert.equal(gymChallengeView(progress(['boulder','boulder']),'test',choice).selected.id,'volcano');
+ assert.equal(gymChallengeView(snapshot,'other',choice).selected.id,'cascade');
+ assert.equal(gymChallengeView(progress(['boulder','cascade']),'test',choice).selected.id,'thunder');
+ assert.equal(gymChallengeView(snapshot,'test',{...choice,id:'missing'}).selected.id,'cascade');
+ assert.deepEqual(snapshot,progress(['boulder']));
+});
+test('all-badge and missing-progress gym pages are safe and keep revisits honest',()=>{
+ const complete=gymChallengeView(progress(GYMS.map(g=>g.id)),'test');
+ assert.equal(complete.next,null);assert.equal(complete.completed.length,8);assert.equal(complete.selected.id,'boulder');assert.equal(complete.earned,true);
+ const empty=gymChallengeView(undefined,'test');assert.equal(empty.selected,null);assert.equal(empty.canChallenge,false);assert.deepEqual(empty.completed,[]);
+ const unavailable=gymChallengeView(progress(['cascade']),'test');
+ const revisit=gymChallengeView(progress(['cascade']),'test',{progressKey:unavailable.progressKey,id:'cascade'});
+ assert.equal(revisit.earned,true);assert.equal(revisit.canChallenge,false);
 });
