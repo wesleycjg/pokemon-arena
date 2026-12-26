@@ -9,7 +9,7 @@ import { CheckPokemonTypeEffect, CheckPokemonStatsEffect,
   CheckProvidedEnergyEffect, CheckAttackCostEffect } from '../effects/check-effects';
 import { Weakness, Resistance } from '../card/pokemon-types';
 import { CardType, SpecialCondition, CardTag } from '../card/card-types';
-import { AttackEffect, UseAttackEffect, HealEffect, KnockOutEffect,
+import { AttackEffect, AfterAttackEffect, UseAttackEffect, HealEffect, KnockOutEffect,
   UsePowerEffect, PowerEffect, UseStadiumEffect, EvolveEffect } from '../effects/game-effects';
 import { CoinFlipPrompt } from '../prompts/coin-flip-prompt';
 import { DealDamageEffect, ApplyWeaknessEffect } from '../effects/attack-effects';
@@ -46,16 +46,16 @@ function* useAttack(next: Function, store: StoreLike, state: State, effect: UseA
   const player = effect.player;
   const opponent = StateUtils.getOpponent(state, player);
 
-  const sp = player.active.specialConditions;
+  const sp = effect.source.specialConditions;
   if (sp.includes(SpecialCondition.PARALYZED) || sp.includes(SpecialCondition.ASLEEP)) {
     throw new GameError(GameMessage.BLOCKED_BY_SPECIAL_CONDITION);
   }
 
   const attack = effect.attack;
-  const checkAttackCost = new CheckAttackCostEffect(player, attack);
+  const checkAttackCost = new CheckAttackCostEffect(player, attack, effect.source);
   state = store.reduceEffect(state, checkAttackCost);
 
-  const checkProvidedEnergy = new CheckProvidedEnergyEffect(player);
+  const checkProvidedEnergy = new CheckProvidedEnergyEffect(player, effect.source);
   state = store.reduceEffect(state, checkProvidedEnergy);
 
   if (StateUtils.checkEnoughEnergy(checkProvidedEnergy.energyMap, checkAttackCost.cost) === false) {
@@ -76,7 +76,7 @@ function* useAttack(next: Function, store: StoreLike, state: State, effect: UseA
 
     if (flip === false) {
       store.log(state, GameLog.LOG_HURTS_ITSELF);
-      player.active.damage += 30;
+      effect.source.damage += 30;
       state = store.reduceEffect(state, new EndTurnEffect(player));
       return state;
     }
@@ -84,7 +84,7 @@ function* useAttack(next: Function, store: StoreLike, state: State, effect: UseA
 
   store.log(state, GameLog.LOG_PLAYER_USES_ATTACK, { name: player.name, attack: attack.name });
   state.phase = GamePhase.ATTACK;
-  const attackEffect = new AttackEffect(player, opponent, attack);
+  const attackEffect = new AttackEffect(player, opponent, attack, effect.source);
   state = store.reduceEffect(state, attackEffect);
 
   if (store.hasPrompts()) {
@@ -100,6 +100,10 @@ function* useAttack(next: Function, store: StoreLike, state: State, effect: UseA
     yield store.waitPrompt(state, () => next());
   }
 
+  state = store.reduceEffect(state, new AfterAttackEffect(attackEffect));
+  if (store.hasPrompts()) {
+    yield store.waitPrompt(state, () => next());
+  }
   return store.reduceEffect(state, new EndTurnEffect(player));
 }
 
@@ -149,7 +153,9 @@ export function gameReducer(store: StoreLike, state: State, effect: Effect): Sta
     const card = effect.card;
 
     store.log(state, GameLog.LOG_PLAYER_USES_ABILITY, { name: player.name, ability: power.name });
-    state = store.reduceEffect(state, new PowerEffect(player, power, card));
+    const powerEffect = new PowerEffect(player, power, card);
+    powerEffect.target = effect.target;
+    state = store.reduceEffect(state, powerEffect);
     return state;
   }
 

@@ -1,0 +1,39 @@
+import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import type {CollectionController} from './collection';
+import type {Room} from './types';
+import {gymEntry} from './gym';
+import {CardArt} from './battle/visuals';
+import {CutPanel} from './CutPanel';
+import {theme,ui} from './theme';
+
+export function GymChallenge({collection,room,connected,busy,error,choose,close}:{collection:CollectionController;room:Room|null;connected:boolean;busy:boolean;error:string|null;choose:(id:string)=>Promise<boolean>;close:()=>void}){
+ const progress=collection.profile?.gym,gyms=progress?.gyms||[],badges=progress?.badges||[];
+ const blocked=gymEntry(room,connected,collection.profile?.id);
+ const aces=['Onix','Machamp','Hitmonchan'].flatMap(name=>{const card=collection.catalog?.cards.find(c=>c.name===name&&!c.shiny);return card?[card]:[];});
+ return <Modal visible animationType="slide" onRequestClose={close}><SafeAreaView style={s.screen}>
+  <View style={s.header}><View style={ui.grow}><Text style={ui.label}>YOUR KANTO JOURNEY</Text><Text style={s.heading}>Gym Challenge</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close gym challenge" onPress={close} style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
+  <ScrollView contentContainerStyle={s.content}>
+   <Text style={ui.body}>One trainer. Eight badges to aim for. Begin in Pewter City, with Brock’s Boulder Brawlers in the rocky caverns of Mt. Moon.</Text>
+   <View style={ui.row}><Text style={s.total}>{badges.length}<Text style={ui.body}> / 8 badges</Text></Text><View style={ui.grow}/><Text style={ui.label}>{collection.online?'SAVED TO YOUR PROFILE':'SAVED ON THIS IPHONE'}</Text></View>
+   {!progress&&<Text style={ui.body}>Connect to the updated household server to load your Gym Challenge map and badges.</Text>}
+   {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+   <View style={s.trail}>{gyms.map((gym,i)=>{const earned=badges.some(b=>b.id===gym.id);return <View key={gym.id} style={[s.stop,i%2===1&&s.indent]}>
+    {i<gyms.length-1&&<View style={s.path}/>}
+    <View accessibilityLabel={`${gym.badge} Badge, ${earned?'earned':gym.available?'available':'coming later'}`} accessible style={[s.badge,earned?s.earned:gym.available?s.available:null]}><Text style={[s.badgeNumber,earned&&{color:theme.navy}]}>{earned?'◆':String(i+1).padStart(2,'0')}</Text></View>
+    <View style={[ui.grow,{gap:4}]}><Text style={s.stopTitle}>{gym.city}</Text><Text style={ui.body}>{gym.leader} · {gym.badge} Badge</Text><Text style={[ui.label,{color:earned?theme.yellow:gym.available?theme.mint:theme.muted}]}>{earned?'BADGE EARNED':gym.available?'CHALLENGE OPEN':'COMING LATER'}</Text></View>
+   </View>;})}</View>
+   <CutPanel style={ui.panel} fill="#2b3049" accent="#dabaff"><Text style={[ui.label,{color:'#dabaff'}]}>PEWTER CITY · MT. MOON</Text><Text style={s.heading}>Boulder Badge</Text><Text style={ui.body}>Brock brings Onix and a Fighting team with powerful evolutions. Choose a deck you own, then ready up on Play.</Text>
+    {!!aces.length&&<View style={s.cards}>{aces.map(card=><View key={card.fullName} style={s.card}><CardArt card={card} server={collection.base}/></View>)}</View>}
+    <Text style={ui.body}>Win a completed battle to earn your badge. Rematches keep Brock and the same deck. You can challenge again after earning it.</Text>
+    {!!blocked&&<Text style={s.hint}>{blocked}</Text>}
+    <Pressable accessibilityRole="button" disabled={busy||!!blocked||!gyms.some(g=>g.id==='boulder'&&g.available)} onPress={()=>void choose('boulder').then(ok=>{if(ok)close();})} style={[ui.button,(busy||!!blocked)&&ui.disabled]}><Text style={ui.buttonText}>{room?.challenge?.id==='boulder'?'Return to Boulder lobby →':'Choose Boulder Challenge →'}</Text></Pressable>
+    {blocked&&<Pressable accessibilityRole="button" style={[ui.button,ui.secondary]} onPress={close}><Text style={[ui.buttonText,ui.secondaryText]}>Back to Play</Text></Pressable>}
+   </CutPanel>
+   <Text style={s.heading}>Trophy cabinet</Text><Text style={ui.body}>Your badges stay with your trainer profile. Quick Battles and practice matches do not award gym badges.</Text>
+   <View style={s.cabinet}>{gyms.map(gym=>{const badge=badges.find(b=>b.id===gym.id);return <View key={gym.id} style={s.trophy}><Text style={[s.medal,{color:badge?theme.yellow:theme.line}]}>{badge?'◆':'◇'}</Text><Text style={s.trophyName}>{gym.badge}</Text><Text style={s.date}>{badge?new Date(badge.earnedAt).toLocaleDateString():'Not earned'}</Text></View>;})}</View>
+   <CutPanel style={ui.panel}><Text style={ui.label}>INDIGO PLATEAU · COMING LATER</Text><Text style={s.heading}>The Elite Four</Text><Text style={ui.body}>An eventual challenge beyond all eight gyms. Boulder is open now; the remaining gyms and Elite Four will arrive in later updates.</Text></CutPanel>
+  </ScrollView>
+ </SafeAreaView></Modal>;
+}
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:theme.navy},header:{flexDirection:'row',alignItems:'center',padding:22,gap:12},heading:{fontFamily:'ArenaHeading',fontSize:25,color:theme.paper,fontWeight:'700',marginTop:6},close:{width:48,height:48,alignItems:'center',justifyContent:'center'},cross:{fontSize:34,color:theme.paper},content:{padding:22,paddingTop:4,gap:22,paddingBottom:40},total:{fontFamily:'ArenaHeading',fontSize:32,color:theme.yellow},trail:{gap:20,paddingVertical:8},stop:{flexDirection:'row',alignItems:'center',gap:18,minHeight:82},indent:{marginLeft:24},path:{position:'absolute',left:26,top:67,width:2,height:38,backgroundColor:theme.line},badge:{height:56,width:56,borderWidth:2,borderRadius:14,borderColor:theme.line,alignItems:'center',justifyContent:'center',backgroundColor:theme.deep},available:{borderColor:'#dabaff'},earned:{backgroundColor:theme.yellow,borderColor:theme.yellow},badgeNumber:{fontFamily:'ArenaSans',fontSize:21,color:theme.muted},stopTitle:{fontFamily:'ArenaSubheading',fontSize:18,color:theme.paper,fontWeight:'700'},hint:{fontFamily:'ArenaSans',fontSize:13,lineHeight:21,color:theme.mint},error:{fontFamily:'ArenaSans',color:'#ffc4bb',lineHeight:22},cards:{flexDirection:'row',gap:10},card:{flex:1,aspectRatio:1/1.4},cabinet:{flexDirection:'row',flexWrap:'wrap',gap:12},trophy:{width:'46%',flexGrow:1,alignItems:'center',padding:18,gap:8,backgroundColor:theme.deep,borderRadius:12},medal:{fontSize:48},trophyName:{fontFamily:'ArenaSubheading',color:theme.paper,fontSize:15},date:{fontFamily:'ArenaSans',color:theme.muted,fontSize:11}});

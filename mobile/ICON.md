@@ -1,0 +1,13 @@
+# Pokémon Arena app icon
+
+Asset: `assets/arena-icon-v1.png`.
+
+Created with the built-in image generation tool on 23 December 2026. The source is an opaque 1254×1254 PNG. It is used by Expo's app icon configuration; Expo generates the iOS icon sizes during prebuild. iOS applies the corner mask. Changing the Home Screen icon requires a signed native build; compatible JavaScript updates remain on the `preview` OTA channel.
+
+EAS preview build 4: [build details](https://expo.dev/accounts/wesleycjgpreview/projects/pokemon-arena/builds/3e9a4f36-6098-46d1-8dc3-439fe11e3570). Its runtime fingerprint is `e388621163c155240fe0af9bfcdcb504c98c7d62`. Preview OTA `01a2a2df-ee80-77b4-b6c1-6ec6ac6fd511` was verified for that runtime. The older build-3 runtime continues to receive its compatible scanner-zoom OTA.
+
+The completed signed IPA was inspected: bundle identifier and build number match, `AppIcon` is registered with its opaque 120×120 iPhone image, updates are enabled with launch checks `ALWAYS`, and channel `preview` is embedded. Expo's `file:fingerprint` runtime resolves to the expected hash in `EXUpdates.bundle/fingerprint`.
+
+## Final generation prompt
+
+Use case: stylized-concept. Asset type: finished iPhone app icon for a personal Pokémon TCG game called Pokémon Arena. Create a premium, beautifully art-directed square 1024 by 1024 icon, fully opaque and edge-to-edge. A single large, perfectly round glossy classic red-and-white Poké Ball is the dominant central silhouette, with a clean black equatorial band and bright circular white centre button facing the viewer. Behind the ball, exactly three thin blue-backed trading cards fan out in a compact symmetrical arrangement, their upper corners visible and their faces elegantly simple with subtle gold edging and no lettering. Beneath the ball is a shallow, dark blue marble battle court with a single luminous cyan circular stadium line and a restrained warm gold highlight. Rich midnight navy background, vivid ruby red, porcelain white, cyan rim lighting and small gold accents, matching a polished 3D Pokémon battle stadium. High-end stylized 3D illustration, smooth enamel and glass highlights, carefully controlled reflections, crisp edges, confident simple composition and excellent readability at a tiny Home Screen icon size. Keep the main objects in the central 78 percent; fill all four corners with the dark background. Slightly elevated three-quarter product-render view, but the Poké Ball remains truly spherical, not squashed. Subtle atmosphere only. No words, no title, no typography, no watermark, no phone mockup, no border frame, no rounded-corner mask, no transparency. Produce one finished icon, not a grid of variants.

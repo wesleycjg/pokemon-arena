@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {highlightText} from '../src/insights.ts';
+test('match highlights present public effects without implying Prize identities',()=>{const report={players:[{id:1,name:'Wesley'}]};assert.equal(highlightText({kind:'prize',player:1,amount:2},report),'Wesley took 2 Prize cards');assert.match(highlightText({kind:'damage',player:1,name:'Surf',amount:120},report),/120 damage/);assert.match(highlightText({kind:'knockout',name:'Onix'},report),/Onix was knocked out/);});

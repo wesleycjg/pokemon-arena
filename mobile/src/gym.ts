@@ -1,0 +1,23 @@
+import type {Room} from './types';
+export type Gym={id:string;badge:string;city:string;leader:string;theme:string;available:boolean;deckId?:string;deckName?:string;venue?:string};
+export type GymResult={matchId:string;outcome:'win'|'loss'|'draw'|'conceded'|'opponent_conceded';badgeAwarded:boolean;earnedAt:string|null};
+export type GymProgress={version:number;gyms:Gym[];badges:{id:string;earnedAt:string}[];eliteFour:{available:boolean;requiredBadges:number}};
+export type Challenge=Gym&{matchId:string|null;result:GymResult|null};
+export function gymEntry(room:Room|null,connected:boolean,profileId?:string){
+ if(!profileId)return 'Pair your trainer profile on Play first.';
+ if(!room)return 'Choose Play on this phone or join a TV room from Play, then return here to choose your challenge.';
+ if(!connected)return 'Reconnect to the stadium to enter a gym.';
+ if(!room.gymChallenges)return 'This stadium needs the Gym Challenge server update. Quick Battle is still available.';
+ if(room.game)return 'Finish your match and return to the lobby first.';
+ if(room.profileId!==profileId)return 'Wait for your trainer profile to connect to this stadium.';
+ if(room.players.some(p=>p.id!==room.playerId&&!p.isDemo))return 'Another trainer is here. Use Quick Battle together, or join a separate stadium for a solo challenge.';
+ return null;
+}
+export function gymResultText(challenge:Challenge){
+ const result=challenge.result;
+ if(!result)return 'Confirming your challenge result…';
+ if(result.outcome==='win')return result.badgeAwarded?`${challenge.badge} Badge earned! Saved to your trophy cabinet.`:`Challenge won! Your ${challenge.badge} Badge is already in your cabinet.`;
+ if(result.outcome==='draw')return 'A draw. Rematch the same opponent to try for your badge.';
+ if(result.outcome==='conceded'||result.outcome==='opponent_conceded')return 'Challenge ended by concession. No badge awarded.';
+ return 'Keep training. Rematch the same opponent for another attempt.';
+}

@@ -1,0 +1,153 @@
+extends RefCounted
+## Isolated, repeatable public-state fixture. Never opens a socket or saves settings.
+## Captures are NOT a benchmark: PNG readback stalls the GPU. Benchmark separately.
+
+const STEP = 1.0 / 60.0
+const LOOP_FRAMES = 480
+
+func argument(key: String, fallback: String = "") -> String:
+	var value = fallback
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(key+"="): value = arg.trim_prefix(key+"=")
+	return value
+
+func percentile(values: Array, fraction: float) -> float:
+	var sorted = values.duplicate()
+	sorted.sort()
+	return sorted[mini(sorted.size()-1, int(ceil(sorted.size()*fraction))-1)] if not sorted.is_empty() else 0.0
+
+func run(main, destination: String):
+	main.testing = true
+	main.audio.stop_all()
+	Engine.max_fps = int(argument("--fps","60"))
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1920,1080))
+	main.get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	main.get_window().content_scale_size = Vector2i(1920,1080)
+	var stage = main.stadium
+	var fixture = argument("--fixture", "res://fixtures/charizard-blastoise.json")
+	main.room = JSON.parse_string(FileAccess.get_file_as_string(fixture))
+	main.hud.room = main.room
+	main.hud.connected = true
+	main.hud.show_game(main.room.game)
+	stage.sync_game(main.room.game)
+	stage.set_location(argument("--venue", "moon"))
+	main.hud.venue_name = str(stage.scenery.location.name)
+	main.hud.venue_caption = "NATIVE GRAPHICS STUDY · OFFLINE FIXTURE"
+	if stage.has_method("set_quality"): stage.set_quality(argument("--preset", "balanced"))
+	stage.reduced = "--reduced" in OS.get_cmdline_user_args()
+	if "--menu-preview" in OS.get_cmdline_user_args(): main.menu.show()
+	# Let skins calibrate and shaders compile before fixed-time animation/capture.
+	await main.get_tree().create_timer(3.0).timeout
+	stage.set_process(false)
+	stage.scenery.set_process(false)
+	stage.fx.set_process(false)
+	for fighter in stage.fighters.values():
+		if fighter.animation:
+			fighter.animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			fighter.animation.seek(0.0,true)
+	stage.clock = 0.0
+	stage.scenery.clock = 0.0
+	var profiles = JSON.parse_string(FileAccess.get_file_as_string("res://profiles.json"))
+	var moves = {}
+	for profile in profiles: moves[profile.name] = profile
+	var benchmark = "--benchmark" in OS.get_cmdline_user_args()
+	var clip = argument("--clip")
+	var study = "--animation-study" in OS.get_cmdline_user_args()
+	var gallery = "--gallery" in OS.get_cmdline_user_args()
+	var study_clips = ["attack_default","attack","attack_2","attack_3","attack_4","attack_5","attack_6","attack_7","attack_8"]
+	if not clip.is_empty():
+		var player = stage.fighters[int(argument("--clip-player","1"))].animation
+		for name in player.get_animation_list():
+			if str(name).get_file()==clip: player.play(name,0.0)
+	var frames = int(argument("--frames", "1800" if benchmark else str(LOOP_FRAMES)))
+	var stride = maxi(1, int(argument("--stride", "2")))
+	DirAccess.make_dir_recursive_absolute(destination)
+	var samples: Array = []
+	var calls: Array = []
+	var vertices: Array = []
+	var previous = Time.get_ticks_usec()
+	var sequence_seconds = 0.0
+	var last_phase = -1
+	for frame in range(frames):
+		var beat = frame % LOOP_FRAMES
+		var step = clampf(main.get_process_delta_time(),0.001,0.1) if benchmark else STEP
+		var seconds = fmod(sequence_seconds,8.0)
+		var phase = 1 if seconds>=1.0 and seconds<3.5 else (2 if seconds>=4.0 and seconds<6.5 else 0)
+		var begin_attack = phase!=last_phase and phase>0 if benchmark else beat in [60,240]
+		var end_attack = phase!=last_phase and phase==0 if benchmark else beat in [0,210,390]
+		if gallery and frame%60==0:
+			stage.set_location(str(stage.scenery.locations[int(frame/60)%8].id))
+			main.hud.venue_name = str(stage.scenery.location.name)
+			main.hud.queue_redraw()
+		if study and frame%180==0:
+			var player = stage.fighters[int(argument("--clip-player","2"))].animation
+			var wanted = study_clips[int(frame/180)%study_clips.size()]
+			for name in player.get_animation_list():
+				if str(name).get_file()==wanted:
+					player.play(name,0.0)
+					player.seek(0.0,true)
+					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
+		if begin_attack and clip.is_empty() and not study and not gallery:
+			var fire_turn = phase==1 if benchmark else beat==60
+			var move = "Explosive Vortex" if fire_turn else "Twin Cannons"
+			var player = 1 if fire_turn else 2
+			stage.begin({"kind":"attack", "title":move, "player":player, "target":3-player,"damage":90,
+				"profile":moves[move], "before":main.room.game, "after":main.room.game, "duration":2500})
+			main.hud.cue = stage.cue
+		if end_attack and clip.is_empty() and not study:
+			stage.finish()
+			main.hud.cue = {}
+		stage._process(step)
+		stage.scenery._process(step)
+		stage.fx._process(step)
+		last_phase = phase
+		sequence_seconds += step
+		if "--locked-camera" in OS.get_cmdline_user_args():
+			stage.camera.position = Vector3(0,9.81,22.45)
+			stage.camera.look_at(Vector3(0,1,0))
+		for fighter in stage.fighters.values():
+			if fighter.animation: fighter.animation.advance(step)
+		await RenderingServer.frame_post_draw
+		var now = Time.get_ticks_usec()
+		# Exclude one whole sequence for warm-up in performance runs.
+		if benchmark and frame>=LOOP_FRAMES:
+			samples.append(float(now-previous)/1000.0)
+			calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			vertices.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		previous = now
+		if not benchmark and frame%stride==0:
+			var image = main.get_viewport().get_texture().get_image()
+			if image.get_size()!=Vector2i(1920,1080):
+				push_error("Capture must be native 1080p; do not upscale.")
+				main.get_tree().quit(1)
+				return
+			if argument("--format")=="jpg":
+				image.save_jpg(destination.path_join("frame-%04d.jpg" % frame),0.96)
+				if frame in [0,30,120,300]: image.save_png(destination.path_join("frame-%04d.png" % frame))
+			else: image.save_png(destination.path_join("frame-%04d.png" % frame))
+		await main.get_tree().process_frame
+	var report = {"mode":"battle-benchmark" if benchmark else "deterministic-capture-not-a-benchmark",
+		"engine":Engine.get_version_info().string, "os":OS.get_name(),
+		"adapter":RenderingServer.get_video_adapter_name(), "renderer":RenderingServer.get_current_rendering_method(),
+		"driver":RenderingServer.get_current_rendering_driver_name(), "resolution":[1920,1080],
+		"preset":argument("--preset","baseline"), "venue":stage.venue_id,
+		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
+		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
+		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
+		"camera":"locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography","fps_cap":Engine.max_fps,
+		"bc250_verified":false, "warmup_frames":LOOP_FRAMES if benchmark else 0}
+	if benchmark:
+		var total = 0.0
+		for sample in samples: total += sample
+		report.merge({"samples":samples.size(),"mean_ms":total/maxi(1,samples.size()),
+			"p50_ms":percentile(samples,0.5),"p95_ms":percentile(samples,0.95),"p99_ms":percentile(samples,0.99),
+			"draw_calls_p95":percentile(calls,0.95),"primitives_p95":percentile(vertices,0.95),
+			"vsync":DisplayServer.window_get_vsync_mode(),"note":"Render-loop wall times, not GPU timer queries. Verify BC-250 separately."})
+		var csv = FileAccess.open(destination.path_join("frametimes.csv"),FileAccess.WRITE)
+		csv.store_line("frame,milliseconds,draw_calls,primitives")
+		for i in range(samples.size()): csv.store_line("%d,%.4f,%d,%d" % [i,samples[i],calls[i],vertices[i]])
+	var output = FileAccess.open(destination.path_join("report.json"),FileAccess.WRITE)
+	output.store_string(JSON.stringify(report,"\t")+"\n")
+	print("NATIVE_SEQUENCE_OK ",JSON.stringify(report))
+	main.shutdown()

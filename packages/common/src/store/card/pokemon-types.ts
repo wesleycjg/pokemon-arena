@@ -11,6 +11,7 @@ export interface Resistance {
 }
 
 export interface Attack {
+  useOnBench?: boolean;
   cost: CardType[];
   damage: string;
   name: string;

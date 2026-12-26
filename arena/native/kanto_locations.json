@@ -1,0 +1,10 @@
+[
+  {"id":"pallet","name":"Pallet Town","subtitle":"The beginning of every adventure","sky":"4b99cc","horizon":"d1eddf","ground":"739b67","stone":"426d61","accent":"ffe3a1","ambient":"c8e4e0","sun":"fff0c9","energy":1.1},
+  {"id":"viridian","name":"Viridian Forest","subtitle":"Beneath the emerald canopy","sky":"173e42","horizon":"6c9e7f","ground":"234c3c","stone":"1a5046","accent":"b4e99a","ambient":"a7d9bd","sun":"fff1bd","energy":0.85},
+  {"id":"moon","name":"Mt. Moon","subtitle":"A cavern of starlight and stone","sky":"11172e","horizon":"49456c","ground":"343c57","stone":"333954","accent":"dabaff","ambient":"b3b9e6","sun":"d9d7ff","energy":0.7},
+  {"id":"cerulean","name":"Cerulean Cape","subtitle":"Waterfalls beyond the golden bridge","sky":"4badd4","horizon":"d2f3e9","ground":"427e72","stone":"226975","accent":"a9f4ec","ambient":"c4ecf2","sun":"fff0cf","energy":1.05},
+  {"id":"lavender","name":"Lavender Town","subtitle":"Twilight beneath Pokémon Tower","sky":"302950","horizon":"cb8caa","ground":"56506c","stone":"48384f","accent":"e6b3e9","ambient":"d0badc","sun":"ffd0aa","energy":0.75},
+  {"id":"seafoam","name":"Seafoam Islands","subtitle":"Frozen caverns beside the sea","sky":"396d96","horizon":"d7edf4","ground":"91b9c7","stone":"668b9f","accent":"c8fbff","ambient":"c1e7ff","sun":"eaf7ff","energy":0.9},
+  {"id":"cinnabar","name":"Cinnabar Island","subtitle":"A volcanic shore at sundown","sky":"482f44","horizon":"e79466","ground":"423b42","stone":"3b3641","accent":"ffbd77","ambient":"d9bbbe","sun":"ffc29a","energy":0.9},
+  {"id":"indigo","name":"Indigo Plateau","subtitle":"The summit of the Pokémon League","sky":"273b69","horizon":"a7accd","ground":"4c6073","stone":"243b60","accent":"ffe1a0","ambient":"c0cfed","sun":"ffe3b5","energy":1.0}
+]

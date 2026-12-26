@@ -60,17 +60,18 @@ export function playerTurnReducer(store: StoreLike, state: State, action: Action
         throw new GameError(GameMessage.NOT_YOUR_TURN);
       }
 
-      const pokemonCard = player.active.getPokemonCard();
+      const source = action.benchIndex === undefined ? player.active : player.bench[action.benchIndex];
+      const pokemonCard = source?.getPokemonCard();
       if (pokemonCard === undefined) {
         throw new GameError(GameMessage.UNKNOWN_ATTACK);
       }
 
       const attack = pokemonCard.attacks.find(a => a.name === action.name);
-      if (attack === undefined) {
+      if (attack === undefined || (source !== player.active && !attack.useOnBench)) {
         throw new GameError(GameMessage.UNKNOWN_ATTACK);
       }
 
-      const useAttackEffect = new UseAttackEffect(player, attack);
+      const useAttackEffect = new UseAttackEffect(player, attack, source);
       state = store.reduceEffect(state, useAttackEffect);
       return state;
     }
@@ -131,7 +132,11 @@ export function playerTurnReducer(store: StoreLike, state: State, action: Action
         throw new GameError(GameMessage.CANNOT_USE_POWER);
       }
 
-      state = store.reduceEffect(state, new UsePowerEffect(player, power, pokemonCard));
+      const powerEffect = new UsePowerEffect(player, power, pokemonCard);
+      if (slot === SlotType.ACTIVE || slot === SlotType.BENCH) {
+        powerEffect.target = StateUtils.getTarget(state, player, action.target);
+      }
+      state = store.reduceEffect(state, powerEffect);
       return state;
     }
 

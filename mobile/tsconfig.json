@@ -1,0 +1,7 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": { "strict": true, "paths": {
+    "expo-file-system/*": ["./node_modules/expo/node_modules/expo-file-system/build/*", "./node_modules/expo-file-system/build/*"]
+  } },
+  "include": ["src/**/*.ts", "src/**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

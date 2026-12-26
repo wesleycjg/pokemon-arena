@@ -11,3 +11,27 @@ node_modules
 !/scans/.keep
 
 /database.sq3
+
+# Local assets are downloaded during installation, not redistributed in the fork.
+/arena/public/art/
+/arena/public/models/
+/mobile/.expo/
+/mobile/ios/
+/mobile/android/
+/mobile/credentials.json
+*.ipa
+*.p12
+*.mobileprovision
+.env*
+
+/mobile/assets/card-back.jpg
+/arena/native/.godot/
+/arena/native/.build/
+/arena/native/*.uid
+/arena/native/icon.svg.import
+/arena/native/assets/fonts/*.import
+/arena/native/assets/*
+!/arena/native/assets/fonts/
+/native/
+/arena/steam-art/*.png
+**/__pycache__/

@@ -1,0 +1,27 @@
+{
+  "name": "pokemon-arena",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Two phones, one TV, powered by the RyuuPlay TCG engine",
+  "scripts": {
+    "build:tv": "node build-tv.cjs",
+    "models": "node fetch-models.cjs",
+    "start": "node server.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.4",
+    "three": "0.183.1",
+    "ws": "8.23.4"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

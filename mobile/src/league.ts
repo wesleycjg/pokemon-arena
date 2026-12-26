@@ -1,0 +1,4 @@
+export type LeagueSeries={id:string;state:'active'|'finished'|'closed';games:number;players:{playerId:number;name:string;wins:number}[];winner:number|null};
+export type LeagueProgress={version:number;seriesWins:number;opponents:{id:string;name:string;wins:number;losses:number;draws:number}[];decks:{key:string;name:string;games:number;wins:number;losses:number;draws:number}[];pending:{id:string;opponent:string;wins:number;losses:number;games:number}[]};
+export function seriesScore(series:LeagueSeries){return series.players.map(p=>`${p.name} ${p.wins}`).join('  –  ');}
+export function canStartSeries(room:{game:unknown;challenge?:unknown;testDeck?:unknown;series?:unknown;players:{isDemo?:boolean}[]}|null){return !!room&&!room.game&&!room.challenge&&!room.testDeck&&!room.series&&room.players.length===2&&room.players.every(p=>!p.isDemo);}
