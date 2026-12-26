@@ -61,9 +61,9 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
           {series&&<Text style={[styles.caption,{color:colors.gold}]}>{seriesScore(series)}{series.state==='active'?' · First to two wins':' · Champion crowned'}</Text>}
           {challenge&&<Text accessibilityRole="text" style={[styles.caption,{color:colors.gold}]}>{gymResultText(challenge)}</Text>}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          {series?.state!=='finished'&&<ActionButton title={waiting ? 'Waiting for your opponent…' : series?'Next round':challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>}
+          {series?.state!=='finished'&&<ActionButton title={waiting ? 'Waiting for your opponent…' : series?'Next round':challenge?`Rematch ${challenge.leader}`:'Replay'} disabled={disabled || waiting} onPress={replay}/>}
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
-          <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
+          <ActionButton title={challenge?'Back to gym':'Exit to lobby'} secondary disabled={disabled} onPress={exit}/>
           {report&&<MatchInsightsPanel report={report} me={me} showEnding={false}/>}
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>
         </View>

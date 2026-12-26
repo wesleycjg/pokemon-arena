@@ -13,14 +13,28 @@ export function gymHomePreview(progress?:GymProgress){
  const kind: 'loading'|'ready'|'coming-soon'|'complete'=!gyms.length?'loading':!next?'complete':next.available?'ready':'coming-soon';
  return {next,rematch,earnedIds,kind,total:gyms.length||8};
 }
-export function gymEntry(room:Room|null,connected:boolean,profileId?:string){
+export function gymEntry(room:Room|null,connected:boolean,profileId?:string,online=false){
  if(!profileId)return 'Pair your trainer profile on Play first.';
- if(!room)return 'Choose Play on this phone or join a TV room from Play, then return here to choose your challenge.';
+ if(!room)return online?null:'Reconnect to begin a Gym Challenge on this phone.';
  if(!connected)return 'Reconnect to the stadium to enter a gym.';
  if(!room.gymChallenges)return 'This stadium needs the Gym Challenge server update. Quick Battle is still available.';
  if(room.game)return 'Finish your match and return to the lobby first.';
+ if(room.series)return 'Finish or close your best-of-three series before entering a gym.';
+ if(room.testDeck)return 'Exit the loan-card test before entering a gym.';
  if(room.profileId!==profileId)return 'Wait for your trainer profile to connect to this stadium.';
  if(room.players.some(p=>p.id!==room.playerId&&!p.isDemo))return 'Another trainer is here. Use Quick Battle together, or join a separate stadium for a solo challenge.';
+ return null;
+}
+/** A restored or newly selected gym enters preparation without changing the room. */
+export function gymPreparationKey(room:Room|null,profileId?:string){
+ return room?.challenge&&!room.game&&profileId&&room.profileId===profileId?`${room.code}:${room.challenge.id}`:'';
+}
+export function gymStartIssue(room:Room,connected:boolean,profileId?:string,totalCards=0){
+ const blocked=gymEntry(room,connected,profileId);
+ if(blocked)return blocked;
+ if(!room.challenge)return 'Choose a Gym Challenge first.';
+ if(!totalCards)return 'Open your Starter Arena Pack from Home, then choose a deck for this challenge.';
+ if(!room.players.some(p=>p.id!==room.playerId&&p.isDemo&&p.ready))return `Preparing ${room.challenge.leader}’s team…`;
  return null;
 }
 export function gymResultText(challenge:Challenge){

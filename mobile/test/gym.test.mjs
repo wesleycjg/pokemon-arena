@@ -1,14 +1,33 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {gymEntry,gymResultText,gymHomePreview} from '../src/gym.ts';
+import {gymEntry,gymResultText,gymHomePreview,gymPreparationKey,gymStartIssue} from '../src/gym.ts';
 import {createRequire} from 'node:module';
 import {OfflineCollection} from '../src/offlineCollection.ts';
 const {GYMS}=createRequire(import.meta.url)('../../arena/gym-progress.cjs');
 const progress=(badges=[])=>({version:1,gyms:structuredClone(GYMS),badges:badges.map(id=>({id,earnedAt:'2026-12-26T00:00:00Z'})),eliteFour:{available:false,requiredBadges:8}});
 const room={profileId:'test',playerId:1,players:[{id:1}],gymChallenges:true,game:null};
 test('phone gym entry keeps Quick Battle available and explains missing connection, profile and occupied seats',()=>{
- assert.match(gymEntry(null,false),/Pair/);assert.match(gymEntry(null,false,'test'),/Play on this phone/);assert.match(gymEntry(room,false,'test'),/Reconnect/);
+ assert.match(gymEntry(null,false),/Pair/);assert.match(gymEntry(null,false,'test'),/Reconnect/);assert.equal(gymEntry(null,false,'test',true),null);assert.match(gymEntry(room,false,'test'),/Reconnect/);
  assert.match(gymEntry({...room,gymChallenges:undefined},true,'test'),/Quick Battle/);assert.match(gymEntry({...room,game:{}},true,'test'),/Finish/);assert.match(gymEntry({...room,profileId:'other'},true,'test'),/profile/);
  assert.match(gymEntry({...room,players:[{id:1},{id:2}]},true,'test'),/Another trainer/);assert.equal(gymEntry({...room,players:[{id:1},{id:2,isDemo:true}]},true,'test'),null);
+ assert.match(gymEntry({...room,series:{}},true,'test'),/series/);assert.match(gymEntry({...room,testDeck:{}},true,'test'),/loan-card/);
+});
+test('gym preparation opens only for the selected trainer and idle challenge, including restored rooms',()=>{
+ const selected={...room,code:'GYM123',challenge:{id:'boulder',leader:'Brock'}},before=structuredClone(selected);
+ assert.equal(gymPreparationKey(selected,'test'),'GYM123:boulder');
+ assert.equal(gymPreparationKey({...selected},'test'),'GYM123:boulder');
+ for(const [r,id] of [[null,'test'],[room,'test'],[selected,undefined],[selected,'other'],[{...selected,game:{phase:'SETUP'}},'test'],[{...selected,game:{phase:'FINISHED'}},'test']])assert.equal(gymPreparationKey(r,id),'');
+ assert.deepEqual(selected,before);
+});
+test('gym start requires the paired trainer, owned cards, a connected room and a ready solo opponent',()=>{
+ const selected={...room,challenge:{id:'boulder',leader:'Brock'},players:[{id:1},{id:2,isDemo:true,ready:true}]};
+ assert.equal(gymStartIssue(selected,true,'test',60),null);
+ assert.match(gymStartIssue(selected,false,'test',60),/Reconnect/);
+ assert.match(gymStartIssue(selected,true,'other',60),/profile/);
+ assert.match(gymStartIssue(selected,true,'test',0),/Starter Arena Pack/);
+ assert.match(gymStartIssue({...selected,players:[{id:1}]},true,'test',60),/Preparing Brock/);
+ assert.match(gymStartIssue({...selected,players:[{id:1},{id:2,isDemo:true,ready:false}]},true,'test',60),/Preparing Brock/);
+ assert.match(gymStartIssue({...selected,players:[{id:1},{id:2,ready:true}]},true,'test',60),/Another trainer/);
+ assert.match(gymStartIssue({...selected,challenge:null},true,'test',60),/Choose a Gym/);
 });
 test('only a confirmed new win announces a new badge; retry wins, losses, draws and concessions have honest copy',()=>{
  const challenge={badge:'Boulder',result:null};assert.match(gymResultText(challenge),/Confirming/);

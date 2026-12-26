@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import {RoomScanner} from '../RoomScanner';
@@ -10,6 +10,9 @@ import { BattleBoard } from '../battle/BattleBoard';
 import {DeckBuilder} from '../DeckBuilder';
 import {PrizePicker} from '../battle/PrizePicker';
 import {ArenaHome} from '../ArenaHome';
+import {GymChallenge} from '../GymChallenge';
+import {GymPreparation} from '../GymPreparation';
+import {gymEntry,gymPreparationKey} from '../gym';
 import {useCollection} from '../collection';
 import {COLLECTION_SERVICE} from '../collectionConnection';
 import {CardArt} from '../battle/visuals';
@@ -74,6 +77,10 @@ export default function ArenaScreen() {
   const [permission,requestPermission]=useCameraPermissions();
   const [building,setBuilding]=useState(false);
   const [atHome,setAtHome]=useState(true);
+  const [gymsOpen,setGymsOpen]=useState(false);
+  const [dismissedGym,setDismissedGym]=useState<string|null>(null);
+  const [selectingGym,setSelectingGym]=useState(false);
+  const gymRequest=useRef(false);
   const [checkingUpdate,setCheckingUpdate]=useState(false);
   const incomingLink = `${params.server || ''}|${params.room || ''}`;
   const [lastLink,setLastLink] = useState(incomingLink);
@@ -88,6 +95,29 @@ export default function ArenaScreen() {
   const me=game?.players.find(p=>p.id===room?.playerId);
   const rival=game?.players.find(p=>p.id!==room?.playerId);
   const act:Action=payload=>arena.command('move',payload);
+  const preparationKey=gymPreparationKey(room,collection.profile?.id);
+  const preparingGym=!!preparationKey&&preparationKey!==dismissedGym;
+  async function chooseGym(id:string){
+    if(gymRequest.current||busy||restoring||collection.busy)return false;
+    const blocked=gymEntry(room,connected,collection.profile?.id,collection.online);
+    if(blocked){arena.setError(blocked);return false;}
+    gymRequest.current=true;setSelectingGym(true);
+    try{
+      const target=room||await arena.createPhone(collection.base,collection.token);
+      if(!target)return false;
+      // Phone creation can recover an existing room. Never replace a running
+      // match, series, test deck or another trainer with the requested gym.
+      const recoveredIssue=gymEntry(target,true,collection.profile?.id,collection.online);
+      if(recoveredIssue){arena.setError(recoveredIssue);return false;}
+      const accepted=await arena.command('challenge',{id});
+      if(accepted){setDismissedGym(null);setAtHome(true);setGymsOpen(false);}
+      return accepted;
+    }finally{gymRequest.current=false;setSelectingGym(false);}
+  }
+  function closeGymMap(){if(!gymRequest.current&&!busy){setGymsOpen(false);}}
+  function resumeChallenge(){setDismissedGym(null);setAtHome(!room?.game);}
+  async function startGym(){if(await arena.command('ready')){setDismissedGym(null);setAtHome(false);}}
+  async function returnToPractice(){if(await arena.command('challenge',{id:null})){setDismissedGym(null);setAtHome(true);}}
   async function scan() {
     const p=permission?.granted?permission:await requestPermission();
     if(p.granted)setScanning(true);else arena.setError('Allow Camera access in Settings to scan, or enter the address and room code below.');
@@ -114,16 +144,18 @@ export default function ArenaScreen() {
     }}]);
   const lobby=()=>{
     if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
-    void arena.command('lobby');
+    void arena.command('lobby').then(ok=>{if(ok){setDismissedGym(null);setAtHome(true);}});
   };
   if (!atHome && room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server}
     manageCollection={()=>setAtHome(true)} connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
     act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <>
-    <ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
+    {preparingGym&&room?<GymPreparation room={room} collection={collection} connected={connected} busy={busy||restoring||collection.busy} error={error}
+      home={()=>setDismissedGym(preparationKey)} map={()=>setGymsOpen(true)} build={()=>setBuilding(true)} start={()=>void startGym()} quickBattle={()=>void returnToPractice()}/>:<ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
       scan={()=>void scan()} createPhone={()=>arena.createPhone(collection.base,collection.token)} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
-      resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>
+      openGyms={()=>setGymsOpen(true)} resumeChallenge={resumeChallenge} resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>}
+    {gymsOpen&&<GymChallenge collection={collection} room={room} connected={connected} busy={busy||restoring||collection.busy||selectingGym} error={error} choose={chooseGym} close={closeGymMap}/>}
     {building&&collection.profile&&<DeckBuilder catalog={collection.catalog} catalogError={collection.catalogError} reloadCatalog={collection.reloadCatalog} syncStatus={collection.online?(collection.pendingCount?`${collection.pendingCount} deck changes waiting to sync`:'Decks synced'):'Offline · decks save on this iPhone and sync when connected'} server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} canSelectDeck={!!room&&!room.game&&!room.testDeck&&!room.series&&connected&&collection.online} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}
       canTestDeck={!!room?.testDecks&&!room.game&&!room.challenge&&!room.series&&room.players.every(p=>p.id===room.playerId||p.isDemo)&&connected&&collection.online} testDeck={async deck=>{if(!await arena.command('testDeck',{enabled:true,customDeck:{name:deck.name,cards:deck.cards}}))return false;if(!await arena.command('ready'))return false;setAtHome(false);return true;}}
       selectDeck={async deck=>{if(!room||room.game){setBuilding(false);return true;}return arena.command('configure',{customDeck:{name:deck.name,cards:deck.cards}});}}/>}

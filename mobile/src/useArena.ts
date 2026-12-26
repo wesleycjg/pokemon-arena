@@ -38,6 +38,8 @@ export function useArena() {
   const roomRef = useRef<Room | null>(null);
   const busyRef = useRef(false);
   const pendingJoin = useRef<{event:'join'|'createPhone';payload:Record<string,string>} | null>(null);
+  const phoneCreation = useRef<((room:Room|null)=>void)|null>(null);
+  function finishPhoneCreation(next:Room|null){const resolve=phoneCreation.current;phoneCreation.current=null;resolve?.(next);}
 
   function rpc(socket: Socket, event: string, payload: object): Promise<Reply> {
     return new Promise((resolve, reject) => {
@@ -49,6 +51,7 @@ export function useArena() {
     });
   }
   async function forgetSeat() {
+    finishPhoneCreation(null);
     socketRef.current?.removeAllListeners(); socketRef.current?.disconnect();
     socketRef.current = null; sessionRef.current = null; pendingJoin.current = null;
     roomRef.current = null; setRoom(null); setConnected(false); setBusy(false); busyRef.current = false;
@@ -67,9 +70,10 @@ export function useArena() {
     });
     socket.on('seat-ended', () => {void forgetSeat();});
     socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => { setConnected(false); setError('Cannot reach Arena. Check your internet or Wi-Fi connection and the server address.'); setBusy(false); busyRef.current = false; });
+    socket.on('connect_error', () => { setConnected(false); setError('Cannot reach Arena. Check your internet or Wi-Fi connection and the server address.'); setBusy(false); busyRef.current = false; finishPhoneCreation(null); });
     socket.on('connect', async () => {
       setError(null);
+      const creating=phoneCreation.current;let created:Room|null=null;
       try {
         if (sessionRef.current) await rpc(socket, 'resume', sessionRef.current);
         else if (pendingJoin.current) {
@@ -79,6 +83,7 @@ export function useArena() {
           pendingJoin.current = null;
           try { await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session)); }
           catch { setError('Your seat is connected, but could not be saved. Keep the app open for this match.'); }
+          created=roomRef.current;
         }
       } catch (e) {
         setError((e as Error).message);
@@ -87,7 +92,7 @@ export function useArena() {
           sessionRef.current = null; setRoom(null); roomRef.current = null;
           await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
         }
-      } finally { setBusy(false); busyRef.current = false; }
+      } finally { setBusy(false); busyRef.current = false; if(creating&&phoneCreation.current===creating)finishPhoneCreation(created); }
     });
     socket.connect();
   }
@@ -112,7 +117,7 @@ export function useArena() {
         socket.disconnect(); socket.connect();
       }
     });
-    return () => { alive = false; subscription.remove(); socketRef.current?.removeAllListeners(); socketRef.current?.disconnect(); };
+    return () => { alive = false; subscription.remove(); socketRef.current?.removeAllListeners(); socketRef.current?.disconnect(); finishPhoneCreation(null); };
     // Session restore and lifecycle registration run once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -131,16 +136,16 @@ export function useArena() {
       connect(base);
     } catch (e) { setError((e as Error).message); busyRef.current = false; setBusy(false); }
   }
-  function createPhone(address: string, profileToken?:string) {
-    if (busyRef.current || roomRef.current) return;
-    try {
+  function createPhone(address: string, profileToken?:string):Promise<Room|null> {
+    if (busyRef.current || roomRef.current) return Promise.resolve(null);
+    return new Promise(resolve=>{phoneCreation.current=resolve;try {
       const base=normaliseServer(address);
       if(!profileToken)throw new Error('Pair your trainer profile to play on this phone.');
       busyRef.current=true;setBusy(true);setError(null);
       const previous=pendingJoin.current;
       pendingJoin.current={event:'createPhone',payload:{profileToken,joinKey:previous?.event==='createPhone'?previous.payload.joinKey:Crypto.randomUUID()}};
       sessionRef.current=null;connect(base);
-    } catch(e){setError((e as Error).message);busyRef.current=false;setBusy(false);}
+    } catch(e){setError((e as Error).message);busyRef.current=false;setBusy(false);finishPhoneCreation(null);}});
   }
   async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge' | 'testDeck' | 'league' | 'opponent', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
