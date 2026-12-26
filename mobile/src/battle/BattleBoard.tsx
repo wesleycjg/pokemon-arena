@@ -6,6 +6,7 @@ import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Game, Player, Prompt, Room, Slot } from '../types';
 import { availableSlots, emptySetup, endTurnNotice, openingPrompt, playBlockedReason, playmatLayout, setupResult, type Rect } from './interaction';
+import {StadiumAction, StadiumChip} from './StadiumAction';
 import {PhonePlaymat} from './PhonePlaymat';
 import {phonePlaymatLayout} from './phoneLayout';
 import { FanHand } from './FanHand';
@@ -34,7 +35,7 @@ type Props = {room: Room; game: Game; me: Player; rival: Player; server: string;
   act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
-type Sheet = Inspection | {kind: 'opponentCard'; key:string;fromBoard?:boolean} | {kind: 'moves'; revision: number} | {kind: 'menu' | 'log' | 'ownDiscard' | 'opponent'} | null;
+type Sheet = Inspection | {kind: 'opponentCard'; key:string;fromBoard?:boolean} | {kind: 'moves'; revision: number} | {kind: 'menu' | 'log' | 'ownDiscard' | 'opponent' | 'stadium'} | null;
 const emptySlot: Slot = {card: null, hp: 0, damage: 0, energy: [], conditions: []};
 
 function BattleSlot({slot, server, width, height, label, own, glow, hovered, attacking, onPress, register, measure, small=false}: {
@@ -90,6 +91,8 @@ export function BattleBoard(props: Props) {
   const haptics=useRef(hapticGate());
   const [resultHidden, setResultHidden] = useState(false);
   const feedback = useBattleFeedback(game, me.id, room.code, connected);
+  const shownMe = feedback.players.find(player => player.id === me.id) || me;
+  const shownRival = feedback.players.find(player => player.id === rival.id) || rival;
   const opponentMotion=useMemo(()=>feedback.cue?{...feedback.cue,incoming:!feedback.cue.incoming}:null,[feedback.cue]);
   const [ruleState,setRuleState]=useState<RuleBanner>({id:'',message:null});
   const nextRule=ruleBanner(ruleState,feedback.cue,connected,game.phase);
@@ -125,6 +128,14 @@ export function BattleBoard(props: Props) {
   const prompt = game.prompts[0];
   const canAct = connected && !busy && !animationBlocked && game.phase === 'PLAYER_TURN' && game.activePlayer === me.id && !game.waitingFor.length;
   const canInteract = connected && !busy && !animationBlocked;
+  const stadiumReady = canAct && !!game.legalMoves?.canUseStadium;
+  const stadiumHint = !connected ? 'Reconnect to use this Stadium.' : animationBlocked || busy || game.waitingFor.length ? 'Finish the current move first.' : game.activePlayer !== me.id ? 'Available on your turn.' :
+    game.stadium?.name === 'Cycling Road' && !me.hand?.some(card => card.kind === 'ENERGY' && /^Basic .* Energy$/.test(card.name)) ? 'You need a Basic Energy card in your hand.' :
+    !stadiumReady ? 'This effect is unavailable or has already been used this turn.' : 'Choose a card, then confirm the discard. You can cancel before confirming.';
+  const inspectStadium = () => {if(game.stadium && !animationBlocked)setSheet({kind:'stadium'});};
+  async function activateStadium() {
+    if(stadiumReady && await props.act({type:'stadium',revision:room.revision}))setSheet(null);
+  }
   const confident = !!opening || !!game.legalMoves;
   const targetsFor = (index: number) => availableSlots(game, me, index, plan);
   const phoneLayout=phonePlaymatLayout(boardSize.width,boardSize.height);
@@ -192,9 +203,10 @@ export function BattleBoard(props: Props) {
   function displayed(slot: number): Slot {
     const index = plan[slot];
     const card = (opening || waitingWithOpening) && index !== null ? me.hand?.[index] : undefined;
-    return card ? {card, hp: card.hp || 0, damage: 0, energy: [], conditions: []} : [me.active, ...me.bench][slot] || emptySlot;
+    return card ? {card, hp: card.hp || 0, damage: 0, energy: [], conditions: []} : [shownMe.active, ...shownMe.bench][slot] || emptySlot;
   }
   function inspectSlot(slot: number) {
+    if (feedback.blocksChoices) return;
     const card = displayed(slot).card;
     if (card) setSheet(slot === 0 && !opening ? {kind: 'moves', revision: room.revision} : {kind: 'card', card, slot, own: true, revision: room.revision});
   }
@@ -289,16 +301,16 @@ export function BattleBoard(props: Props) {
           <View style={styles.centerLine}/><View style={styles.centerBall}><View style={styles.centerDot}/></View>
           <Text style={[styles.matWord,fullBoard&&{display:'none'}]}>{room.testDeck?'LOAN PRACTICE':'BATTLE CLUB'}</Text>
         </View>
-        {fullBoard?<PhonePlaymat layout={phoneLayout} me={{...me,active:mySlots[0],bench:mySlots.slice(1)}} rival={rival} revealed={game.phase!=='SETUP'} stadium={game.stadium} turn={game.turn} server={server}
+        {fullBoard?<PhonePlaymat layout={phoneLayout} me={{...me,active:mySlots[0],bench:mySlots.slice(1)}} rival={{...rival,active:shownRival.active,bench:shownRival.bench}} revealed={game.phase!=='SETUP'} stadium={game.stadium} stadiumReady={stadiumReady} turn={game.turn} server={server}
           registerDeck={node=>register(7,node)} measure={measure} inspectDiscard={own=>setSheet({kind:own?'ownDiscard':'opponent'})}
-          inspectStadium={()=>{if(game.stadium)setSheet({kind:'card',card:game.stadium,revision:room.revision});}}
+          inspectStadium={inspectStadium}
           renderSlot={(slot,index,own)=>{
             const frame=(own?phoneLayout.own:phoneLayout.opponent)[index];
             const card=<BattleSlot slot={slot} server={server} width={frame.width} height={frame.height} small own={own}
               label={index===0?'ACTIVE':`BENCH ${index}`} glow={own&&!!drag?.targets.includes(index)} hovered={own&&hover===index}
               attacking={own&&index===0&&canAct&&!!game.legalMoves?.attacks.length}
               register={own?node=>register(index,node):undefined} measure={own?measure:undefined}
-              onPress={()=>{if(own)inspectSlot(index);else if(slot.card)setSheet({kind:'opponentCard',key:`slot:${index}:${slot.card.fullName}`,fromBoard:true});}}/>;
+              onPress={()=>{if(feedback.blocksChoices)return;if(own)inspectSlot(index);else if(slot.card)setSheet({kind:'opponentCard',key:`slot:${index}:${slot.card.fullName}`,fromBoard:true});}}/>;
             return index===0?<ActiveMotion cue={own?feedback.cue:opponentMotion} reverse={!own} reduceMotion={reduceMotion}>{card}</ActiveMotion>:card;
           }}/>:<>
         <View style={[styles.active, {top: layout.activeTop, marginLeft: -activeWidth / 2}]}><ActiveMotion cue={feedback.cue} reduceMotion={reduceMotion}><BattleSlot server={server} slot={mySlots[0]} width={activeWidth} height={activeHeight}
@@ -313,6 +325,7 @@ export function BattleBoard(props: Props) {
         <View pointerEvents="none" style={styles.turnChip}><Text style={styles.turnText}>{game.phase === 'SETUP' ? 'SETUP' : game.phase === 'FINISHED' ? 'FINAL' : `TURN ${game.turn}`}</Text></View>
         </>}
         {drag?.targets.includes(6) && <View pointerEvents="none" style={[styles.trainerDrop, hover === 6 && styles.hoverSlot]}><Text style={styles.trainerDropText}>RELEASE TO PLAY TRAINER</Text></View>}
+        {!fullBoard&&game.stadium&&<View style={{position:'absolute',left:14,top:8}}><StadiumChip card={game.stadium} server={server} ready={stadiumReady} open={inspectStadium}/></View>}
         {feedback.cue && <BattleEffects key={feedback.cue.id} cue={feedback.cue} width={boardSize.width} activeTop={layout.activeTop} activeHeight={activeHeight}
           server={server} reduceMotion={reduceMotion} complete={feedback.complete} slots={slotFrames} opponentSlots={fullBoard?phoneLayout.opponent:undefined}/>}
       </View>
@@ -354,10 +367,10 @@ export function BattleBoard(props: Props) {
     <Modal visible={!!sheet && !focusCard && !opponentEntry && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
-          {sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
+          {sheet?.kind === 'stadium' && game.stadium ? <StadiumAction card={game.stadium} server={server} enabled={stadiumReady} hint={stadiumHint} use={()=>void activateStadium()}/> : sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
             <Text style={styles.detailEyebrow}>ROOM {room.code} · {game.format||'ARENA'}</Text><Text style={styles.sheetTitle}>Match menu</Text>
             <ActionButton title="See opponent’s played cards" secondary onPress={()=>setSheet({kind:'opponent'})}/>
-            {!!game.stadium&&<ActionButton title={`Use ${game.stadium.name}`} secondary disabled={!canAct||!game.legalMoves?.canUseStadium} onPress={()=>{void props.act({type:'stadium',revision:room.revision});}}/>}
+            {!!game.stadium&&<ActionButton title={`${game.stadium.name} · Stadium effect`} secondary onPress={inspectStadium}/>}
             <Text style={styles.detailText}>Slide your hand to bring each card forward. Tap the centre card to read it, or lift a glowing card onto your playmat. Tap your Active Pokémon to attack or retreat. {fullBoard?'Both sides are on this screen. Tap any opponent Pokémon to read its moves, abilities and attached cards.':'Your opponent’s board is on the TV.'}</Text>
             <ActionButton title="Collection & profile" secondary onPress={props.manageCollection}/>
             <ActionButton title={`Beginner coach: ${preferences.coach?'On':'Off'}`} secondary onPress={()=>changePreference({coach:!preferences.coach})}/>

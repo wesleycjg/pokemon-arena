@@ -12,3 +12,10 @@ export function deckIssues(cards:string[],catalog:LibraryCard[]):string[]{
 export function missingEvolutions(cards:string[],catalog:LibraryCard[]){
  const included=catalog.filter(c=>cards.includes(c.fullName));return included.filter(c=>c.evolvesFrom&&!included.some(base=>base.name===c.evolvesFrom)).map(c=>`${c.name} needs ${c.evolvesFrom}`);
 }
+
+export function savedDeckIssue(deck:{cards:string[]},catalog:LibraryCard[],inventory:Record<string,number>){
+ const issue=deckIssues(deck.cards,catalog)[0];if(issue)return issue;
+ const counts:Record<string,number>={};
+ for(const card of deck.cards){counts[card]=(counts[card]||0)+1;if(counts[card]>(inventory[card]||0))return 'Includes cards you do not own.';}
+ return null;
+}

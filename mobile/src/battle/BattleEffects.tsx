@@ -5,6 +5,7 @@ import type {Rect} from './interaction';
 import {CardArt, colors, typeColor} from './visuals';
 import {CardPlayEffects} from './CardPlayEffects';
 import {phoneEffectTarget} from './phoneLayout';
+import {CoinFlipEffect} from './CoinFlipEffect';
 
 const tint = (cue: BattleCue) => typeColor(cue.element);
 
@@ -44,6 +45,7 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
 }) {
   const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    if (cue.kind === 'coin') return;
     AccessibilityInfo.announceForAccessibility(`${cue.kind === 'attack' ? cue.incoming ? 'Opponent attack. ' : 'Your attack. ' : ''}${cue.title}. ${cue.detail}`);
     progress.setValue(0);
     const duration = reduceMotion ? 450 : cue.kind === 'rule' ? 2400 : cue.kind === 'move' ? cue.action === 'evolve' || cue.action === 'trainer' ? 1250 : 950 : cue.kind === 'attack' ? 2100 : 1500;
@@ -52,11 +54,12 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
     animation.start(({finished}) => {if (finished) complete(cue.id);});
     return () => animation.stop();
   }, [cue, reduceMotion, progress, complete]);
+  if (cue.kind === 'coin') return <CoinFlipEffect cue={cue} reduceMotion={reduceMotion} complete={complete}/>;
   const targetFrame=opponentSlots?phoneEffectTarget(cue,slots,opponentSlots):undefined;
   if (cue.kind === 'knockout') return <Elimination cue={cue} progress={progress} width={width} activeTop={targetFrame?.y??activeTop} activeHeight={targetFrame?.height??activeHeight} server={server} reduceMotion={reduceMotion} targetFrame={targetFrame}/>;
   if (cue.kind === 'move') return <CardPlayEffects cue={cue} progress={progress} width={width} slots={slots} server={server} reduceMotion={reduceMotion} targetFrame={targetFrame}/>;
   if (cue.kind === 'rule') return null;
-  if(targetFrame&&opponentSlots)return <BoardAttack cue={cue} progress={progress} source={(cue.incoming?opponentSlots:slots)[0]} target={targetFrame} server={server} reduceMotion={reduceMotion}/>;
+  if(targetFrame&&opponentSlots)return <BoardAttack cue={cue} progress={progress} source={(cue.incoming?opponentSlots:slots)[0]} target={targetFrame} reduceMotion={reduceMotion}/>;
   const middle = activeTop + activeHeight / 2, color = tint(cue);
   const impact = progress.interpolate({inputRange: [0, 0.2, 0.24, 0.4, 0.62, 1], outputRange: [0, 0, 0.9, 0.5, 0, 0]});
   const targetWidth = activeHeight / 1.4;
@@ -76,9 +79,6 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
     {cue.incoming && <Animated.View style={{position: 'absolute', left: width / 2 - targetWidth / 2 - 3, top: activeTop - 3,
       width: targetWidth + 6, height: activeHeight + 6, borderWidth: 3, borderRadius: 8, borderColor: color,
       backgroundColor: `${color}33`, opacity: reduceMotion ? 0.65 : impact}}/>}
-    {cue.incoming && cue.knockedOut && cue.target && <Animated.View style={{position: 'absolute', left: width / 2 - targetWidth / 2,
-      top: activeTop, width: targetWidth, height: activeHeight}}>
-      <CardArt card={cue.target} server={server}/></Animated.View>}
     <Animated.View style={[styles.damage, {top: activeTop + activeHeight + 3, opacity: progress.interpolate({inputRange: [0, 0.2, 0.26, 0.8, 1], outputRange: [0, 0, 1, 1, 0]}),
       transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 0.2, 1], outputRange: [8, 8, -18]})}]}]}>
       <Text style={[styles.damageText, {color}]}>{cue.knockedOut ? 'FINISHING BLOW' :
@@ -87,11 +87,10 @@ export function BattleEffects({cue, width, activeTop, activeHeight, server, redu
   </View>;
 }
 
-function BoardAttack({cue,progress,source,target,server,reduceMotion}:{cue:BattleCue;progress:Animated.Value;source:Rect;target:Rect;server:string;reduceMotion:boolean}) {
+function BoardAttack({cue,progress,source,target,reduceMotion}:{cue:BattleCue;progress:Animated.Value;source:Rect;target:Rect;reduceMotion:boolean}) {
   const color=tint(cue),sx=source.x+source.width/2,sy=source.y+source.height/2,tx=target.x+target.width/2,ty=target.y+target.height/2;
   const impact=progress.interpolate({inputRange:[0,.2,.25,.55,1],outputRange:[0,0,1,0,0]});
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    {cue.knockedOut&&cue.target&&<View style={{position:'absolute',left:target.x,top:target.y,width:target.width,height:target.height}}><CardArt card={cue.target} server={server}/></View>}
     {!reduceMotion&&<>
       <Animated.View style={[styles.projectile,{left:sx-12,top:sy-18,backgroundColor:color,
         opacity:progress.interpolate({inputRange:[0,.06,.23,.28,1],outputRange:[0,1,1,0,0]}),
@@ -102,7 +101,7 @@ function BoardAttack({cue,progress,source,target,server,reduceMotion}:{cue:Battl
     </>}
     <Animated.View style={{position:'absolute',left:target.x-3,top:target.y-3,width:target.width+6,height:target.height+6,borderWidth:3,borderRadius:6,borderColor:color,backgroundColor:`${color}33`,opacity:reduceMotion ? 0.45 : impact}}/>
     <Animated.View style={[styles.damage,{top:ty-10,opacity:progress.interpolate({inputRange:[0,.2,.26,.8,1],outputRange:[0,0,1,1,0]})}]}>
-      <Text style={[styles.damageText,{color,fontSize:18}]}>{cue.damage?`−${cue.damage} HP`:'ATTACK RESOLVED'}</Text>
+      <Text style={[styles.damageText,{color,fontSize:18}]}>{cue.knockedOut?'FINISHING BLOW':cue.damage?`−${cue.damage} HP`:'ATTACK RESOLVED'}</Text>
     </Animated.View>
   </View>;
 }

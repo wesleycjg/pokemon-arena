@@ -38,7 +38,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.get('/api/catalog', (_req,res)=>res.json(catalog()));
   app.use(express.json({limit:'64kb'}));
   const claims=new Map();
-  function collectionRoute(handler){return (req,res)=>{res.set('Cache-Control','no-store');try{if(!collections)throw Error('This arena needs the collections update.');res.json(handler(req));}catch(e){res.status(e.code==='DECK_CONFLICT'?409:400).json({error:e.message,...(e.code==='DECK_CONFLICT'?{code:e.code,currentDeck:e.currentDeck}:{})});}};}
+  function collectionRoute(handler){return (req,res)=>{res.set('Cache-Control','no-store');try{if(!collections)throw Error('This arena needs the collections update.');res.json(handler(req));}catch(e){res.status(['DECK_CONFLICT','DEFAULT_DECK_CONFLICT'].includes(e.code)?409:400).json({error:e.message,...(e.code==='DECK_CONFLICT'?{code:e.code,currentDeck:e.currentDeck}:e.code==='DEFAULT_DECK_CONFLICT'?{code:e.code,currentDefaultDeckId:e.currentDefaultDeckId}:{})});}};}
   const account=req=>collections.identify(String(req.headers.authorization||'').replace(/^Bearer /,''));
   app.get('/api/profiles',collectionRoute(()=>({profiles:collections.profiles()})));
   app.post('/api/profiles/pair',collectionRoute(req=>{const key=req.ip,now=Date.now();if(claims.size>1000)for(const [address,times] of claims)if(times.at(-1)<now-60000)claims.delete(address);const recent=(claims.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8)throw Error('Wait a minute before trying another pairing code.');recent.push(now);claims.set(key,recent);return collections.claim(req.body.profileId,req.body.code);}));
@@ -46,6 +46,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.post('/api/collection/buy',collectionRoute(req=>{const {id}=account(req),pack=collections.buy(id,req.body.tier,req.body.requestId);return {pack,profile:collections.summary(id)};}));
   app.post('/api/collection/open',collectionRoute(req=>{const {id}=account(req),receipt=collections.open(id,req.body.packId);return {receipt,profile:collections.summary(id)};}));
   app.post('/api/collection/decks',collectionRoute(req=>collections.saveDeck(account(req).id,req.body.deck,req.body.expected)));
+  app.post('/api/collection/default-deck',collectionRoute(req=>collections.setDefaultDeck(account(req).id,req.body)));
   app.post('/api/collection/profile',collectionRoute(req=>collections.saveProfile(account(req).id,req.body)));
   app.post('/api/collection/wishlist',collectionRoute(req=>collections.setWish(account(req).id,req.body)));
   app.get('/health', (_req, res) => res.json({ ok: true }));

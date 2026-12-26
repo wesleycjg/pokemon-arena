@@ -16,7 +16,8 @@ test('real Guts outcomes wait for Mach Turn choices, explain heads/tails after t
   f.resolve();const last=feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),cues=[...first,...last];
   const a=cues.findIndex(c=>c.kind==='attack'),r=cues.findIndex(c=>c.kind==='rule'),k=cues.findIndex(c=>c.kind==='knockout');
   assert.ok(r>a&&a>=0);assert.equal(cues.filter(c=>c.kind==='rule').length,1);assert.match(cues[r].detail,heads?/Heads.*10 HP/:/Tails.*knockout/);
-  if(heads)assert.equal(first.length,0);else assert.ok(k>r);
+  assert.equal(cues.filter(c=>c.kind==='coin').length,1);assert.ok(cues.findIndex(c=>c.kind==='coin')<a);
+  if(heads)assert.deepEqual(first.map(c=>c.kind),['coin']);else assert.ok(k>r);
   assert.deepEqual(feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),[]);
   feed.observe(f.m.view(f.p.id),f.p.id,'TEST',false);assert.deepEqual(feed.observe(f.m.view(f.p.id),f.p.id,'TEST',true),[]);
  }

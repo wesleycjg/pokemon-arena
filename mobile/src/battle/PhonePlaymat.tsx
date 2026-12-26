@@ -1,12 +1,13 @@
 import type {ReactNode,ComponentRef} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {Card,Player,Slot} from '../types';
-import {CardArt,CardBack,colors} from './visuals';
+import {CardBack,colors} from './visuals';
+import {StadiumChip} from './StadiumAction';
 import {phoneOpponent,type PhoneLayout} from './phoneLayout';
 
 type NativeView=ComponentRef<typeof View>;
-export function PhonePlaymat({layout,me,rival,revealed,stadium,turn,server,renderSlot,inspectDiscard,inspectStadium,registerDeck,measure}: {
-  layout:PhoneLayout;me:Player;rival:Player;revealed:boolean;stadium?:Card|null;turn:number;server:string;
+export function PhonePlaymat({layout,me,rival,revealed,stadium,stadiumReady,turn,server,renderSlot,inspectDiscard,inspectStadium,registerDeck,measure}: {
+  layout:PhoneLayout;me:Player;rival:Player;revealed:boolean;stadium?:Card|null;stadiumReady?:boolean;turn:number;server:string;
   renderSlot:(slot:Slot,index:number,own:boolean)=>ReactNode;inspectDiscard:(own:boolean)=>void;inspectStadium:()=>void;
   registerDeck:(node:NativeView|null)=>void;measure:()=>void;
 }) {
@@ -32,8 +33,7 @@ export function PhonePlaymat({layout,me,rival,revealed,stadium,turn,server,rende
         </View>
       </View>;
     })}
-    {stadium&&<Pressable accessibilityRole="button" accessibilityLabel={`Stadium: ${stadium.name}`} onPress={inspectStadium}
-      style={[s.stadium,{top:layout.activeTop-18,left:64,width:Math.min(36,layout.activeWidth*.5),height:Math.min(50,layout.activeHeight*.5)}]}><CardArt card={stadium} server={server}/></Pressable>}
+    {stadium&&<View style={[s.stadium,{top:layout.activeTop-30,left:62}]}><StadiumChip card={stadium} server={server} ready={!!stadiumReady} open={inspectStadium}/></View>}
   </>;
 }
 function PublicPile({title,count,red}:{title:string;count:number;red:boolean}) {

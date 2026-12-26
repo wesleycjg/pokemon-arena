@@ -27,9 +27,9 @@ function* target(player,owner,allowed,min=1,max=1,message='Choose a Pokémon.'){
 }
 function* show(player,cards,message='Revealed cards.') {if(cards.length)yield new C.ShowCardsPrompt(player.id,message,cards.slice());}
 function* shuffle(player){const order=yield new C.ShuffleDeckPrompt(player.id,C.GameMessage.SHUFFLE_DECK);player.deck.applyOrder(order);}
-function* search(state,player,predicate,count,{bench=false,attach=null,reveal=true,differentTypes=false}={}){
+function* search(state,player,predicate,count,{bench=false,attach=null,reveal=true,differentTypes=false,message='Search your deck.'}={}){
   const empty=player.bench.filter(s=>!s.getPokemonCard());
-  const chosen=yield* choose(player,player.deck,predicate,0,Math.min(count,bench?empty.length:count),'Search your deck.',{differentTypes});
+  const chosen=yield* choose(player,player.deck,predicate,0,Math.min(count,bench?empty.length:count),message,{differentTypes});
   if(reveal&&!bench&&!attach)yield* show(C.StateUtils.getOpponent(state,player),chosen,'Your opponent found these cards.');
   chosen.forEach((c,i)=>{const dest=bench?empty[i].pokemons:attach?attach.energies:player.hand;player.deck.moveCardTo(c,dest);if(bench){empty[i].pokemonPlayedTurn=state.turn;empty[i].arenaAbilityTurns={};}});
   yield* shuffle(player);return chosen;

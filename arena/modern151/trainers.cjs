@@ -19,7 +19,10 @@ function* trainer(store,state,e){
 function* stadium(store,state,e){
   const p=e.player;if(e.stadium.name!=='Cycling Road')return;
   if(!p.hand.cards.some(c=>basicEnergy(c)))error('Cycling Road needs a Basic Energy in your hand.');
-  const [card]=yield* choose(p,p.hand,basicEnergy,1,1,'Discard a Basic Energy to draw a card.');if(card){p.hand.moveCardTo(card,p.discard);draw(store,state,p,1,e.stadium.name);}
+  const previousUse=p.stadiumUsedTurn;
+  const [card]=yield* choose(p,p.hand,basicEnergy,1,1,'Cycling Road: discard 1 Basic Energy from your hand to draw 1 card.',{allowCancel:true});
+  if(card){p.hand.moveCardTo(card,p.discard);draw(store,state,p,1,e.stadium.name);}
+  else p.stadiumUsedTurn=previousUse;
 }
 function* discardFossil(store,state,e){
   if(!e.target||e.target.getPokemonCard()!==e.trainerCard)error('Choose the Fossil in play.');

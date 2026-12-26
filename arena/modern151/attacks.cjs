@@ -115,7 +115,13 @@ function* attack(store,state,e){
     case 'Poltergeist':yield* show(p,o.hand.cards,"Opponent's hand");e.damage=o.hand.cards.filter(isTrainer).length*50;break;
     case 'Hollow Dive':after(function*(){yield* counters(store,state,e,o.bench.filter(x=>x.getPokemonCard()),3);});break;
     case 'Thumpalanche':{const top=p.deck.top(5);p.deck.moveTo(p.discard,5);e.damage=top.filter(c=>isPokemon(c)&&c.retreat.length===4).length*80;break;}
-    case 'Salt Water':if(yield* flip(p))yield* search(state,p,c=>basicEnergy(c,T.WATER),2,{attach:s});break;
+    case 'Salt Water':{
+      if(yield* flip(p)){
+        const chosen=yield* search(state,p,c=>basicEnergy(c,T.WATER),2,{attach:s,message:'Salt Water: choose up to 2 Basic Water Energy from your deck to attach to Krabby.'});
+        store.ruleNotice(state,p,s,a,chosen.length?`Heads! Attached ${chosen.length} Basic Water Energy to Krabby.`:'Heads! No Water Energy was attached.','heads');
+      }else store.ruleNotice(state,p,s,a,'Tails — Salt Water only attaches Energy on heads.','tails');
+      break;
+    }
     case 'Bang Boom Chain':{const list=new C.CardList();const tools=occupied(p).flatMap(x=>x.getTools());list.cards=tools;const chosen=yield* choose(p,list,()=>true,0,tools.length,'Discard Pokémon Tools to add damage.');for(const c of chosen){const owner=occupied(p).find(x=>x.trainers.cards.includes(c));owner.trainers.moveCardTo(c,p.discard);}e.damage+=40*chosen.length;break;}
     case 'Psychic':e.damage+=d.energies.cards.reduce((n,c)=>n+(c.provideAmount||c.provides.length),0)*30;break;
     case 'Bone Throw':case 'Aqua Split':{const chosen=yield* target(p,o,o.bench.filter(x=>x.getPokemonCard()),a==='Bone Throw'?1:2,a==='Bone Throw'?1:2);after(function*(){for(const t of chosen)damage(store,state,e,t,30);});break;}

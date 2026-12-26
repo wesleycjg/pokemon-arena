@@ -1,6 +1,8 @@
 import type {Card, Game, Player, Slot} from '../types';
 
-export type BattleCue = {id: string; kind: 'attack' | 'knockout' | 'move' | 'rule'; incoming: boolean; title: string; detail: string;
+export type CoinResult = {id: number; result: 'heads' | 'tails'};
+export type BattleCue = {id: string; kind: 'attack' | 'knockout' | 'move' | 'rule' | 'coin'; incoming: boolean; title: string; detail: string;
+  flips?: CoinResult[];
   pokemon?: Card; target?: Card; targetSlot?: number; damage?: number; knockedOut?: boolean; element?: string;
   action?: 'energy' | 'evolve' | 'bench' | 'trainer' | 'retreat' | 'promotion' | 'turn'; previousCard?: Card};
 type PendingAttack = {id: number; game: Game; actor: Player; name: string};
@@ -12,9 +14,10 @@ export function ruleBanner(previous:RuleBanner,cue:BattleCue|null,connected:bool
 }
 const moves = new Set(['LOG_PLAYER_ATTACHES_CARD', 'LOG_PLAYER_EVOLVES_POKEMON', 'LOG_PLAYER_PLAYS_BASIC_POKEMON',
   'LOG_PLAYER_PLAYS_ITEM', 'LOG_PLAYER_PLAYS_SUPPORTER']);
+const coinLogs = new Set(['LOG_PLAYER_FLIPS_HEADS', 'LOG_PLAYER_FLIPS_TAILS']);
 
 export function battleMarker(game: Game, room: string): string {
-  return `${room}:${game.logs.filter(log => ['LOG_PLAYER_USES_ATTACK', 'LOG_POKEMON_KO'].includes(log.kind)).at(-1)?.id || 0}`;
+  return `${room}:${game.logs.filter(log => coinLogs.has(log.kind) || ['LOG_PLAYER_USES_ATTACK', 'LOG_POKEMON_KO'].includes(log.kind)).at(-1)?.id || 0}`;
 }
 export function enqueueCues(previous: BattleCue[], fresh: BattleCue[]): BattleCue[] {
   if (!fresh.length) return previous;
@@ -24,7 +27,44 @@ export function enqueueCues(previous: BattleCue[], fresh: BattleCue[]): BattleCu
   const cosmetics = merged.filter(cue => cue.kind === 'move');
   const keep = new Set([merged[0]?.id, ...cosmetics.slice(-5).map(cue => cue.id)]);
   const compact=merged.filter(cue => cue.kind !== 'move' || keep.has(cue.id));
-  return compact.length>12?[compact[0],...compact.slice(-11)]:compact;
+  return compact;
+}
+
+// The server may clear a knocked-out slot before this phone has played the hit.
+// Hold only the board presentation; hands, legal moves and requests use live state.
+export type BattlePresentation = {marker: string; room: string; me: number; connected: boolean; observed: Game; board: Player[]; queue: BattleCue[]};
+export function initialPresentation(game: Game, me: number, room: string, connected: boolean): BattlePresentation {
+  return {marker: battleMarker(game, room), room, me, connected, observed: game, board: game.players, queue: []};
+}
+function presentationReset(state: BattlePresentation, game: Game, me: number, room: string, connected: boolean) {
+  return !connected || state.connected !== connected || state.room !== room || state.me !== me || game.turn < state.observed.turn ||
+    (game.phase === 'SETUP' && state.observed.phase !== 'SETUP');
+}
+export function consumePresentation(state: BattlePresentation, game: Game, me: number, room: string, connected: boolean, cues: BattleCue[]): BattlePresentation {
+  if (presentationReset(state, game, me, room, connected)) return initialPresentation(game, me, room, connected);
+  const queue = enqueueCues(state.queue, cues), marker = battleMarker(game, room);
+  return {...state, observed: game, marker, queue, board: queue.some(c => c.kind !== 'move') ? state.board : game.players};
+}
+function clearEliminatedSlot(players: Player[], cue: BattleCue | undefined, me: number): Player[] {
+  if (cue?.kind !== 'knockout') return players;
+  return players.map(player => {
+    if ((player.id === me) !== cue.incoming) return player;
+    const index = cue.targetSlot || 0, old = index ? player.bench?.[index - 1] : player.active;
+    if (old?.card?.fullName !== cue.target?.fullName) return player;
+    const empty: Slot = {card: null, hp: 0, damage: 0, energy: [], conditions: []};
+    return index ? {...player, bench: player.bench.map((slot, i) => i === index - 1 ? empty : slot)} : {...player, active: empty};
+  });
+}
+export function completePresentation(state: BattlePresentation, id: string): BattlePresentation {
+  if (state.queue[0]?.id !== id) return state; // Ignore late callbacks from a cancelled animation.
+  const queue = state.queue.slice(1), board = clearEliminatedSlot(state.board, state.queue[0], state.me);
+  return {...state, queue, board: queue.some(c => c.kind !== 'move') ? board : state.observed.players};
+}
+export function presentedBattle(state: BattlePresentation, game: Game, me: number, room: string, connected: boolean) {
+  if (presentationReset(state, game, me, room, connected)) return {players: game.players, cue: null, blocksChoices: false};
+  const blocksChoices = choicesBlocked(state.marker, battleMarker(game, room), state.queue), cue = state.queue[0] || null;
+  // During elimination the animation owns this slot. Do not leave a second card underneath it.
+  return {players: clearEliminatedSlot(blocksChoices ? state.board : game.players, cue || undefined, me), cue, blocksChoices};
 }
 export function choicesBlocked(observedMarker: string, currentMarker: string, queue: BattleCue[]): boolean {
   // Hold choices on the very first render of a new attack/KO snapshot too, before
@@ -123,6 +163,9 @@ export class BattleFeed {
     const lastId = Math.max(0, ...before.logs.map(log => log.id));
     const fresh = game.logs.filter(log => log.id > lastId);
     const result: BattleCue[] = [];
+    const flips: CoinResult[] = fresh.filter(log => coinLogs.has(log.kind)).map(log => ({id: log.id, result: log.kind === 'LOG_PLAYER_FLIPS_HEADS' ? 'heads' : 'tails'}));
+    const coins: BattleCue[] = flips.length ? [{id: `coins:${flips[0].id}`, kind: 'coin', incoming: before.activePlayer !== me,
+      title: flips.length === 1 ? 'COIN FLIP' : 'COIN FLIPS', detail: 'Resolving the coin toss', flips}] : [];
     const eliminations = knockoutCues(before, game, fresh, me);
     for (const log of fresh) {
       if(log.rule){const r=log.rule;this.rules.push({id:`rule:${log.id}`,kind:'rule',incoming:r.player!==me,title:`${r.pokemon} · ${r.name}`,detail:r.message});}
@@ -165,10 +208,10 @@ export class BattleFeed {
         pokemon: pending.actor.active.card || undefined, target, damage, knockedOut,
         element: pending.actor.active.card?.types[0]});
       const rules=this.rules;this.rules=[];
-      return [...result.filter(cue => cue.kind === 'attack'), ...rules, ...eliminations, ...result.filter(cue => cue.kind !== 'attack')];
+      return [...coins, ...result.filter(cue => cue.kind === 'attack'), ...rules, ...eliminations, ...result.filter(cue => cue.kind !== 'attack')];
     }
     const rules=this.pending?[]:this.rules;if(!this.pending)this.rules=[];
-    return [...rules, ...eliminations, ...result];
+    return [...coins, ...rules, ...eliminations, ...result];
   }
 }
 
