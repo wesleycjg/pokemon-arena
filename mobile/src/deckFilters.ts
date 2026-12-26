@@ -16,6 +16,15 @@ export type DeckType='ALL'|typeof deckTypes[number]['id'];
 type Filters={inventory:Record<string,number>;kind:LibraryCard['kind'];type:DeckType;query:string;onlyDeck:boolean;counts:ReadonlyMap<string,number>};
 const aliases:Record<string,string>={LIGHTNING:'electric',DARK:'darkness',METAL:'steel',COLORLESS:'normal'};
 
+// Quantities must not rebuild the grid. Retain removed rows for this edit session
+// so a zero-count card stays under the user's finger and can be added back.
+export function deckEditMembership(cards:readonly string[],retained:readonly string[]=[]):string{
+ return JSON.stringify([...new Set([...retained,...cards])].sort());
+}
+export function deckEditCounts(membership:string):ReadonlyMap<string,number>{
+ return new Map((JSON.parse(membership) as string[]).map(id=>[id,0]));
+}
+
 export function filterDeckCards(cards:LibraryCard[],filters:Filters):LibraryCard[]{
  const {inventory,kind,type,query,onlyDeck,counts}=filters;
  const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);

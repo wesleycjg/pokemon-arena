@@ -7,17 +7,20 @@ import * as Crypto from 'expo-crypto';
 import {CardArt,typeColor} from './battle/visuals';
 import {CardFocus} from './battle/CardFocus';
 import {deckIssues,missingEvolutions,type LibraryCard} from './deckRules';
-import {deckTypes,filterDeckCards,type DeckType} from './deckFilters';
+import {deckEditCounts,deckEditMembership,deckTypes,filterDeckCards,type DeckType} from './deckFilters';
 import {loadDecks,saveDeck,type SavedDeck} from './deckStorage';
 import type {CardCatalog} from './cardCatalog';
 import {DeckGuide} from './DeckGuide';
 import {deckComposition} from './deckComposition';
 type Props={catalog:CardCatalog|null;catalogError?:string;reloadCatalog?:()=>void;syncStatus:string;canSelectDeck?:boolean;canTestDeck?:boolean;testDeck?:(deck:SavedDeck)=>Promise<boolean>;server:string;busy:boolean;selectDeck:(deck:SavedDeck)=>Promise<boolean>;close:()=>void;inventory:Record<string,number>;accountDecks?:SavedDeck[];saveAccountDeck?:(deck:SavedDeck,baseline?:SavedDeck|null)=>Promise<void>};
+const keepVisibleCards={minIndexForVisible:0};
+const cardKey=(card:LibraryCard)=>card.fullName;
 export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSelectDeck=true,canTestDeck=false,testDeck,server,busy,selectDeck,close,inventory,accountDecks,saveAccountDeck}:Props){
  const saveLock=useRef(false);
  const [assistant,setAssistant]=useState(false),[loan,setLoan]=useState(false);
  const usableInventory=useMemo(()=>loan?loanInventory(catalog?.cards||[]):inventory,[loan,catalog,inventory]);
  const [localSaved,setLocalSaved]=useState<SavedDeck[]>([]),[draft,setDraft]=useState<SavedDeck|null>(null),[baseline,setBaseline]=useState<SavedDeck|null>(null);
+ const [retainedCards,setRetainedCards]=useState<string[]>([]);
  const [query,setQuery]=useState(''),[kind,setKind]=useState<LibraryCard['kind']>('POKEMON'),[element,setElement]=useState<DeckType>('ALL'),[onlyDeck,setOnlyDeck]=useState(false),[inspect,setInspect]=useState<LibraryCard|null>(null),[error,setError]=useState(''),[saving,setSaving]=useState(false);
  const saved=accountDecks||localSaved;
  useEffect(()=>{let live=true;if(!accountDecks)void loadDecks().then(decks=>{if(live)setLocalSaved(decks);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[accountDecks]);
@@ -27,11 +30,13 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
  const composition=useMemo(()=>deckComposition(draft?.cards||[],catalog?.cards||[]),[draft,catalog]);
  const unownedInDraft=!loan&&draft?.cards.some(id=>!(inventory[id]>0));
  const issues=catalog&&draft?[...deckIssues(draft.cards,catalog.cards),...(!loan&&inventory&&[...counts].some(([id,n])=>n>(inventory[id]||0))?['Your deck includes cards you do not own.']:[])]:[],warnings=catalog&&draft?missingEvolutions(draft.cards,catalog.cards):[];
- const filtered=useMemo(()=>filterDeckCards(catalog?.cards||[],{inventory:usableInventory,kind,type:element,onlyDeck,counts,query}),[catalog,usableInventory,kind,element,onlyDeck,counts,query]);
+ const membership=onlyDeck?deckEditMembership(draft?.cards||[],retainedCards):'[]';
+ const filterCounts=useMemo(()=>deckEditCounts(membership),[membership]);
+ const filtered=useMemo(()=>filterDeckCards(catalog?.cards||[],{inventory:usableInventory,kind,type:element,onlyDeck,counts:filterCounts,query}),[catalog,usableInventory,kind,element,onlyDeck,filterCounts,query]);
  function clearFilters(){setQuery('');setElement('ALL');}
- function adjust(card:LibraryCard,delta:number){if(!draft)return;const cards=[...draft.cards],count=counts.get(card.fullName)||0;if(delta>0){const sameName=draft.cards.filter(id=>catalog?.cards.find(c=>c.fullName===id)?.name===card.name).length;if(cards.length>=60||(!card.basicEnergy&&sameName>=4)||count>=(usableInventory[card.fullName]||0))return;cards.push(card.fullName);}else{const i=cards.indexOf(card.fullName);if(i<0)return;cards.splice(i,1);}setDraft({...draft,cards});}
+ function adjust(card:LibraryCard,delta:number){if(!draft)return;const cards=[...draft.cards],count=counts.get(card.fullName)||0;if(delta>0){const sameName=draft.cards.filter(id=>catalog?.cards.find(c=>c.fullName===id)?.name===card.name).length;if(cards.length>=60||(!card.basicEnergy&&sameName>=4)||count>=(usableInventory[card.fullName]||0))return;cards.push(card.fullName);}else{const i=cards.indexOf(card.fullName);if(i<0)return;cards.splice(i,1);}if(onlyDeck)setRetainedCards(previous=>[...new Set([...previous,card.fullName])]);setDraft({...draft,cards});}
  async function persist(use=false){if(loan||saveLock.current||!draft||!draft.name.trim())return;saveLock.current=true;setSaving(true);setError('');try{const d={...draft,name:draft.name.trim()};if(saveAccountDeck){await saveAccountDeck(d,baseline);}else{await saveDeck(d);setLocalSaved(await loadDecks());}if(use){if(await selectDeck(d))close();else setError('The deck was saved, but could not be selected. Try again from the lobby.');}else{setDraft(null);}}catch(e){setError((e as Error).message);}finally{saveLock.current=false;setSaving(false);}}
- function create(name='My Kanto deck',cards:string[]=[],temporary=false){setLoan(temporary);setAssistant(false);setBaseline(null);setDraft({id:Crypto.randomUUID(),name,cards:[...cards]});setOnlyDeck(false);setKind('POKEMON');clearFilters();setError('');}
+ function create(name='My Kanto deck',cards:string[]=[],temporary=false){setLoan(temporary);setAssistant(false);setBaseline(null);setRetainedCards([]);setDraft({id:Crypto.randomUUID(),name,cards:[...cards]});setOnlyDeck(false);setKind('POKEMON');clearFilters();setError('');}
  async function startTest(){if(!draft||!testDeck||!canTestDeck||saveLock.current)return;saveLock.current=true;setSaving(true);try{if(await testDeck(draft))close();else setError('The test could not start. Check the room and try again.');}catch(e){setError((e as Error).message);}finally{saveLock.current=false;setSaving(false);}}
  const pageHeader=<>
   <View style={s.header}><View style={s.grow}><Text style={s.kicker}>KANTO COLLECTION</Text><Text style={s.title}>{assistant?'Deck assistant':loan?'Loan-card test':draft?'Build your deck':'Deck Builder'}</Text></View><Pressable onPress={close} accessibilityLabel="Close deck builder" style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
@@ -46,15 +51,16 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
    <Pressable accessibilityRole="button" onPress={()=>setAssistant(true)} style={s.primary}><Text style={s.primaryText}>Build around my favourites →</Text></Pressable>
    <DeckGuide/>
    <Text style={s.section}>Your decks</Text>{!saved.length&&<Text style={s.muted}>Your decks are saved with your trainer profile.</Text>}
-   {saved.map(d=><Pressable key={d.id} onPress={()=>{setLoan(false);setBaseline({...d,cards:[...d.cards]});setDraft({...d,cards:[...d.cards]});setOnlyDeck(true);clearFilters();}} style={s.saved}><View><Text style={s.savedName}>{d.name}</Text><Text style={s.muted}>{d.cards.length}/60 cards · {deckIssues(d.cards,catalog.cards).length?'Draft':'Ready to play'}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
+   {saved.map(d=><Pressable key={d.id} onPress={()=>{setLoan(false);setRetainedCards([...new Set(d.cards)]);setBaseline({...d,cards:[...d.cards]});setDraft({...d,cards:[...d.cards]});setOnlyDeck(true);clearFilters();}} style={s.saved}><View><Text style={s.savedName}>{d.name}</Text><Text style={s.muted}>{d.cards.length}/60 cards · {deckIssues(d.cards,catalog.cards).length?'Draft':'Ready to play'}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
    <Text style={s.section}>Remix a starter deck</Text>{catalog.starters.filter(d=>!inventory||d.cards.every(id=>(inventory[id]||0)>=d.cards.filter(c=>c===id).length)).map(d=><Pressable key={d.id} onPress={()=>create(`${d.name} remix`,d.cards)} style={s.saved}><Text style={s.savedName}>{d.name}</Text><Text style={s.arrow}>+</Text></Pressable>)}
   </ScrollView>:catalog&&draft?<FlatList
-   style={s.grow} data={filtered} keyExtractor={c=>c.fullName} numColumns={3}
+   key={draft.id} style={s.grow} data={filtered} extraData={counts} keyExtractor={cardKey} numColumns={3}
+   maintainVisibleContentPosition={keepVisibleCards} removeClippedSubviews={false}
    contentContainerStyle={s.grid} columnWrapperStyle={s.row} initialNumToRender={12} windowSize={5}
    keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
    ListHeaderComponent={<>{pageHeader}
    <View style={s.tools}>{loan&&<Text style={s.warning}>SOLO PRACTICE · {borrowed.reduce((n,c)=>n+c.count,0)} temporary loan cards · cannot save or earn badges</Text>}<TextInput value={draft.name} onChangeText={name=>setDraft({...draft,name})} maxLength={32} placeholder="Deck name" placeholderTextColor="#7890a6" style={s.name} accessibilityLabel="Deck name"/>
-   <View style={s.tally}><Text style={s.total}>{draft.cards.length}<Text style={s.muted}> / 60</Text></Text><Pressable onPress={()=>setOnlyDeck(!onlyDeck)} style={s.toggle}><Text style={s.toggleText}>{onlyDeck?'Browse owned cards':'Show my deck'}</Text></Pressable></View>
+   <View style={s.tally}><Text style={s.total}>{draft.cards.length}<Text style={s.muted}> / 60</Text></Text><Pressable onPress={()=>{setRetainedCards([...new Set(draft.cards)]);setOnlyDeck(!onlyDeck);}} style={s.toggle}><Text style={s.toggleText}>{onlyDeck?'Browse owned cards':'Show my deck'}</Text></Pressable></View>
    <TextInput accessibilityLabel="Search owned cards" value={query} onChangeText={setQuery} placeholder="Name, type or Pokédex number" autoCorrect={false} clearButtonMode="while-editing" placeholderTextColor="#7890a6" style={s.search}/>
    {!onlyDeck&&<View style={s.tabs}>{([['POKEMON','Pokémon'],['TRAINER','Trainers'],['ENERGY','Energy']] as const).map(([k,label])=><Pressable key={k} accessibilityRole="tab" accessibilityState={{selected:kind===k}} onPress={()=>{setKind(k);setElement('ALL');}} style={[s.tab,kind===k&&s.selectedTab]}><Text style={s.tabText}>{label}</Text></Pressable>)}</View>}
    {(onlyDeck||kind!=='TRAINER')&&<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.typeFilters}>
@@ -63,7 +69,6 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
    </ScrollView>}
    <View style={s.filterSummary}><Text style={s.muted}>{loan?'Test library · temporary cards':'Owned cards only'} · {filtered.length} {filtered.length===1?'result':'results'}</Text>{(!!query||element!=='ALL')&&<Pressable onPress={clearFilters} accessibilityLabel="Clear card filters" hitSlop={8}><Text style={s.clearFilters}>Clear filters ×</Text></Pressable>}</View>
    </View>
-   <View style={s.advice}><DeckGuide composition={composition}/><Text style={s.section}>Deck advice</Text>{advice.warnings.slice(0,4).map(text=><Text key={text} style={s.muted}>{text}</Text>)}{advice.swaps.map(swap=><Pressable key={swap.into} accessibilityRole="button" onPress={()=>{const cards=[...draft.cards],index=cards.indexOf(swap.out);if(index>=0){cards[index]=swap.into;setDraft({...draft,cards});}}} style={s.saved}><View style={s.grow}><Text style={s.body}>{swap.reason}</Text><Text style={s.muted}>{swap.out} → {swap.into}{loan?' · test cards':' · owned spare copy'}</Text></View><Text style={s.arrow}>↔</Text></Pressable>)}</View>
    </>}
    renderItem={({item:c})=>{
     const n=counts.get(c.fullName)||0,sameName=draft.cards.filter(id=>catalog.cards.find(x=>x.fullName===id)?.name===c.name).length,full=draft.cards.length>=60||(!c.basicEnergy&&sameName>=4)||n>=(usableInventory[c.fullName]||0);return <View style={s.card}><Pressable onPress={()=>setInspect(c)} accessibilityLabel={`Inspect ${c.name}`}><View style={s.art}><CardArt card={c} server={server}/></View><Text numberOfLines={1} style={s.cardName}>{c.name}</Text><Text style={[s.number,{color:typeColor(c.types[0])}]}>{inventory?`${inventory[c.fullName]||0} owned${loan&&n>(inventory[c.fullName]||0)?` · ${n-(inventory[c.fullName]||0)} loan`:''} · ${c.shiny?'Shiny':c.rarity||c.kind}`:c.kind}</Text></Pressable>
@@ -72,6 +77,7 @@ export function DeckBuilder({catalog,catalogError,reloadCatalog,syncStatus,canSe
    ListFooterComponent={<>
    {!!error&&<Pressable onPress={()=>setError('')} style={s.error}><Text accessibilityRole="alert" style={s.errorText}>{error}</Text></Pressable>}
    <View style={s.dock}>{unownedInDraft&&<Pressable accessibilityRole="button" onPress={()=>setDraft({...draft,cards:draft.cards.filter(id=>inventory[id]>0)})}><Text style={s.clearFilters}>Remove unowned cards from this draft</Text></Pressable>}<Text numberOfLines={2} style={issues.length?s.warning:s.ready}>{issues[0]||'60 cards · ready to play'}</Text>{!!warnings.length&&<Text numberOfLines={2} style={s.muted}>{warnings.join(' · ')}</Text>}<View style={s.actions}>{loan?<Pressable disabled={!canTestDeck||saving||busy||issues.length>0} onPress={()=>void startTest()} style={[s.primary,s.grow,(!canTestDeck||saving||busy||issues.length>0)&&s.disabled]}><Text style={s.primaryText}>{saving?'Starting…':canTestDeck?'Test against demo →':'Join a solo Quick Battle room to test'}</Text></Pressable>:<><Pressable disabled={saving||!draft.name.trim()} onPress={()=>void persist()} style={s.secondary}><Text style={s.tabText}>Save draft</Text></Pressable><Pressable disabled={saving||busy||issues.length>0||!draft.name.trim()} onPress={()=>void persist(canSelectDeck)} style={[s.primary,s.grow,(saving||busy||issues.length>0)&&s.disabled]}><Text style={s.primaryText}>{saving?'Saving…':canSelectDeck?'Use this deck →':'Save deck →'}</Text></Pressable></>}</View><Pressable style={s.toggle} onPress={()=>{setDraft(null);setLoan(false);setError('');}}><Text style={s.toggleText}>{loan?'Discard test plan & return':'Back to your decks'}</Text></Pressable></View>
+   <View style={s.advice}><DeckGuide composition={composition}/><Text style={s.section}>Deck advice</Text>{advice.warnings.slice(0,4).map(text=><Text key={text} style={s.muted}>{text}</Text>)}{advice.swaps.map(swap=><Pressable key={swap.into} accessibilityRole="button" onPress={()=>{const cards=[...draft.cards],index=cards.indexOf(swap.out);if(index>=0){cards[index]=swap.into;setDraft({...draft,cards});}}} style={s.saved}><View style={s.grow}><Text style={s.body}>{swap.reason}</Text><Text style={s.muted}>{swap.out} → {swap.into}{loan?' · test cards':' · owned spare copy'}</Text></View><Text style={s.arrow}>↔</Text></Pressable>)}</View>
    </>}/>:null}
   {!!inspect&&<CardFocus card={inspect} initialMode="card" server={server} reduceMotion={false} close={()=>setInspect(null)} context={`${inventory[inspect.fullName]||0} owned · ${counts.get(inspect.fullName)||0} in this deck`} canAttack={false} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/>}
  </SafeAreaView></Modal>;

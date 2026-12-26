@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {filterDeckCards} from '../src/deckFilters.ts';
+import {deckEditCounts,deckEditMembership,filterDeckCards} from '../src/deckFilters.ts';
 const card=(name,fullName,kind,types,dex,extra={})=>({name,fullName,kind,types,dex,...extra});
 const catalog=[
  card('Charmander','Charmander MEW','POKEMON',['FIRE'],4),
@@ -41,4 +41,18 @@ test('deck view combines filters with ownership, and fully used copies stay visi
  assert.deepEqual(names({onlyDeck:true,counts}),['Charmander MEW','Basic Fire Energy SVE']);
  assert.deepEqual(names({counts,type:'FIRE'}),['Charmander MEW']);
  assert.deepEqual(names({onlyDeck:true,counts,query:'energy'}),['Basic Fire Energy SVE']);
+});
+test('quantity edits keep card membership stable, including zero copies, without retaining cards in the saved deck',()=>{
+ const retained=['Charmander MEW','Pikachu MEW'],original=['Charmander MEW','Charmander MEW','Charmander MEW','Pikachu MEW'];
+ const two=['Charmander MEW','Charmander MEW','Pikachu MEW'],zero=['Pikachu MEW'];
+ const membership=deckEditMembership(original,retained);
+ assert.equal(deckEditMembership(two,retained),membership,'3 → 2 does not replace list data');
+ assert.equal(deckEditMembership(zero,retained),membership,'1 → 0 keeps the row available for undo');
+ const visible=names({onlyDeck:true,counts:deckEditCounts(deckEditMembership(zero,retained))});
+ assert.deepEqual(visible,['Charmander MEW','Pikachu MEW']);
+ assert.deepEqual(zero,['Pikachu MEW'],'display retention never inserts a removed card into the draft');
+ assert.deepEqual(names({onlyDeck:true,counts:deckEditCounts(deckEditMembership(zero))}),['Pikachu MEW'],'reopening uses only current deck cards');
+ assert.deepEqual(names({onlyDeck:true,counts:deckEditCounts(membership),inventory:{'Pikachu MEW':1}}),['Pikachu MEW'],'retention never bypasses ownership');
+ assert.deepEqual(names({onlyDeck:true,counts:deckEditCounts(membership),query:'electric'}),['Pikachu MEW'],'filters still apply');
+ assert.deepEqual(original,['Charmander MEW','Charmander MEW','Charmander MEW','Pikachu MEW']);
 });
