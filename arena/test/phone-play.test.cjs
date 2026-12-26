@@ -29,6 +29,8 @@ test('authenticated phone-only entry, practice, gyms, reconnect, replay and two-
  assert.ok(phone.state.game.players.find(p=>p.id===id).hand.length);
  const opponent=phone.state.game.players.find(p=>p.id!==id);assert.equal(opponent.hand,undefined);assert.equal(opponent.deck,undefined);assert.equal(typeof opponent.deckCount,'number');assert.equal(typeof opponent.prizes,'number');
  assert.ok((await rpc(phone,'concede')).ok);const practice=room.match;
+ assert.equal(phone.state.game.ending.kind,'concession');assert.deepEqual(phone.state.insights.ending,phone.state.game.ending);
+ const ending=phone.state.game.ending;phone.disconnect();phone=await client();assert.ok((await rpc(phone,'resume',{code:created.code,token:created.token})).ok);assert.deepEqual(phone.state.game.ending,ending);
  assert.ok((await rpc(phone,'rematch')).ok);await until(()=>room.match!==practice);assert.notEqual(room.players[1].demoDeckId,demoDeck);assert.equal(phone.state.presentation,'phone');
  assert.ok((await rpc(phone,'concede')).ok);assert.ok((await rpc(phone,'lobby')).ok);
  assert.ok((await rpc(phone,'challenge',{id:'boulder',revision:room.revision,requestId:randomUUID()})).ok);await until(()=>phone.state.players[1]?.ready);
@@ -42,13 +44,14 @@ test('authenticated phone-only entry, practice, gyms, reconnect, replay and two-
  finishTurn(room.match);const attack={type:'attack',name:'Steady Firebreathing',revision:room.revision,requestId:randomUUID()};assert.ok((await rpc(phone,'move',attack)).ok);
  for(let i=0;i<10&&room.match.view().phase!=='FINISHED';i++){const move=chooseDemoMove(room.match.view(id),id);assert.ok((await rpc(phone,'move',{...move,revision:room.revision,requestId:randomUUID()})).ok);}
  assert.ok((await rpc(phone,'move',attack)).ok);await until(()=>phone.state.challenge?.result);assert.equal(phone.state.challenge.result.badgeAwarded,true);assert.equal(store.gymProgress('test-ash').badges.length,1);
+ assert.equal(phone.state.game.ending.kind,'no-pokemon');assert.equal(room.match.insights.finished.events.filter(e=>e.kind==='finish').length,1);
  assert.ok((await rpc(phone,'rematch')).ok);await until(()=>room.match!==gymMatch);assert.equal(phone.state.challenge.id,'boulder');assert.equal(phone.state.players[1].deckName,'Boulder Brawlers');
  assert.ok((await rpc(phone,'concede')).ok);assert.equal(phone.state.challenge.result.outcome,'conceded');assert.equal(store.gymProgress('test-ash').badges.length,1);
  assert.ok((await rpc(phone,'lobby')).ok);assert.ok((await rpc(phone,'challenge',{id:null,revision:room.revision,requestId:randomUUID()})).ok);assert.ok((await rpc(phone,'demo',{enabled:false})).ok);
  const second=await client(),joined=await rpc(second,'join',{code:created.code,name:'Test Misty',deck:'tide',joinKey:randomUUID(),profileToken:b.token});assert.ok(joined.ok);assert.equal(second.state.presentation,'phone');assert.equal(second.state.hostOnline,false);
  assert.ok((await rpc(phone,'ready')).ok);assert.ok((await rpc(second,'ready')).ok);assert.equal(room.match.gym,undefined);
  for(const s of [phone,second]){assert.ok(s.state.game.players.find(p=>p.id===s.state.playerId).hand);assert.equal(s.state.game.players.find(p=>p.id!==s.state.playerId).hand,undefined);}
- assert.ok((await rpc(second,'concede')).ok);const humans=room.match;assert.ok((await rpc(phone,'rematch')).ok);assert.equal(room.match,humans,'both humans must agree');assert.ok((await rpc(second,'rematch')).ok);assert.notEqual(room.match,humans);
+ assert.ok((await rpc(second,'concede')).ok);assert.deepEqual(phone.state.game.ending,second.state.game.ending);const humans=room.match;assert.ok((await rpc(phone,'rematch')).ok);assert.equal(room.match,humans,'both humans must agree');assert.ok((await rpc(second,'rematch')).ok);assert.notEqual(room.match,humans);assert.equal(room.match.view().ending,null);
  assert.ok((await rpc(phone,'concede')).ok);assert.ok((await rpc(phone,'lobby')).ok);assert.ok((await rpc(second,'leave')).ok);assert.ok((await rpc(phone,'leave')).ok);assert.equal(arena.rooms.rooms.has(created.code),false,'empty phone rooms release capacity');
  assert.deepEqual(existingData(store),before,'no cards, packs, balances, saved decks, profile or session changes');
  const tv=await client();const hosted=await rpc(tv,'host');assert.ok(hosted.ok);assert.equal(tv.state.presentation,'tv');assert.equal(tv.state.role,'host');

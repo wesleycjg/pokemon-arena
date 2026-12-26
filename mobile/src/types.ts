@@ -1,4 +1,4 @@
-import type {MatchReport} from './insights';
+import type {MatchReport,MatchEnding} from './insights';
 import type {LeagueSeries} from './league';
 import type {Challenge} from './gym';
 export type Card = {
@@ -18,7 +18,7 @@ export type ChoiceValue = number | Target | {index:number;name:string} | {from?:
 export type Choice = { value: ChoiceValue; label: string; card?: Card | null };
 export type Prompt = { id: number; type: string; message: string; min: number; max: number;
   allowCancel: boolean; differentTypes?:boolean;options: Choice[]; cards: Card[]; cost: string[] };
-export type Game = { phase: string; format?:string;stadium?:Card|null;turn: number; activePlayer: number; winner: number | 'draw' | null;
+export type Game = { phase: string; format?:string;stadium?:Card|null;turn: number; activePlayer: number; winner: number | 'draw' | null;ending?:MatchEnding|null;
   legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[];benchAttacks?:{slot:number;name:string}[];canUseStadium?:boolean;powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string; rule?:RuleNotice; draw?: {player:number; count:number; source?:string}}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean; presentation?: 'tv' | 'phone';

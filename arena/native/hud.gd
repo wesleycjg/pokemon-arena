@@ -179,6 +179,9 @@ func battle():
 				if p.playerId == room.series.winner: title = str(p.name)+" takes the series!"
 		panel(Rect2(350,280,1220,150),Color("081a2be8"))
 		centered(title,370,42 if title.length()>24 else 67,gold)
+		var ending = game.get("ending")
+		var ending_text = str(ending.get("text", "")) if ending is Dictionary else "The ending reason was not recorded for this match."
+		draw_multiline_string(font,Vector2(390,400),ending_text,HORIZONTAL_ALIGNMENT_CENTER,1140,20,2,pale)
 		var gym = room.get("challenge")
 		if gym:
 			var result = gym.get("result")

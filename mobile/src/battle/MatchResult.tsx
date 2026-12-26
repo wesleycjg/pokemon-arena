@@ -1,5 +1,5 @@
 import {MatchInsightsPanel} from '../MatchInsightsPanel';
-import type {MatchReport} from '../insights';
+import {endingText,type MatchReport} from '../insights';
 import {seriesScore,type LeagueSeries} from '../league';
 import {useEffect, useState} from 'react';
 import {AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
@@ -14,6 +14,7 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
   replay: () => void; exit: () => void; close: () => void;
 }) {
   const outcome = matchOutcome(game, me);
+  const ending=game.ending||report?.ending,reason=endingText(ending);
   const [progress] = useState(() => new Animated.Value(0));
   const [presented, setPresented] = useState(false);
   useEffect(() => {
@@ -24,12 +25,12 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
   const title = outcome?.title, subtitle = outcome?.subtitle;
   useEffect(() => {
     if (!visible || !presented || !title) return;
-    AccessibilityInfo.announceForAccessibility(`${title}. ${subtitle} Replay or exit.`);
+    AccessibilityInfo.announceForAccessibility(`${title}. ${subtitle} ${reason} Replay or exit.`);
     progress.setValue(reduceMotion ? 1 : 0);
     const animation = Animated.timing(progress, {toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false});
     animation.start();
     return () => animation.stop();
-  }, [visible, presented, title, subtitle, progress, reduceMotion]);
+  }, [visible, presented, title, subtitle, reason, progress, reduceMotion]);
   if (!outcome) return null;
   const accent = outcome.kind === 'win' ? colors.gold : outcome.kind === 'loss' ? colors.red : colors.cyan;
   return <Modal visible={visible && presented} animationType="fade" onRequestClose={close}>
@@ -51,6 +52,7 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
         </View>
         <Animated.View style={{alignItems: 'center', gap: 12, opacity: progress, transform: [{translateY: reduceMotion ? 0 : progress.interpolate({inputRange: [0, 1], outputRange: [30, 0]})}]}}>
           <Text style={[styles.title, {color: accent}]}>{series?.state==='finished'?(series.winner===me?'LEAGUE WINNER':'SERIES COMPLETE'):outcome.title}</Text><Text style={styles.subtitle}>{outcome.subtitle}</Text>
+          <View style={styles.reason}><Text style={styles.eyebrow}>WHY THE MATCH ENDED</Text><Text style={styles.reasonTitle}>{ending?.title||'Match complete'}</Text><Text style={styles.caption}>{reason}</Text></View>
           <Text style={styles.caption}>{practice?'Temporary cards · no badges or records. Returning to the lobby restores your owned deck.':outcome.kind === 'win' ? 'Your deck. Your victory.' : outcome.kind === 'loss' ? 'Shuffle up. Your next win is waiting.' : 'One more round to settle it.'}</Text>
         </Animated.View>
         <View style={styles.actions}>
@@ -60,7 +62,7 @@ export function MatchResult({practice=false,challenge,series,report,game, me, vi
           {series?.state!=='finished'&&<ActionButton title={waiting ? 'Waiting for your opponent…' : series?'Next round':challenge?'Rematch Brock':'Replay'} disabled={disabled || waiting} onPress={replay}/>}
           {waiting && <Text style={styles.caption}>The next match starts when both players choose Replay.</Text>}
           <ActionButton title="Exit to lobby" secondary disabled={disabled} onPress={exit}/>
-          {report&&<MatchInsightsPanel report={report} me={me}/>}
+          {report&&<MatchInsightsPanel report={report} me={me} showEnding={false}/>}
           <Pressable accessibilityRole="button" onPress={close} style={styles.review}><Text style={styles.caption}>Review the final board</Text></Pressable>
         </View>
       </ScrollView>
@@ -77,5 +79,6 @@ const styles = StyleSheet.create({
   symbol: {fontSize: 86, fontWeight: '900'}, spark: {position: 'absolute', width: 7, height: 16, borderRadius: 3},
   title: {fontSize: 44, fontWeight: '900', letterSpacing: 3}, subtitle: {color: colors.white, fontSize: 20, textAlign: 'center', fontWeight: '700'},
   caption: {color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center'}, actions: {alignSelf: 'stretch', gap: 12, marginTop: 20},
+  reason:{alignSelf:'stretch',padding:18,gap:8,borderWidth:1,borderColor:colors.line,borderRadius:12,backgroundColor:colors.panel,alignItems:'center'},reasonTitle:{color:colors.white,fontSize:18,fontWeight:'800',textAlign:'center'},
   review: {minHeight: 44, justifyContent: 'center'}, error: {color: '#ffb6bc', fontSize: 14, textAlign: 'center'},
 });

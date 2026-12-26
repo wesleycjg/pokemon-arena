@@ -14,8 +14,9 @@ class MatchInsights {
  }
  observe(game){const current=game.players.map(p=>({id:p.id,n:p.prizes}));if(this.prizes&&game.phase!=='SETUP')for(const p of current){const old=this.prizes.find(x=>x.id===p.id);if(old&&old.n>p.n)this.event({kind:'prize',player:p.id,amount:old.n-p.n,turn:game.turn});}this.prizes=current;}
  report(matchId,game,practice=false){if(game.phase!=='FINISHED')return null;if(this.finished)return this.finished;
+  if(game.ending)this.event({kind:'finish',turn:game.turn,player:this.players.find(p=>p.id===game.winner)?.id||this.players[0]?.id,name:game.ending.text});
   const ranked=this.events.filter(e=>['damage','knockout','prize','evolve'].includes(e.kind)).sort((a,b)=>((b.kind==='knockout'?500:b.kind==='prize'?300:0)+(b.amount||0))-((a.kind==='knockout'?500:a.kind==='prize'?300:0)+(a.amount||0))||b.id-a.id).slice(0,3).sort((a,b)=>a.id-b.id);
-  this.finished={version:1,matchId,practice,winner:game.winner,turns:game.turn,players:this.players.map(p=>({...p,recommendation:p.passes>=3?'Several turns ended without an attack. Try more Energy search or draw support, then test the revised deck.':p.knockouts===0?'Your deck took no knockouts. Check that your evolution chains and attack Energy costs work together.':'Keep the attackers that earned your knockouts. Test one Trainer swap to improve draw or recovery.'})),highlights:ranked,events:[...this.events],truncated:this.next>256};return this.finished;
+  this.finished={version:1,matchId,practice,winner:game.winner,turns:game.turn,...(game.ending?{ending:game.ending}:{}),players:this.players.map(p=>({...p,recommendation:p.passes>=3?'Several turns ended without an attack. Try more Energy search or draw support, then test the revised deck.':p.knockouts===0?'Your deck took no knockouts. Check that your evolution chains and attack Energy costs work together.':'Keep the attackers that earned your knockouts. Test one Trainer swap to improve draw or recovery.'})),highlights:ranked,events:[...this.events],truncated:this.next>256};return this.finished;
  }
 }
 function summary(report){if(!report)return null;const {events,...result}=report;return result;}

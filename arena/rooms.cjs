@@ -158,7 +158,7 @@ class Rooms {
     if (identity.player.requests.size > 200) identity.player.requests.delete(identity.player.requests.keys().next().value);
     this.completeResults(room);
   }
-  completeResults(room){this.completeChallenge(room);this.completeLeague(room);const match=room.match;if(!match||match.reportSaved)return;
+  completeResults(room){room.match?.captureEnding();this.completeChallenge(room);this.completeLeague(room);const match=room.match;if(!match||match.reportSaved)return;
     const report=match.insights.report(match.id,match.view(),!!match.training);if(!report)return;
     if(this.collections&&!match.training)Insights.saveReport(this.collections,report,room.players.filter(p=>!p.isDemo&&p.profileId));
     match.reportSaved=true;

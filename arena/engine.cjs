@@ -1,4 +1,5 @@
 const {MatchInsights}=require('./insights.cjs');
+const {matchEnding}=require('./match-ending.cjs');
 const C = require('../packages/common/dist/cjs');
 const { baseSets, exSets } = require('../packages/sets/dist/cjs');
 const { randomInt,randomUUID } = require('node:crypto');
@@ -127,6 +128,12 @@ class Match {
 
   get state() { return this.store.state; }
 
+  captureEnding() {
+    if(this.ending||this.state.phase!==C.GamePhase.FINISHED)return;
+    this.ending=matchEnding(this.state,this.concededBy);
+    this.store.log(this.state,C.GameLog.LOG_TEXT,{text:`Match ended: ${this.ending.text}`});
+  }
+
   concede(playerId) {
     if (this.state.phase === C.GamePhase.FINISHED) return;
     const player = this.state.players.find(p => p.id === playerId);
@@ -140,6 +147,7 @@ class Match {
     this.state.phase = C.GamePhase.FINISHED;
     this.state.winner = opponentIndex;
     this.store.log(this.state, C.GameLog.LOG_GAME_FINISHED_WINNER, {name: this.state.players[opponentIndex].name});
+    this.captureEnding();
   }
 
   settle() {
@@ -221,6 +229,7 @@ class Match {
       else throw new Error('Unknown move.');
     }
     this.settle();
+    this.captureEnding();
     if(input.type==='pass')this.insights?.event({kind:'pass',turn:this.state.turn,player:playerId});
     this.insights?.observe(this.view());
   }
@@ -269,7 +278,7 @@ class Match {
     // Explicit projection: never serialize the engine state or its cardNames lookup.
     const s = this.state;
     return { phase: C.GamePhase[s.phase], format:s.rules.formatName,stadium:cardView(C.StateUtils.getStadiumCard(s)), turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
-      winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null,
+      winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null, ending:this.ending||null,
       players: s.players.map(p => ({ id: p.id, name: p.name,
         active: slotView(p.active), bench: p.bench.map(slotView),
         handCount: p.hand.cards.length, deckCount: p.deck.cards.length, prizes: p.getPrizeLeft(),
