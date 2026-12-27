@@ -2,18 +2,19 @@ const Insights=require('./insights.cjs');
 const League=require('./league.cjs');
 const { randomInt, randomUUID } = require('node:crypto');
 const { Match, DECKS, validateDeck } = require('./engine.cjs');
-const { nextDemoDeck, DEMO_DECKS } = require('./demo-decks.cjs');
-const { GYMS } = require('./gym-progress.cjs');
+const { nextDemoDeck } = require('./demo-decks.cjs');
+const {gymDeck}=require('./gym-decks.cjs');
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Rooms {
   constructor({collections=null,demoRandom=randomInt}={}) { this.rooms = new Map();this.collections=collections;this.demoRandom=demoRandom; }
   prepareDemoDeck(room, player) {
-    const deck=room.challenge?DEMO_DECKS.find(d=>d.id===room.challenge.deckId):nextDemoDeck(room.demoRotation ||= {},this.demoRandom);
+    const deck=room.challenge?gymDeck(room.challenge.deckId):nextDemoDeck(room.demoRotation ||= {},this.demoRandom);
     player.deck='custom';player.demoDeckId=deck.id;
     player.customDeck={name:deck.name,cards:deck.cards.slice()};player.demoDeckPending=true;
   }
   startMatch(room) {
+    if(room.challenge){const human=room.players.find(p=>!p.isDemo);if(!human?.profileId||!this.collections?.gymProgress(human.profileId).gyms.some(g=>g.id===room.challenge.id&&g.available))throw Error('This gym is not open for this trainer. Complete the expedition first.');}
     room.players.forEach(p=>this.verifyDeck(p,room));
     for(const player of room.players)if(player.isDemo&&!player.demoDeckPending)this.prepareDemoDeck(room,player);
     const match=new Match(room.players);
@@ -286,8 +287,8 @@ class Rooms {
     if(input.revision!==room.revision)throw Error('The room changed. Please choose again.');
     if(room.testDeck)throw Error('Exit the test deck before entering a gym.');
     if(room.seriesId)throw Error('Close the series before entering a gym.');
-    const gym=input.id===null?null:GYMS.find(g=>g.id===input.id&&g.available);
-    if(input.id!==null&&!gym)throw Error('This gym is not open yet.');
+    const gym=input.id===null?null:this.collections.gymProgress(identity.player.profileId).gyms.find(g=>g.id===input.id&&g.available);
+    if(input.id!==null&&!gym)throw Error('This gym is not open for this trainer. Complete its expedition first.');
     if(room.players.some(p=>p!==identity.player&&!p.isDemo))throw Error('Gym challenges are solo. Keep Quick Battle for two trainers.');
     const previous=room.challenge;
     if((previous?.id||null)!==(gym?.id||null)){

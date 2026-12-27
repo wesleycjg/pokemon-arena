@@ -9,25 +9,28 @@ import {GymBadge,badgeStyle} from './GymBadge';
 import {CardArt} from './battle/visuals';
 import {CutPanel} from './CutPanel';
 import {theme,ui} from './theme';
+import {ExpeditionPanel} from './ExpeditionPanel';
 
 export function GymChallenge({collection,room,connected,busy,error,choose,close}:{collection:CollectionController;room:Room|null;connected:boolean;busy:boolean;error:string|null;choose:(id:string)=>Promise<boolean>;close:()=>void}){
  const progress=collection.profile?.gym,gyms=progress?.gyms||[],badges=progress?.badges||[];
  const [choice,setChoice]=useState<GymPageChoice|null>(null),scroll=useRef<ComponentRef<typeof ScrollView>>(null);
  const page=gymChallengeView(progress,collection.profile?.id,choice),gym=page.selected;
+ const route=collection.profile?.expedition?.routes.find(r=>r.to===gym?.id);
  const art=gym?gymJourneyArt[gym.id]:null,accent=gym?badgeStyle(gym.id).accent:theme.mint;
  const blocked=gymEntry(room,connected,collection.profile?.id,collection.online);
- const aces=gym?.id==='boulder'?['Onix','Machamp','Hitmonchan'].flatMap(name=>{const card=collection.catalog?.cards.find(c=>c.name===name&&!c.shiny);return card?[card]:[];}):[];
+ const aces=(gym?.id==='boulder'?['Onix','Machamp','Hitmonchan']:gym?.id==='cascade'?['Starmie','Golduck','Seaking']:[]).flatMap(name=>{const card=collection.catalog?.cards.find(c=>c.name===name&&!c.shiny);return card?[card]:[];});
  useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[page.progressKey]);
  function inspect(id:string){setChoice({progressKey:page.progressKey,id});scroll.current?.scrollTo({y:0,animated:false});}
  const disabled=busy||!!blocked||!page.canChallenge;
  return <Modal visible animationType="slide" onRequestClose={close}><SafeAreaView style={s.screen}>
-  <View style={s.header}><View style={ui.grow}><Text style={ui.label}>YOUR KANTO JOURNEY</Text><Text style={s.heading}>Gym Challenge</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close gym challenge" disabled={busy} onPress={close} style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
+  <View style={s.header}><View style={ui.grow}><Text style={ui.label}>YOUR KANTO JOURNEY</Text><Text style={s.heading}>{collection.profile?.expedition?'Kanto Expedition':'Gym Challenge'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close gym challenge" disabled={busy} onPress={close} style={s.close}><Text style={s.cross}>×</Text></Pressable></View>
   <ScrollView ref={scroll} contentContainerStyle={s.content}>
    <Text style={ui.body}>{page.next?`${page.earnedIds.length?'Your journey continues.':'Your journey begins.'} Next stop: ${page.next.city}, with ${page.next.leader}. Earned badges stay in your cabinet, and you can revisit completed gyms below.`:page.kind==='complete'?'All eight Kanto badges earned. Revisit a gym for another battle whenever you like.':'Connect to load your Gym Challenge journey and saved badges.'}</Text>
    <View style={ui.row}><Text style={s.total}>{page.earnedIds.length}<Text style={ui.body}> / {page.total} badges</Text></Text><View style={ui.grow}/><Text style={ui.label}>{collection.online?'SAVED TO YOUR PROFILE':'SAVED ON THIS IPHONE'}</Text></View>
    {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+   {!!route&&<ExpeditionPanel key={`${collection.profile?.id}:${route.id}`} collection={collection} route={route} choose={choose}/>}
    {gym&&<CutPanel style={s.feature} fill="#253849" accent={accent}>
-    <View style={s.featureHeading}><Text style={[ui.label,{color:accent}]}>{page.earned?page.heading:page.isNext?page.heading:page.canChallenge?'GYM CHALLENGE':'GYM PREVIEW · COMING LATER'}</Text>
+    <View style={s.featureHeading}><Text style={[ui.label,{color:accent}]}>{page.earned?page.heading:page.isNext?page.heading:page.canChallenge?'GYM CHALLENGE':gym.contentReady?'EXPEDITION · GYM LOCKED':'GYM PREVIEW · COMING LATER'}</Text>
      <View style={ui.row}><GymBadge id={gym.id} size={62} earned={page.earned}/><View style={ui.grow}><Text style={[ui.label,{color:accent,letterSpacing:1}]}>{badgeStyle(gym.id).type.toUpperCase()} · {gym.city.toUpperCase()}</Text><Text style={s.heading}>{gym.badge} Badge</Text></View></View>
     </View>
     {art&&<View style={s.scene}>
@@ -43,7 +46,7 @@ export function GymChallenge({collection,room,connected,busy,error,choose,close}
       {!!blocked&&<Text style={s.hint}>{blocked}</Text>}
       {busy&&<View style={ui.row}><ActivityIndicator color={theme.mint}/><Text style={ui.body}>Preparing your challenge…</Text></View>}
       <Pressable accessibilityRole="button" disabled={disabled} onPress={()=>void choose(gym.id)} style={[ui.button,disabled&&ui.disabled]}><Text style={ui.buttonText}>{page.earned?`Rematch ${gym.leader} →`:room?.challenge?.id===gym.id?`Continue ${gym.badge} Challenge →`:`Prepare ${gym.badge} Challenge →`}</Text></Pressable>
-     </>:<View style={s.coming}><Text style={[ui.label,{color:accent}]}>COMING LATER</Text><Text style={s.hint}>{gym.leader}’s battle isn’t available yet.{page.completed.length?' You can revisit your completed gyms while the next challenge is being prepared.':' This stop is a preview of the Kanto journey.'}</Text></View>}
+     </>:<View style={s.coming}><Text style={[ui.label,{color:accent}]}>{gym.contentReady?'COMPLETE YOUR EXPEDITION':'COMING LATER'}</Text><Text style={s.hint}>{gym.contentReady?`${gym.leader}’s team is ready. Reach ${gym.city} on your own expedition to unlock the challenge. Your previous gym rematches stay open.`:`${gym.leader}’s battle isn’t available yet. This stop is a preview of the Kanto journey.`}</Text></View>}
      {!page.isNext&&page.next&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>inspect(page.next!.id)} style={[ui.button,ui.secondary]}><Text style={[ui.buttonText,ui.secondaryText]}>Next stop · {page.next.leader} →</Text></Pressable>}
     </View>
    </CutPanel>}
@@ -53,9 +56,9 @@ export function GymChallenge({collection,room,connected,busy,error,choose,close}
     </Pressable>)}
    </View>}
    <Text style={s.heading}>The Kanto trail</Text>
-   <View style={s.trail}>{gyms.map((stop,i)=>{const earned=page.earnedIds.includes(stop.id),next=page.next?.id===stop.id,selected=gym?.id===stop.id;return <Pressable key={stop.id} accessibilityRole="button" accessibilityState={{selected,disabled:busy}} accessibilityLabel={`${stop.leader}, ${stop.city}. ${earned?'Badge earned. Revisit gym.':next?'Your next stop.':'View gym.'} ${!stop.available?'Battle coming later.':''}`} disabled={busy} onPress={()=>inspect(stop.id)} style={[s.stop,selected&&{borderColor:badgeStyle(stop.id).accent},busy&&ui.disabled]}>
+   <View style={s.trail}>{gyms.map((stop,i)=>{const earned=page.earnedIds.includes(stop.id),next=page.next?.id===stop.id,selected=gym?.id===stop.id;return <Pressable key={stop.id} accessibilityRole="button" accessibilityState={{selected,disabled:busy}} accessibilityLabel={`${stop.leader}, ${stop.city}. ${earned?'Badge earned. Revisit gym.':next?'Your next stop.':'View gym.'} ${!stop.available?stop.contentReady?'Complete your expedition to unlock.':'Battle coming later.':''}`} disabled={busy} onPress={()=>inspect(stop.id)} style={[s.stop,selected&&{borderColor:badgeStyle(stop.id).accent},busy&&ui.disabled]}>
     <GymBadge id={stop.id} size={62} earned={earned} muted={!earned&&!stop.available}/>
-    <View style={[ui.grow,{gap:4}]}><Text style={[ui.label,{color:badgeStyle(stop.id).accent,letterSpacing:1}]}>{String(i+1).padStart(2,'0')} · {badgeStyle(stop.id).type.toUpperCase()}</Text><Text style={s.stopTitle}>{stop.city}</Text><Text style={s.hint}>{stop.leader} · {stop.badge} Badge</Text><Text style={[ui.label,{color:earned?theme.yellow:next?theme.mint:theme.muted,letterSpacing:1}]}>{earned?'EARNED · REVISIT':next?stop.available?'NEXT CHALLENGE':'NEXT STOP · COMING LATER':stop.available?'CHALLENGE OPEN':'COMING LATER'}</Text></View>
+    <View style={[ui.grow,{gap:4}]}><Text style={[ui.label,{color:badgeStyle(stop.id).accent,letterSpacing:1}]}>{String(i+1).padStart(2,'0')} · {badgeStyle(stop.id).type.toUpperCase()}</Text><Text style={s.stopTitle}>{stop.city}</Text><Text style={s.hint}>{stop.leader} · {stop.badge} Badge</Text><Text style={[ui.label,{color:earned?theme.yellow:next?theme.mint:theme.muted,letterSpacing:1}]}>{earned?'EARNED · REVISIT':next?stop.available?'NEXT CHALLENGE':stop.contentReady?'EXPEDITION · GYM LOCKED':'NEXT STOP · COMING LATER':stop.available?'CHALLENGE OPEN':stop.contentReady?'EXPEDITION · GYM LOCKED':'COMING LATER'}</Text></View>
    </Pressable>;})}</View>
    <Text style={s.heading}>Trophy cabinet</Text><Text style={ui.body}>Your badges stay with your trainer profile. Quick Battles and practice matches do not award gym badges.</Text>
    <View style={s.cabinet}>{gyms.map(stop=>{const badge=badges.find(b=>b.id===stop.id);return <View key={stop.id} style={[s.trophy,badge&&{borderColor:badgeStyle(stop.id).accent}]}><GymBadge id={stop.id} size={104} earned={!!badge} muted={!badge} label={`${stop.badge} Badge, ${badge?'earned':'not earned'}`}/><Text style={s.trophyName}>{stop.badge}</Text><Text style={[ui.label,{color:badgeStyle(stop.id).accent,letterSpacing:1}]}>{badgeStyle(stop.id).type.toUpperCase()}</Text><Text style={s.date}>{badge?new Date(badge.earnedAt).toLocaleDateString():'Not earned'}</Text></View>;})}</View>

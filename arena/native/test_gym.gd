@@ -23,6 +23,10 @@ func _initialize():
 	main.room = {"challenge":null}
 	main.apply_venue()
 	assert(main.stadium.selected == "seafoam")
+	main.room = {"challenge":{"id":"cascade","badge":"Cascade","leader":"Misty","venue":"cerulean"}}
+	main.apply_venue()
+	assert(main.stadium.selected == "cerulean")
+	assert(hud.venue_caption.contains("CASCADE BADGE CHALLENGE · MISTY"))
 	main.room = {"challenge":null,"testDeck":{"mode":"loan"}}
 	main.apply_venue()
 	assert(main.stadium.selected == "seafoam")

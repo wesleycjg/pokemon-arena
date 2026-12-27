@@ -130,10 +130,10 @@ func lobby():
 	var gym = room.get("challenge")
 	panel(Rect2(70,210,585,605),Color("19253bef"))
 	text("POKÉMON ARENA",Vector2(110,265),20,gold)
-	text("Best" if room.get("series") else "Loan" if training else "Boulder" if gym else "A new way",Vector2(110,355),58)
+	text("Best" if room.get("series") else "Loan" if training else str(gym.badge) if gym else "A new way",Vector2(110,355),58)
 	text("of" if room.get("series") else "deck" if training else "Badge" if gym else "to play",Vector2(110,432),67)
 	text("three." if room.get("series") else "practice" if training else "Challenge" if gym else "together.",Vector2(110,509),58,gold)
-	text("Temporary cards · no progress" if training else "Brock · Boulder Brawlers" if gym else "Collect. Build. Battle.",Vector2(110,570),25,muted)
+	text("Temporary cards · no progress" if training else str(gym.leader)+" · "+str(gym.get("deckName","Gym team")) if gym else "Collect. Build. Battle.",Vector2(110,570),25,muted)
 	for i in range(2):
 		var p = room.players[i] if i < room.players.size() else {}
 		var y = 660+i*80
@@ -187,7 +187,7 @@ func battle():
 			var result = gym.get("result")
 			var caption = "Confirming challenge result…"
 			if result:
-				caption = "Boulder Badge earned!" if result.badgeAwarded else "Challenge won · badge already earned" if result.outcome=="win" else "No badge awarded · rematch Brock on your phone"
+				caption = str(gym.badge)+" Badge earned!" if result.badgeAwarded else "Challenge won · badge already earned" if result.outcome=="win" else "No badge awarded · rematch "+str(gym.leader)+" on your phone"
 			panel(Rect2(500,435,920,90),Color("081a2be8"))
 			centered(caption,491,28,gold)
 	if room.get("series"):

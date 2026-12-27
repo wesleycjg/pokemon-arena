@@ -25,7 +25,7 @@ export function mountGymGallery(root,{onClose=()=>{},reduced=false}={}){
   const g=gymArt(id),current=++version;selected=g.id;picker.value=g.id;type.textContent=`${g.type.toUpperCase()} · ${g.badge.toUpperCase()} BADGE`;name.textContent=g.name;city.textContent=`${g.city} Gym`;description.textContent=g.description;
   badge.src=g.badgeImage;badge.alt=`${g.badge} Badge · ${g.type}`;
   scenery.setScene(g.id);scenery.setPaused(false);
-  status.textContent=g.id==='boulder'?'Boulder Challenge is available in the app. This gallery is a preview.':'Artwork preview · this gym challenge is still in development.';
+  status.textContent=g.id==='boulder'?'Boulder Challenge is available in the app. This gallery is a preview.':g.id==='cascade'?'Misty’s challenge opens after your Cerulean expedition. Check your private journey in the app.':'Artwork preview · this gym challenge is still in development.';
   loading.hidden=false;loading.textContent='Loading artwork…';let pending=2,failed=false;
   function finished(ok){if(current!==version)return;failed||=!ok;if(--pending>0)return;loading.hidden=!failed;if(failed)loading.textContent='Some artwork could not load. Try this gym again when connected.';else scenery.setup();}
   for(const [image,src] of [[background,g.background],[portrait,g.portrait]]){image.hidden=false;image.onload=()=>finished(true);image.onerror=()=>{if(current!==version)return;image.hidden=true;finished(false);};image.src=src;}

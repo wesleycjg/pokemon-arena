@@ -6,6 +6,7 @@ import {normaliseServer} from './useArena';
 import type {SavedDeck} from './deckStorage';
 import {LAST_COLLECTION_SERVER,collectionOrigin,profileStorageKey} from './collectionConnection';
 import type {Collection,Receipt,Pack} from './collectionModel';
+import type {ExpeditionReceipt} from './expedition';
 import {OfflineCollection,isOfflineState,isCollection,type SyncFailure} from './offlineCollection';
 import {offlineStorage} from './offlineStorage';
 import {useCardCatalog} from './cardCatalog';
@@ -83,7 +84,15 @@ export function useCollection(){
  const setWish=async(key:string,wanted:boolean)=>{try{await currentStore().setWish(key,wanted);void refresh();}catch(e){setError((e as Error).message);}};
  const cancelWish=(changeId:string)=>{void currentStore().cancelWish(changeId).catch(e=>setError(e.message));};
  const saveProfile=(name:string)=>perform(async()=>{requireOnline();return currentStore().remote(async()=>{const profile=await request('collection/profile',{name});return {profile,value:profile as Collection};});});
+ const expeditionConsent=(routeId:string,mode:'steps'|'manual',optedIn:boolean,expectedVersion:number,requestId:string)=>perform(async()=>{
+  if(!online)throw Error('Reconnect to change your expedition preference. Your saved progress is safe.');
+  return currentStore().remote(async()=>{const data=await request('expedition/consent',{routeId,mode,optedIn,expectedVersion,requestId});return {profile:data.profile,value:data.receipt};});
+ });
+ const claimExpedition=(routeId:string,milestoneId:string,requestId:string)=>perform(async()=>{
+  if(!online)throw Error('Reconnect to claim this checkpoint. Your discovery will wait for you.');
+  return currentStore().remote(async()=>{const data=await request('expedition/claim',{routeId,milestoneId,requestId});return {profile:data.profile,value:data.receipt as ExpeditionReceipt};});
+ });
  const dismissSyncNotice=()=>{void currentStore().dismissNotice().catch(e=>setError(e.message));};
- return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,setDefaultDeck,setWish,cancelWish,saveProfile,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
+ return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,setDefaultDeck,setWish,cancelWish,saveProfile,expeditionConsent,claimExpedition,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
 }
 export type CollectionController=ReturnType<typeof useCollection>;

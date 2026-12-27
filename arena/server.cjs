@@ -10,7 +10,7 @@ const { createRoomDemo } = require('./room-demo.cjs');
 const {CollectionStore}=require('./collection.cjs');
 const trustedDisplay=(address,provided,expected)=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)||!!expected&&provided===expected;
 
-function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null, displayToken='' } = {}) {
+function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null, displayToken='',expeditionProvider=null } = {}) {
   const app = express();
   const http = createServer(app);
   const rooms = new Rooms({collections});
@@ -49,6 +49,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.post('/api/collection/default-deck',collectionRoute(req=>collections.setDefaultDeck(account(req).id,req.body)));
   app.post('/api/collection/profile',collectionRoute(req=>collections.saveProfile(account(req).id,req.body)));
   app.post('/api/collection/wishlist',collectionRoute(req=>collections.setWish(account(req).id,req.body)));
+  require('./expedition-api.cjs').install(app,collections,account,collectionRoute,expeditionProvider);
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {

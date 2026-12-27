@@ -1,7 +1,7 @@
 // Versioned, additive progression only. No inventory, pack or points writes.
 const GYMS = [
  {id:'boulder',badge:'Boulder',city:'Pewter City',leader:'Brock',theme:'Rock & resolve',deckId:'boulder',deckName:'Boulder Brawlers',venue:'moon',available:true},
- {id:'cascade',badge:'Cascade',city:'Cerulean City',leader:'Misty',theme:'Water',available:false},
+ {id:'cascade',badge:'Cascade',city:'Cerulean City',leader:'Misty',theme:'Water',contentReady:true,deckId:'cascade',deckName:'Cerulean Current',venue:'cerulean',available:false},
  {id:'thunder',badge:'Thunder',city:'Vermilion City',leader:'Lt. Surge',theme:'Lightning',available:false},
  {id:'rainbow',badge:'Rainbow',city:'Celadon City',leader:'Erika',theme:'Grass',available:false},
  {id:'soul',badge:'Soul',city:'Fuchsia City',leader:'Koga',theme:'Poison',available:false},
@@ -19,14 +19,15 @@ function migrateGym(db,now){
   db.exec('COMMIT');
  }catch(e){db.exec('ROLLBACK');throw e;}
 }
-function gymProgress(db,id){return {version:1,gyms:GYMS.map(g=>({...g})),badges:db.prepare('SELECT badge_id AS id,earned_at AS earnedAt FROM trainer_badges WHERE profile_id=? ORDER BY earned_at').all(id),eliteFour:{available:false,requiredBadges:8}};}
+function gymProgress(db,id){return {version:1,gyms:GYMS.map(g=>({...g,contentReady:!!(g.contentReady||g.available),available:require('./expedition.cjs').canChallenge(db,id,g)})),badges:db.prepare('SELECT badge_id AS id,earned_at AS earnedAt FROM trainer_badges WHERE profile_id=? ORDER BY earned_at').all(id),eliteFour:{available:false,requiredBadges:8}};}
 function recordGymResult(store,{matchId,profileId,challengeId,outcome}){
- if(typeof matchId!=='string'||!matchId||!GYMS.some(g=>g.id===challengeId&&g.available)||!['win','loss','draw','conceded','opponent_conceded'].includes(outcome))throw Error('Invalid gym result.');
+ if(typeof matchId!=='string'||!matchId||!GYMS.some(g=>g.id===challengeId&&(g.available||g.contentReady))||!['win','loss','draw','conceded','opponent_conceded'].includes(outcome))throw Error('Invalid gym result.');
  return store.transaction(()=>{
   const prior=store.db.prepare('SELECT * FROM gym_results WHERE match_id=?').get(matchId);
   if(prior&&(prior.profile_id!==profileId||prior.challenge_id!==challengeId||prior.outcome!==outcome))throw Error('This gym result is already recorded.');
   let awarded=prior?.badge_awarded===1;
   if(!prior){
+   if(!require('./expedition.cjs').canChallenge(store.db,profileId,GYMS.find(g=>g.id===challengeId)))throw Error('Complete the expedition before entering this gym.');
    const now=store.now();
    awarded=outcome==='win'&&!store.db.prepare('SELECT 1 FROM trainer_badges WHERE profile_id=? AND badge_id=?').get(profileId,challengeId);
    store.db.prepare('INSERT INTO gym_results VALUES(?,?,?,?,?,?)').run(matchId,profileId,challengeId,outcome,now,Number(awarded));

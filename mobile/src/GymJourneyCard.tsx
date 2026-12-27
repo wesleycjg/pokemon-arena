@@ -4,18 +4,20 @@ import {GymBadge,badgeStyle} from './GymBadge';
 import {gymHomePreview,type GymProgress} from './gym';
 import {gymJourneyArt} from './gymJourneyArt';
 import {theme,ui} from './theme';
+import {expeditionView,type ExpeditionProgress} from './expedition';
 
-export function GymJourneyCard({progress,open}:{progress?:GymProgress;open:()=>void}){
+export function GymJourneyCard({progress,expedition,open}:{progress?:GymProgress;expedition?:ExpeditionProgress;open:()=>void}){
  const {next,rematch,earnedIds,kind,total}=gymHomePreview(progress);
  const art=next?gymJourneyArt[next.id]:null;
  const accent=next?badgeStyle(next.id).accent:theme.mint;
- const stage=kind==='ready'?'NEXT CHALLENGE':kind==='coming-soon'?'ON THE HORIZON · COMING LATER':kind==='complete'?'KANTO BADGES COMPLETE':'YOUR JOURNEY AWAITS';
+ const route=expedition?.routes.find(r=>r.to===next?.id),journey=route?expeditionView(route):null;
+ const stage=kind==='ready'?'NEXT CHALLENGE':kind==='expedition'?'THE KANTO EXPEDITION':kind==='coming-soon'?'ON THE HORIZON · COMING LATER':kind==='complete'?'KANTO BADGES COMPLETE':'YOUR JOURNEY AWAITS';
  return <CutPanel style={s.panel} accent={theme.mint}>
   <View style={s.header}>
-   <Text style={[ui.label,{color:theme.mint}]}>KANTO GYM CHALLENGE</Text>
+   <Text style={[ui.label,{color:theme.mint}]}>{expedition?'THE KANTO EXPEDITION':'KANTO GYM CHALLENGE'}</Text>
    <View style={ui.row}><Text style={[s.title,ui.grow]}>Your badge journey</Text><Text accessibilityLabel={`${earnedIds.length} of ${total} badges earned`} style={s.count}>{earnedIds.length}<Text style={s.countTotal}> / {total}</Text></Text></View>
   </View>
-  <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Explore the Kanto gym map. ${earnedIds.length} of ${total} badges earned.${next?` ${next.city}: ${kind==='ready'?'next challenge':'coming later'}.`:''}`} style={({pressed})=>[s.map,pressed&&{opacity:.85}]}>
+  <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Explore the Kanto gym map. ${earnedIds.length} of ${total} badges earned.${next?` ${next.city}: ${kind==='ready'?'next challenge':kind==='expedition'?'expedition destination':'coming later'}.`:''}`} style={({pressed})=>[s.map,pressed&&{opacity:.85}]}>
    <Image source={require('../assets/gyms/kanto-journey-v1.png')} style={StyleSheet.absoluteFill} resizeMode="contain" accessible={false}/>
    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
     {Object.entries(gymJourneyArt).map(([id,place],i)=>{
@@ -27,7 +29,7 @@ export function GymJourneyCard({progress,open}:{progress?:GymProgress;open:()=>v
    </View>
   </Pressable>
   <View style={s.body}>
-   <View style={s.legend}><Text style={s.legendText}>✓ Earned</Text><Text style={[s.legendText,{color:accent}]}>◉ {kind==='ready'?'Next challenge':kind==='coming-soon'?'Next preview':'Journey map'}</Text><Text style={s.legendText}>1–8 Gyms</Text></View>
+   <View style={s.legend}><Text style={s.legendText}>✓ Earned</Text><Text style={[s.legendText,{color:accent}]}>◉ {kind==='ready'?'Next challenge':kind==='coming-soon'?'Next preview':kind==='expedition'?'Next destination':'Journey map'}</Text><Text style={s.legendText}>1–8 Gyms</Text></View>
    <Text style={[ui.label,{color:accent,letterSpacing:1.2}]}>{stage}</Text>
    {next?<>
     <View style={s.preview}>
@@ -41,6 +43,7 @@ export function GymJourneyCard({progress,open}:{progress?:GymProgress;open:()=>v
     <Text style={ui.body}>{art?.hint||`${next.theme} awaits at ${next.city}.`}</Text>
     {kind==='coming-soon'&&<Text style={s.note}>This gym is a preview.{rematch?` ${rematch.leader} rematches are open now.`:' More challenges are on the way.'}</Text>}
     {kind==='ready'&&<Text style={s.note}>Choose a deck you own and take on {next.leader}.</Text>}
+    {kind==='expedition'&&<><Text style={ui.body}>{journey?.stateLabel||'Travel to your next gym'}</Text><Text style={s.note}>{journey?`${journey.label} · ${journey.remainingLabel}`:'Open your journey to begin.'}</Text><Text style={s.note}>A cumulative adventure through Kanto. Brock rematches remain open.</Text></>}
    </>:<Text style={ui.body}>{kind==='complete'?'Your gym badges are all in the cabinet. Revisit a gym or admire your collection.':'Connect once to load your badge progress and next challenge.'}</Text>}
    <Pressable accessibilityRole="button" onPress={open} style={({pressed})=>[ui.button,ui.secondary,pressed&&{opacity:.7}]}><Text style={[ui.buttonText,ui.secondaryText]}>Gyms & trophy cabinet →</Text></Pressable>
   </View>

@@ -47,16 +47,16 @@ test('home journey starts at the available unearned gym without changing progres
  assert.equal(preview.next.id,'boulder');assert.equal(preview.kind,'ready');assert.equal(preview.total,8);
  assert.equal(preview.rematch,null);assert.deepEqual(preview.earnedIds,[]);assert.deepEqual(snapshot,before);
 });
-test('earning Boulder previews Misty honestly and keeps Brock available for rematches',()=>{
+test('earning Boulder points to the locked Misty expedition and keeps Brock available for rematches',()=>{
  const snapshot=progress(['boulder','boulder','unknown']),before=structuredClone(snapshot),preview=gymHomePreview(snapshot);
- assert.equal(preview.next.id,'cascade');assert.equal(preview.kind,'coming-soon');assert.equal(preview.next.available,false);
+ assert.equal(preview.next.id,'cascade');assert.equal(preview.kind,'expedition');assert.equal(preview.next.available,false);
  assert.equal(preview.rematch.id,'boulder');assert.deepEqual(preview.earnedIds,['boulder']);assert.deepEqual(snapshot,before);
 });
 test('an available next challenge follows the server flag, not local badge count',()=>{
  const snapshot=progress(['boulder']);snapshot.gyms[1].available=true;
  assert.equal(gymHomePreview(snapshot).kind,'ready');assert.equal(gymHomePreview(snapshot).next.id,'cascade');
  snapshot.gyms[1].available=false;
- assert.equal(gymHomePreview(snapshot).kind,'coming-soon');
+ assert.equal(gymHomePreview(snapshot).kind,'expedition');
 });
 test('complete and missing progression show no invented next challenge or unlock',()=>{
  const snapshot=progress(GYMS.map(g=>g.id)),preview=gymHomePreview(snapshot);
@@ -73,7 +73,7 @@ test('gym page advances after a confirmed badge, even while revisiting the previ
  const choice={progressKey:first.progressKey,id:'boulder'},won=progress(['boulder']);
  const next=gymChallengeView(won,'test',choice);
  assert.equal(next.selected.id,'cascade');assert.equal(next.canChallenge,false);assert.equal(next.isNext,true);
- assert.deepEqual(next.completed.map(g=>g.id),['boulder']);assert.match(next.heading,/COMING LATER/);
+ assert.deepEqual(next.completed.map(g=>g.id),['boulder']);assert.match(next.heading,/EXPEDITION/);
  const rematch=gymChallengeView(won,'test',{progressKey:next.progressKey,id:'boulder'});
  assert.equal(rematch.selected.id,'boulder');assert.equal(rematch.earned,true);assert.equal(rematch.canChallenge,true);
  assert.equal(rematch.next.id,'cascade');assert.match(rematch.heading,/REMATCH/);

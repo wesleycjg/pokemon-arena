@@ -11,6 +11,7 @@ COPY arena/tv ./arena/tv
 COPY arena/public/stadium.css ./arena/public/stadium.css
 COPY arena/public/gyms.html ./arena/public/gyms.html
 COPY arena/public/scenes ./arena/public/scenes
+COPY arena/public/badges ./arena/public/badges
 COPY arena/attack-profiles.cjs arena/kanto.json ./arena/
 COPY arena/native/species.json arena/native/kanto_locations.json ./arena/native/
 RUN npm run build:tv --prefix arena

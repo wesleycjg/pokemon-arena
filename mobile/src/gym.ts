@@ -1,5 +1,5 @@
 import type {Room} from './types';
-export type Gym={id:string;badge:string;city:string;leader:string;theme:string;available:boolean;deckId?:string;deckName?:string;venue?:string};
+export type Gym={id:string;badge:string;city:string;leader:string;theme:string;available:boolean;contentReady?:boolean;deckId?:string;deckName?:string;venue?:string};
 export type GymResult={matchId:string;outcome:'win'|'loss'|'draw'|'conceded'|'opponent_conceded';badgeAwarded:boolean;earnedAt:string|null};
 export type GymProgress={version:number;gyms:Gym[];badges:{id:string;earnedAt:string}[];eliteFour:{available:boolean;requiredBadges:number}};
 export type Challenge=Gym&{matchId:string|null;result:GymResult|null};
@@ -10,7 +10,7 @@ export function gymHomePreview(progress?:GymProgress){
  const remaining=gyms.filter(g=>!earnedIds.includes(g.id));
  const next=remaining.find(g=>g.available)||remaining[0]||null;
  const rematch=gyms.find(g=>g.available&&earnedIds.includes(g.id))||null;
- const kind: 'loading'|'ready'|'coming-soon'|'complete'=!gyms.length?'loading':!next?'complete':next.available?'ready':'coming-soon';
+ const kind: 'loading'|'ready'|'expedition'|'coming-soon'|'complete'=!gyms.length?'loading':!next?'complete':next.available?'ready':next.contentReady?'expedition':'coming-soon';
  return {next,rematch,earnedIds,kind,total:gyms.length||8};
 }
 export type GymPageChoice={progressKey:string;id:string};
@@ -25,7 +25,7 @@ export function gymChallengeView(progress:GymProgress|undefined,trainerId:string
  return {...journey,progressKey,selected,earned,completed,
   isNext:!!selected&&selected.id===journey.next?.id,
   canChallenge:!!selected?.available,
-  heading:earned?'BADGE EARNED · REMATCH':selected?.available?'NEXT CHALLENGE':'NEXT STOP · COMING LATER',
+  heading:earned?'BADGE EARNED · REMATCH':selected?.available?'NEXT CHALLENGE':selected?.contentReady?'EXPEDITION · GYM LOCKED':'NEXT STOP · COMING LATER',
  };
 }
 export function gymEntry(room:Room|null,connected:boolean,profileId?:string,online=false){

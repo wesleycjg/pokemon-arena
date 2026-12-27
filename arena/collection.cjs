@@ -1,4 +1,5 @@
 const defaultDeck=require('./default-deck.cjs');
+const expedition=require('./expedition.cjs');
 const insights=require('./insights.cjs');
 const league=require('./league.cjs');
 const {DatabaseSync}=require('node:sqlite');
@@ -21,8 +22,8 @@ const pools={
 };
 const libraryNames=new Set(LIBRARY.map(c=>c.fullName));
 class CollectionStore {
- constructor({file=':memory:',random=randomInt,now=()=>new Date().toISOString(),pairingFile}={}){
-  this.random=random;this.now=now;this.file=file;
+ constructor({file=':memory:',random=randomInt,now=()=>new Date().toISOString(),pairingFile,expeditionTargets={}}={}){
+  this.random=random;this.now=now;this.file=file;this.expeditionTargets={...expeditionTargets};
   if(file!==':memory:')mkdirSync(path.dirname(file),{recursive:true,mode:0o700});
   this.db=new DatabaseSync(file);this.db.exec(`PRAGMA journal_mode=WAL;PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000;
    CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,name TEXT NOT NULL,claim_hash TEXT,starter_deck TEXT NOT NULL);
@@ -38,6 +39,7 @@ class CollectionStore {
   league.migrateLeague(this.db,this.now);
   insights.migrateInsights(this.db,this.now);
   defaultDeck.migrateDefaultDeck(this.db,this.now);
+  expedition.migrate(this.db,this.now);
   const pairing={};
   for(const [id,name,deck] of [['wesley','Wesley','ember'],['taryn','Taryn','tide']]){
    if(!this.db.prepare('SELECT id FROM profiles WHERE id=?').get(id)){
@@ -70,7 +72,7 @@ class CollectionStore {
  inventory(id){return Object.fromEntries(this.db.prepare('SELECT card,count FROM inventory WHERE profile_id=? AND count>0').all(id).map(r=>[r.card,r.count]));}
  summary(id){const p=this.db.prepare('SELECT id,name,starter_deck FROM profiles WHERE id=?').get(id);if(!p)throw Error('Unknown trainer.');const inventory=this.inventory(id);
   return {id:p.id,name:p.name,starterDeck:p.starter_deck,defaultDeckId:defaultDeck.defaultDeckId(this.db,id),points:this.balance(id),inventory,totalCards:Object.values(inventory).reduce((n,v)=>n+v,0),uniqueCards:Object.keys(inventory).length,gym:this.gymProgress(id),league:league.progress(this,id),matches:insights.history(this,id),pokedex:collectionProgress(inventory),wishlist:wishlist(this.db,id),family:familyProgress(this),
-   packs:this.db.prepare('SELECT id,tier,created_at AS createdAt FROM packs WHERE profile_id=? AND opened_at IS NULL ORDER BY created_at').all(id),
+   expedition:expedition.progress(this,id),packs:this.db.prepare('SELECT id,tier,created_at AS createdAt FROM packs WHERE profile_id=? AND opened_at IS NULL ORDER BY created_at').all(id),
    openedPacks:this.db.prepare('SELECT id,tier,cards,opened_at AS openedAt FROM packs WHERE profile_id=? AND opened_at IS NOT NULL ORDER BY opened_at DESC LIMIT 20').all(id).map(p=>({...p,cards:JSON.parse(p.cards)})),
    decks:this.db.prepare('SELECT id,name,cards FROM decks WHERE profile_id=? ORDER BY name').all(id).map(d=>({...d,cards:JSON.parse(d.cards)})),
    history:this.db.prepare('SELECT delta,reason,created_at AS createdAt FROM ledger WHERE profile_id=? ORDER BY rowid DESC LIMIT 20').all(id),
