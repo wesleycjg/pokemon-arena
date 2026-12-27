@@ -164,7 +164,7 @@ export default function ArenaScreen() {
     if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
     void arena.command('lobby').then(ok=>{if(ok){setDismissedGym(null);setAtHome(true);}});
   };
-  if (!atHome && room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server}
+  if (!atHome && room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server} resultCatalog={collection.catalog?.cards}
     manageCollection={()=>setAtHome(true)} connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
     act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;

@@ -25,5 +25,5 @@ export type Room = { code: string; role: 'player' | 'host'; playerId: number; re
   insights?:MatchReport|null;opponentOptions?:boolean;opponentDifficulty?:'gentle'|'standard'|'tactical';leagueEnabled?:boolean;series?:LeagueSeries|null;leagueResult?:{matchId:string}|null;testDecks?:boolean;testDeck?:{playerId:number;mode:'loan'}|null;collections?:boolean;profileId?:string;gymChallenges?:boolean;challenge?:Challenge|null;
   deckBuilder?:boolean;customDeck?:{name:string;cards:string[]}|null;
   canReplayFromPhone?: boolean; phoneControls?: boolean; replayPlayerIds?: number[];
-  players: {id:number; name:string; deck:string; deckName?:string; ready:boolean; online:boolean; isDemo?: boolean}[]; game: Game | null };
+  players: {id:number; name:string; avatarId?:'wesley'|'taryn';deck:string; deckName?:string; ready:boolean; online:boolean; isDemo?: boolean}[]; game: Game | null };
 export type Session = { server: string; code: string; token: string };

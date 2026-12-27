@@ -322,7 +322,7 @@ class Rooms {
       challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
       presentation:room.presentation||'tv', revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
-      players: room.players.map(p => ({ id: p.id, name: p.name, deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
+      players: room.players.map(p => ({ id: p.id, name: p.name, ...(!p.isDemo&&['wesley','taryn'].includes(p.profileId)?{avatarId:p.profileId}:{}), deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };
   }
 }

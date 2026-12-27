@@ -41,8 +41,13 @@ class ArenaStore extends C.Store {
     if(!isModern(state))return super.reduceEffect(state,e);
     const base=()=>{
       const card=e instanceof C.KnockOutEffect?e.target.getPokemonCard():null;
+      const hit=card&&this.attackDamage.get(e.target);
+      // Only direct opposing attack damage can name a finisher. Checkup damage,
+      // recoil, counters and abilities deliberately fall back to trainer portraits.
+      const finishing=hit?.turn===state.turn&&state.phase===C.GamePhase.ATTACK&&hit.sourcePlayer!==e.player.id&&hit.sourceCard
+        ?{sourcePlayer:hit.sourcePlayer,sourceCard:hit.sourceCard,attackName:hit.attackName}:{};
       const result=super.reduceEffect(state,e);
-      if(card&&!e.target.getPokemonCard()&&this.onBattleEvent)this.onBattleEvent({kind:'knockout',turn:state.turn,player:C.StateUtils.getOpponent(state,e.player).id,target:e.player.id,card:card.fullName,name:card.name});
+      if(card&&!e.target.getPokemonCard()&&this.onBattleEvent)this.onBattleEvent({kind:'knockout',turn:state.turn,player:C.StateUtils.getOpponent(state,e.player).id,target:e.player.id,card:card.fullName,name:card.name,...finishing});
       return result;
     },op=p=>C.StateUtils.getOpponent(state,p);
     if(e instanceof C.UseAttackEffect){
@@ -101,7 +106,7 @@ class ArenaStore extends C.Store {
         for(const amount of [30,80])if(marked(defender,`reduce${amount}`,state.turn))e.damage-=amount;
       }
       e.damage=Math.max(0,e.damage);
-      if(e.damage>0&&owner!==e.player)this.attackDamage.set(defender,{turn:state.turn,base:e.attackEffect,source:e.source});
+      if(e.damage>0&&owner!==e.player)this.attackDamage.set(defender,{turn:state.turn,base:e.attackEffect,source:e.source,sourcePlayer:e.player.id,sourceCard:e.source.getPokemonCard()?.fullName,attackName:e.attack.name});
     }
     // Damage modifiers apply only to an attack that actually deals damage to
     // the opposing Active, before Weakness. Targeted attacks use this path too.

@@ -3,7 +3,7 @@ class MatchInsights {
  constructor(players){this.players=players.map(p=>({id:p.id,name:p.name,damage:0,biggestHit:0,knockouts:0,prizes:0,attacks:0,passes:0,evolutions:0}));this.events=[];this.next=0;this.prizes=null;this.finished=null;}
  event(e){const p=this.players.find(p=>p.id===e.player);if(!p)return;
   const safe={id:++this.next,kind:e.kind,turn:e.turn,player:e.player};
-  for(const k of ['target','amount','card','name'])if(e[k]!==undefined)safe[k]=e[k];
+  for(const k of ['target','amount','card','name','sourcePlayer','sourceCard','attackName'])if(e[k]!==undefined)safe[k]=e[k];
   if(e.kind==='damage'&&e.target!==e.player){p.damage+=e.amount;p.biggestHit=Math.max(p.biggestHit,e.amount);}
   if(e.kind==='knockout')p.knockouts++;
   if(e.kind==='attack')p.attacks++;
@@ -16,8 +16,16 @@ class MatchInsights {
  report(matchId,game,practice=false){if(game.phase!=='FINISHED')return null;if(this.finished)return this.finished;
   if(game.ending)this.event({kind:'finish',turn:game.turn,player:this.players.find(p=>p.id===game.winner)?.id||this.players[0]?.id,name:game.ending.text});
   const ranked=this.events.filter(e=>['damage','knockout','prize','evolve'].includes(e.kind)).sort((a,b)=>((b.kind==='knockout'?500:b.kind==='prize'?300:0)+(b.amount||0))-((a.kind==='knockout'?500:a.kind==='prize'?300:0)+(a.amount||0))||b.id-a.id).slice(0,3).sort((a,b)=>a.id-b.id);
-  this.finished={version:1,matchId,practice,winner:game.winner,turns:game.turn,...(game.ending?{ending:game.ending}:{}),players:this.players.map(p=>({...p,recommendation:p.passes>=3?'Several turns ended without an attack. Try more Energy search or draw support, then test the revised deck.':p.knockouts===0?'Your deck took no knockouts. Check that your evolution chains and attack Energy costs work together.':'Keep the attackers that earned your knockouts. Test one Trainer swap to improve draw or recovery.'})),highlights:ranked,events:[...this.events],truncated:this.next>256};return this.finished;
+  const finisher=finishingBlow(this.events,game);
+  this.finished={version:1,matchId,practice,winner:game.winner,turns:game.turn,...(game.ending?{ending:game.ending}:{}),...(finisher?{finisher}:{}),players:this.players.map(p=>({...p,recommendation:p.passes>=3?'Several turns ended without an attack. Try more Energy search or draw support, then test the revised deck.':p.knockouts===0?'Your deck took no knockouts. Check that your evolution chains and attack Energy costs work together.':'Keep the attackers that earned your knockouts. Test one Trainer swap to improve draw or recovery.'})),highlights:ranked,events:[...this.events],truncated:this.next>256};return this.finished;
  }
+}
+function finishingBlow(events,game){
+ if(typeof game.winner!=='number'||!['prizes','no-pokemon','multiple'].includes(game.ending?.kind))return null;
+ if(!game.ending.conditions?.every(c=>['prizes','no-pokemon'].includes(c.kind)))return null;
+ const last=events.findLast(e=>e.kind==='knockout');
+ if(!last||last.turn!==game.ending.turn||last.player!==game.winner||last.sourcePlayer!==game.winner||!last.sourceCard||!last.attackName)return null;
+ return {player:last.sourcePlayer,card:last.sourceCard,attack:last.attackName,target:last.card,turn:last.turn};
 }
 function summary(report){if(!report)return null;const {events,...result}=report;return result;}
 function migrateInsights(db,now){db.exec('BEGIN IMMEDIATE');try{db.exec(`CREATE TABLE IF NOT EXISTS match_reports(id TEXT PRIMARY KEY,report TEXT NOT NULL,finished_at TEXT NOT NULL);CREATE TABLE IF NOT EXISTS trainer_reports(profile_id TEXT NOT NULL REFERENCES profiles(id),match_id TEXT NOT NULL REFERENCES match_reports(id) ON DELETE CASCADE,player_id INTEGER NOT NULL,PRIMARY KEY(profile_id,match_id));CREATE INDEX IF NOT EXISTS trainer_reports_profile ON trainer_reports(profile_id);`);db.prepare('INSERT OR IGNORE INTO arena_migrations VALUES(?,?)').run('004-match-insights',now());db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}

@@ -29,7 +29,8 @@ import {useAcquisitions} from './useAcquisitions';
 import { ActionButton, CardArt, CardBack, colors, EnergyBadge, pretty } from './visuals';
 
 type NativeView = ComponentRef<typeof View>;
-type Props = {room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
+type Props = {
+  resultCatalog?:Card[];room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
   error: string | null; clearError: () => void; reportError: (message: string) => void;
   manageCollection: () => void;
   act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
@@ -413,7 +414,7 @@ export function BattleBoard(props: Props) {
     {!!opponentEntry&&!animationBlocked&&!(finished&&!resultHidden)&&<CardFocus key={`opponent:${opponentEntry.key}`} card={opponentEntry.card} slot={opponentEntry.slot}
       initialMode={opponentEntry.card.kind==='POKEMON'?'moves':'card'} server={server} reduceMotion={reduceMotion} close={()=>setSheet(sheet?.kind==='opponentCard'&&sheet.fromBoard?null:{kind:'opponent'})}
       context={`${rival.name} · ${opponentEntry.label}`} readOnly canAttack={false} available={[]} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/>}
-    <MatchResult report={room.insights} series={room.series} practice={!!room.testDeck} challenge={room.challenge} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
+    <MatchResult room={room} server={server} catalog={props.resultCatalog} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
         if (!room.canReplayFromPhone) {props.reportError('Phone Replay needs the pending arena server update. Your app is ready.'); return;}
