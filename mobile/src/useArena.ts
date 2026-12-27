@@ -150,12 +150,14 @@ export function useArena() {
   async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge' | 'testDeck' | 'league' | 'opponent', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return false;
-    if (event === 'move' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
+    if (event === 'move' && payload.type!=='presentationComplete' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
       setError('The board changed. Please try your move again.'); return false;
     }
     busyRef.current = true; setBusy(true); setError(null);
     try {
-      await rpc(socket, event, event === 'move' || event === 'challenge' || event === 'testDeck' || event === 'league' || event === 'opponent' ? { ...payload, revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
+      await rpc(socket, event, event === 'move' || event === 'challenge' || event === 'testDeck' || event === 'league' || event === 'opponent' ? { ...payload,
+        ...(event==='move'&&roomRef.current?.battlePresentation?.version===1?{presentationVersion:1}:{}),
+        revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
       return true;
     } catch (e) { setError((e as Error).message); return false; }
     finally { busyRef.current = false; setBusy(false); }

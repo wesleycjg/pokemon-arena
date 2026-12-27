@@ -7,11 +7,14 @@ test('phone board fits both sides, five bench slots, Energy trays and header wit
   const layout=phonePlaymatLayout(width,height);
   for(const side of [layout.own,layout.opponent]){
    assert.equal(side.length,6);
-   for(const f of side){assert.ok(f.x>=0&&f.x+f.width<=width);assert.ok(f.y>=28&&f.y+f.height+20<=height+.01);}
+   for(const f of side){assert.ok(f.x>=0&&f.x+f.width<=width);assert.ok(f.y>=28&&f.y+f.height+34<=height+.01);}
    for(let i=2;i<6;i++)assert.ok(side[i].x>side[i-1].x+side[i-1].width);
   }
-  const rows=[layout.opponent[1],layout.opponent[0],layout.own[0],layout.own[1]];
-  for(let i=1;i<rows.length;i++)assert.ok(rows[i].y>=rows[i-1].y+rows[i-1].height+20);
+  const rows=[layout.opponent[1],layout.opponent[0],layout.own[1]];
+  for(let i=1;i<rows.length;i++)assert.ok(rows[i].y>=rows[i-1].y+rows[i-1].height+34);
+  assert.ok(layout.opponent[0].x+layout.activeWidth<layout.own[0].x,'Active cards never overlap');
+  assert.equal(layout.own[0].y,layout.opponent[0].y);
+  if(height>=340)assert.ok(layout.activeHeight>100,'Active cards remain recognisable');
  }
 });
 test('phone opponent board includes public placements and counts, never private hand, deck or prize identities',()=>{

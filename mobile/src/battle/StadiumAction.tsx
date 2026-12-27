@@ -2,7 +2,8 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import type {Card} from '../types';
 import {ActionButton, CardArt, colors} from './visuals';
 
-export function StadiumChip({card,server,ready,open}: {card:Card;server:string;ready:boolean;open:()=>void}) {
+export function StadiumChip({card,server,ready,open,compact=false}: {card:Card;server:string;ready:boolean;open:()=>void;compact?:boolean}) {
+  if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={`${card.name}, Stadium. ${ready?'Effect ready.':'View effect.'}`} onPress={open} style={[s.chip,{width:132,paddingVertical:3},ready&&s.ready]}><Text numberOfLines={1} style={s.name}>◇ {card.name} ›</Text></Pressable>;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${card.name}, Stadium. ${ready?'Effect ready.':'View effect.'}`} onPress={open} style={[s.chip,ready&&s.ready]}>
     <View style={s.art}><CardArt card={card} server={server}/></View>
     <Text numberOfLines={2} style={s.name}>{card.name}</Text>

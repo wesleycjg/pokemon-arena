@@ -86,7 +86,7 @@ export function CardFocus(props: Props) {
       <View style={styles.header}><View style={styles.grow}><Text style={[styles.context, {color: accent}]}>{props.context.toUpperCase()}</Text>
         <Text numberOfLines={2} style={styles.title}>{card.name}</Text><Text style={styles.subtitle}>{stageLabel(card)}{card.types.length ? ` · ${card.types.map(pretty).join(' / ')}` : ''}</Text></View>
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close Pokémon details" hitSlop={8} style={styles.close}><Text style={styles.cross}>×</Text></Pressable></View>
-      {isPokemon && <View style={styles.tabs}>{(['moves', 'card'] as const).map(tab => <Pressable key={tab} onPress={() => setMode(tab)} accessibilityRole="button"
+      {isPokemon && <View style={styles.tabs}>{(['card', 'moves'] as const).map(tab => <Pressable key={tab} onPress={() => setMode(tab)} accessibilityRole="button"
         accessibilityState={{selected: mode === tab}} style={[styles.tab, mode === tab && styles.selectedTab]}>
         <Text style={[styles.tabText, mode === tab && styles.selectedTabText]}>{tab === 'moves' ? 'Battle details' : 'Full card'}</Text></Pressable>)}</View>}
 

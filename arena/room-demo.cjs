@@ -1,5 +1,6 @@
 const {randomUUID} = require('node:crypto');
 const {chooseDemoMove} = require('./demo-policy.cjs');
+const Presentation=require('./presentation.cjs');
 
 // The in-app practice seat uses only its private projection and the same room
 // command validation as a phone. No hidden opponent hand or random outcomes.
@@ -8,6 +9,7 @@ function createRoomDemo(rooms, broadcast, delayMs = 900) {
   let stopped = false;
   function schedule(room) {
     if (stopped || pending.has(room) || blocked.get(room) === room.revision) return;
+    if(Presentation.waiting(room.match).length)return;
     const player = room.players.find(p => p.isDemo);
     if (!player || !room.players.some(p => !p.isDemo && p.online)) return;
     const identity = {role: 'player', playerId: player.id, player};

@@ -22,6 +22,7 @@ export type Game = { phase: string; format?:string;stadium?:Card|null;turn: numb
   legalMoves?: { plays: {handIndex: number; slots: number[]}[]; attacks: string[];benchAttacks?:{slot:number;name:string}[];canUseStadium?:boolean;powers?:{slot:number;name:string}[]; retreat: number[]; canPass: boolean };
   players: Player[]; prompts: Prompt[]; waitingFor: number[]; logs: {id:number; kind:string; text:string; rule?:RuleNotice; draw?: {player:number; count:number; source?:string}}[] };
 export type Room = { code: string; role: 'player' | 'host'; playerId: number; revision: number; hostOnline: boolean; presentation?: 'tv' | 'phone';
+  battlePresentation?: {version:1;receipt:string|null;waitingFor:number[]};
   insights?:MatchReport|null;opponentOptions?:boolean;opponentDifficulty?:'gentle'|'standard'|'tactical';leagueEnabled?:boolean;series?:LeagueSeries|null;leagueResult?:{matchId:string}|null;testDecks?:boolean;testDeck?:{playerId:number;mode:'loan'}|null;collections?:boolean;profileId?:string;gymChallenges?:boolean;challenge?:Challenge|null;
   deckBuilder?:boolean;customDeck?:{name:string;cards:string[]}|null;
   canReplayFromPhone?: boolean; phoneControls?: boolean; replayPlayerIds?: number[];
