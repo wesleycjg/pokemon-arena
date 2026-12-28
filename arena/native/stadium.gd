@@ -133,6 +133,11 @@ func set_quality(value: String):
 	fill_light.shadow_contact_shadows_allow = false
 	rim_light.shadow_contact_shadows_allow = false
 	scenery_light.shadow_contact_shadows_allow = false
+	scenery_light.shadow_enabled = quality_config.shadows
+	scenery_light.directional_shadow_max_distance = 65.0
+	scenery_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	scenery_light.shadow_bias = 0.25
+	scenery_light.shadow_normal_bias = 1.8
 	if advanced and not is_instance_valid(volume):
 		volume = FogVolume.new()
 		volume.size = Vector3(60,6,22)

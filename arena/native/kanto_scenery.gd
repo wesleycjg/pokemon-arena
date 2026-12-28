@@ -52,6 +52,7 @@ func build(id: String):
 		"indigo": indigo()
 	add_atmosphere()
 	preload("res://venue_dressing.gd").build(self)
+	preload("res://world_details.gd").build(self)
 
 func material(color: Color, glow=false, kind=0):
 	var key = color.to_html()+str(glow)+str(kind)
@@ -109,7 +110,11 @@ func ground(color: Color):
 	var node = shape(mesh,color,Vector3(0,-0.82,-30))
 	var kind = 4 if location.id in ["pallet","viridian"] else (3 if location.id=="cerulean" else 2)
 	node.material_override = Surfaces.stone(color,kind)
-	detailed_materials.append(node.material_override)
+	if location.id in ["pallet","viridian"]:
+		var meadow=ShaderMaterial.new();meadow.shader=preload("res://meadow.gdshader")
+		meadow.set_shader_parameter("grass_color",Color("73935b") if location.id=="pallet" else Color("456346"))
+		meadow.set_shader_parameter("grain_map",Surfaces.grain());node.material_override=meadow
+	else: detailed_materials.append(node.material_override)
 
 func hill(at: Vector3, size: Vector3, color: Color):
 	var node = shape(Rocks.get_mesh(3),color,at,size)
@@ -127,52 +132,13 @@ func rock(at: Vector3, size: Vector3, color: Color):
 	return n
 
 func tree(at: Vector3, height: float, color: Color):
-	var trunk = cone(height*0.07,height*0.7,Color("655345"),at+Vector3.UP*height*0.3,10,height*0.035)
-	trunk.material_override = Surfaces.stone(Color("655345"),5)
-	detailed_materials.append(trunk.material_override)
-	for side in [-1,1]:
-		var branch = cone(height*0.026,height*0.4,Color("655345"),at+Vector3(side*height*0.1,height*0.56,0),7,height*0.012)
-		branch.rotation.z = side*0.65
-		branch.material_override = trunk.material_override
-	var leaf = SurfaceTool.new()
-	leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var points = [Vector3(0,0,0),Vector3(-0.32,0.4,0),Vector3(0,1,0),Vector3(0.32,0.4,0),Vector3(0,0.45,0.12)]
-	for index in [0,1,4,1,2,4,2,3,4,3,0,4]:
-		leaf.set_uv(Vector2(points[index].x+0.5,points[index].y))
-		leaf.add_vertex(points[index])
-	leaf.generate_normals()
-	var batch = MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.use_colors = true
-	batch.mesh = leaf.commit()
-	batch.instance_count = 440
-	for i in range(batch.instance_count):
-		var direction = Vector3(rng.randf_range(-1,1),rng.randf_range(-0.8,1),rng.randf_range(-1,1)).normalized()
-		var crown = Vector3(sin(i*2.1)*0.11,0.66+sin(i*0.7)*0.10,cos(i*1.7)*0.10)*height
-		var pos = at+crown+direction*height*rng.randf_range(0.08,0.29)
-		var basis = Basis.from_euler(Vector3(rng.randf_range(-PI,PI),rng.randf_range(-PI,PI),rng.randf_range(-PI,PI))).scaled(Vector3.ONE*height*0.16)
-		batch.set_instance_transform(i,Transform3D(basis,pos))
-		batch.set_instance_color(i,Color.WHITE.darkened(rng.randf_range(0.0,0.28)))
-	var node = MultiMeshInstance3D.new()
-	node.layers = 2
-	node.multimesh = batch
-	var foliage = ShaderMaterial.new()
-	foliage.shader = preload("res://foliage.gdshader")
-	foliage.set_shader_parameter("leaf_color",color)
-	node.material_override = foliage
-	node.visibility_range_end = 105.0
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	wind_materials.append(foliage)
-	leaf_batches.append(batch)
+	return preload("res://world_trees.gd").build(self,at,height,color,"willow" if location.id=="cerulean" else "broadleaf")
 
 func pine(at: Vector3, height: float, color: Color):
-	cone(height*0.045,height*0.7,Color("655659"),at+Vector3.UP*height*0.3,8,height*0.04)
-	for n in range(3):
-		cone(height*(0.27-n*0.055),height*0.55,color.lightened(n*0.04),at+Vector3.UP*height*(0.42+n*0.2),9)
+	return preload("res://world_trees.gd").build(self,at,height,color,"cedar")
 
-func house(at: Vector3, size: float, roof_color: Color, lab=false, yaw=0.0):
-	return preload("res://town_architecture.gd").build(self,at,size,roof_color,lab,yaw)
+func house(at: Vector3, size: float, roof_color: Color, lab=false, yaw=0.0, style="cottage"):
+	return preload("res://town_architecture.gd").build(self,at,size,roof_color,lab,yaw,style)
 
 func clouds():
 	# Detailed cloud banks now live in the native sky shader, with no sphere props.
@@ -260,7 +226,7 @@ func pallet():
 	water(Vector3(0,-0.72,-55),Vector2(140,40),Color("398ea8"))
 	house(Vector3(-9,-0.25,-16),1.05,Color("cb6652"),false,0.14)
 	house(Vector3(8,-0.25,-19),1.25,Color("517ea2"),true,-0.12)
-	house(Vector3(18,-0.25,-25),0.90,Color("bb6551"),false,-0.23)
+	house(Vector3(18,-0.25,-25),0.90,Color("bb6551"),false,-0.23,"garden")
 	for n in range(9): tree(Vector3(-22+n*5.6,0,-22-rng.randf_range(0,7)),rng.randf_range(3.5,5.5),Color("437b50"))
 	for x in [-15,15]:
 		for n in range(6): box(Vector3(0.18,1,0.18),Color("ece4c9"),Vector3(x+n*0.65,0.1,-12))
@@ -314,30 +280,20 @@ func cerulean():
 	for side in [-1,1]:
 		var bank = hill(Vector3(side*22,-0.65,-17),Vector3(5,0.7,9),Color("b7ab7f"))
 		bank.material_override = material(Color("b7ab7f"),false,3)
-	for n in range(9): rock(Vector3(-29+n*7,1,-27),Vector3(5,rng.randf_range(3,6),4),Color("578b86"))
+	for n in range(9): rock(Vector3(-29+n*7,1,-31),Vector3(5,rng.randf_range(3,6),4),Color("578b86"))
 	for x in [-10,11]:
-		rock(Vector3(x,2.7,-22),Vector3(4,4.5,3),Color("52847d"))
-		water(Vector3(x,3.15,-18.8),Vector2(3.4,7.3),Color("5bbdd4"),false,true)
-		round_shape(Vector3(3,0.12,1.8),Color("c6eff1"),Vector3(x,-0.43,-18),true)
-	for x in range(-5,6):
-		box(Vector3(0.85,0.2,2),Color("cba764"),Vector3(x,0.6,-17))
-		box(Vector3(0.1,1.3,0.1),Color("ecc780"),Vector3(x,1.15,-16.1))
-	box(Vector3(11.4,0.12,0.12),Color("f2d795"),Vector3(0,1.8,-16.1))
+		rock(Vector3(x,2.3,-25.3),Vector3(4,4.8,3.0),Color("52847d"))
+		preload("res://world_details.gd").waterfall(self,Vector3(x,-0.57,-21.55))
+	preload("res://world_details.gd").bridge(self)
 	for x in [-20,20]: tree(Vector3(x,0,-19),7,Color("46845e"))
-	house(Vector3(16,2,-31),1.2,Color("5e8fa2"))
+	house(Vector3(23,-0.25,-22),0.95,Color("5e8fa2"),false,-0.35,"coastal")
 	clouds()
 
 func lavender():
 	for n in range(8): hill(Vector3(-35+n*10,-0.5,-36),Vector3(9,6,7),Color("696580"))
-	# Pokémon Tower's tiered silhouette and warm windows mark the town.
-	for level in range(4):
-		var width = 5.5-level*0.45
-		box(Vector3(width,2.2,width*0.7),Color("aaa0bc"),Vector3(4,1+level*2.2,-23))
-		box(Vector3(width+0.8,0.3,width*0.7+0.7),Color("655274"),Vector3(4,2.2+level*2.2,-23))
-		for x in [-1.3,0,1.3]: box(Vector3(0.45,0.8,0.08),Color("edcba0"),Vector3(4+x,1.1+level*2.2,-20.95+level*0.16),true)
-	cone(3.9,1.7,Color("665078"),Vector3(4,9.7,-23),4)
-	house(Vector3(-10,-0.25,-19),1.10,Color("8c6a96"),false,0.18)
-	house(Vector3(15,-0.25,-21),1.00,Color("7f698e"),false,-0.23)
+	preload("res://world_details.gd").tower(self)
+	house(Vector3(-10,-0.25,-19),1.10,Color("8c6a96"),false,0.18,"timber")
+	house(Vector3(15,-0.25,-21),1.00,Color("7f698e"),false,-0.23,"garden")
 	for x in [-22,-16,19,25]: pine(Vector3(x,0,-18),7,Color("4a4a65"))
 	for x in [-14,13]:
 		cone(0.09,2.8,Color("59546e"),Vector3(x,1,-13),8,0.09)
@@ -357,15 +313,11 @@ func seafoam():
 func cinnabar():
 	water(Vector3(0,-0.68,-30),Vector2(140,90),Color("685578"))
 	hill(Vector3(2,-0.7,-34),Vector3(22,1.4,12),Color("56515a"))
-	cone(11,13,Color("57505a"),Vector3(2,5,-36),12,2.5)
-	cone(2.7,0.25,Color("ed9760"),Vector3(2,11.5,-36),16,2.5).material_override = material(Color("ef9d66"),true)
-	for n in range(5):
-		var plume = round_shape(Vector3(2+n*0.5,1.4,1.7),Color("8c7885"),Vector3(2+n*0.5,13+n*1.1,-37))
-		motions.append({"node":plume,"at":plume.position,"drift":Vector3(0.4,0.25,0),"phase":n*0.8,"speed":0.25})
+	preload("res://landscape.gd").volcano(self)
 	for x in [-18,18]:
 		rock(Vector3(x,0,-16),Vector3(5,2.2,4),Color("4b454f"))
 		water(Vector3(x,0.25,-16),Vector2(2,7),Color("c65c36"),true)
-	house(Vector3(-10,0,-22),1.4,Color("9c5048"),true)
+	house(Vector3(-11,-0.25,-23),1.25,Color("9c5048"),true,0.13,"research")
 	for n in range(7): rock(Vector3(-28+n*9,-0.25,-27),Vector3(3,1.6,2.6),Color("65545c"))
 	motes(Color("ffd09a"),16)
 

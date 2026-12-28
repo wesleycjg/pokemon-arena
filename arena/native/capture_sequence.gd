@@ -64,7 +64,8 @@ func run(main, destination: String):
 	var gallery = "--gallery" in OS.get_cmdline_user_args()
 	var showcase = argument("--showcase")
 	var architecture = "--architecture-study" in OS.get_cmdline_user_args()
-	if architecture:
+	var world_study = "--world-study" in OS.get_cmdline_user_args()
+	if architecture or world_study:
 		for child in main.get_children():
 			if child is CanvasLayer: child.hide()
 		for fighter in stage.fighters.values(): fighter.node.hide()
@@ -129,6 +130,9 @@ func run(main, destination: String):
 		if architecture:
 			stage.camera.position = Vector3(-2.2,5.0,-5.2)
 			stage.camera.look_at(Vector3(-9,1.7,-16))
+		if world_study:
+			stage.camera.position = Vector3(0,11,5)
+			stage.camera.look_at(Vector3(0,2,-20))
 		for fighter in stage.fighters.values():
 			if fighter.animation: fighter.animation.advance(step)
 		await RenderingServer.frame_post_draw
@@ -158,7 +162,7 @@ func run(main, destination: String):
 		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
 		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
-		"camera":"architecture-detail" if architecture else ("locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography"),"fps_cap":Engine.max_fps,
+		"camera":"world-detail" if world_study else "architecture-detail" if architecture else ("locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography"),"fps_cap":Engine.max_fps,
 		"device_verification":"Match adapter/host evidence; the fixture does not infer a hardware model.", "warmup_frames":LOOP_FRAMES if benchmark else 0}
 	if benchmark:
 		var total = 0.0

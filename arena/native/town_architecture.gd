@@ -5,15 +5,17 @@ static var cache = {}
 var surfaces = {}
 var palette = {}
 var frame = Transform3D.IDENTITY
-var roof_color = Color.WHITE
+var hip_roof = false
+var roof_depth = 1.0
 
-static func build(stage, at: Vector3, size: float, color: Color, lab: bool, yaw: float):
-	var key = color.to_html()+str(lab)+str(stage.location.id)
+static func build(stage, at: Vector3, size: float, color: Color, lab: bool, yaw: float, style="cottage"):
+	var key = color.to_html()+str(lab)+str(stage.location.id)+style
 	if not cache.has(key):
 		var builder = new()
-		cache[key] = builder.make(color,lab,str(stage.location.id))
+		cache[key] = builder.make(color,lab,str(stage.location.id),style)
 	var root = Node3D.new()
 	root.name = "TownLab" if lab else "TownCottage"
+	root.set_meta("architecture_style",style)
 	root.position = at
 	root.rotation.y = yaw
 	root.scale = Vector3.ONE*size
@@ -107,6 +109,7 @@ func beam(kind: String, a: Vector3, b: Vector3, width: float):
 func roof(center: Vector3, half_width: float, half_depth: float, eave: float, rise: float):
 	# Individual overlapping, shallow barrel tiles follow a gently flared roof profile.
 	# All tiles share one mesh/material, rather than hundreds of draw calls.
+	roof_depth = half_depth
 	var rows = 8
 	var columns = maxi(6,int(half_depth*5.5))
 	var tile_width = half_depth*2.0/columns
@@ -147,18 +150,28 @@ func roof(center: Vector3, half_width: float, half_depth: float, eave: float, ri
 				var a = roof_point(center,side,half_width,eave,rise,float(n)/5,z,0)-Vector3.UP*0.06
 				var b = roof_point(center,side,half_width,eave,rise,float(n+1)/5,z,0)-Vector3.UP*0.06
 				beam("Trim",a,b,0.15)
-	for z in [-half_depth+0.24,half_depth-0.24]:
-		triangle("Plaster",center+Vector3(-half_width+0.28,eave-0.1,z),center+Vector3(0,eave+rise-0.08,z),center+Vector3(half_width-0.28,eave-0.1,z),Vector3(0,0,signf(z)))
-		box("Trim",Vector3(half_width*2-0.4,0.12,0.12),center+Vector3(0,eave-0.09,z),0.035)
+	# Follow the exact flared roof profile into the gable, with a small overlap.
+	# A straight triangle stops short of the curved underside and leaves a sky gap.
+	for z in [] if hip_roof else [-half_depth+0.18,half_depth-0.18]:
+		for side in [-1,1]:
+			for n in range(12):
+				var a=roof_point(center,side,half_width,eave,rise,float(n)/12,z,0)-Vector3.UP*0.025
+				var b=roof_point(center,side,half_width,eave,rise,float(n+1)/12,z,0)-Vector3.UP*0.025
+				var low_a=Vector3(a.x,center.y+eave-0.18,a.z)
+				var low_b=Vector3(b.x,center.y+eave-0.18,b.z)
+				triangle("Plaster",low_a,a,b,Vector3(0,0,signf(z)))
+				triangle("Plaster",low_a,b,low_b,Vector3(0,0,signf(z)))
+		box("Trim",Vector3(half_width*2-0.12,0.12,0.12),center+Vector3(0,eave-0.09,z+signf(z)*0.02),0.035)
 	var ridge = CylinderMesh.new()
-	ridge.top_radius=0.105
-	ridge.bottom_radius=0.105
-	ridge.height=half_depth*2+0.18
-	ridge.radial_segments=12
-	mesh("TileEdges",ridge,center+Vector3(0,eave+rise+0.04,0),Vector3.ONE,Vector3(PI/2,0,0))
+	ridge.top_radius=0.14
+	ridge.bottom_radius=0.14
+	ridge.height=half_depth*(0.7 if hip_roof else 2.0)+0.18
+	ridge.radial_segments=20
+	mesh("TileEdges",ridge,center+Vector3(0,eave+rise+0.025,0),Vector3.ONE,Vector3(PI/2,0,0))
 
 func roof_point(center: Vector3, side: int, width: float, eave: float, rise: float, u: float, z: float, v: float) -> Vector3:
-	return center+Vector3(side*width*u,eave+rise*(1-u)+0.18*u*u*u+0.036*sin(v*PI),z)
+	var profile = minf(1-u,1-maxf(0,absf(z)-roof_depth*0.35)/(roof_depth*0.65)) if hip_roof else 1-u
+	return center+Vector3(side*width*u,eave+rise*profile+0.18*u*u*u+0.036*sin(v*PI),z)
 
 func window(at: Vector3, yaw: float, warm=false, shutters=true):
 	var saved = frame
@@ -187,14 +200,16 @@ func shrub(at: Vector3, size: float):
 	for n in range(3 if size<0.5 else 5):
 		mesh("Leaves",sphere,at+Vector3(sin(n*2.1)*0.31,0.24+sin(n)*0.11,cos(n*2.1)*0.24)*size,Vector3(0.38,0.35,0.36)*size)
 
-func make(color: Color, lab: bool, venue: String) -> Array:
-	roof_color=color
+func make(color: Color, lab: bool, venue: String, style="cottage") -> Array:
+	hip_roof = style=="coastal"
 	palette={"Plaster":Color("f5e7cf"),"Trim":Color("fff2d7"),"Timber":Color("776452"),"Stone":Color("a6a795"),"Tiles":color,"TileEdges":color.darkened(0.17),"Paint":color.darkened(0.24),"Recess":Color("374c50"),"Glass":Color("73a4af"),"WarmGlass":Color("edc989"),"Reflection":Color("c0dcdb"),"Leaves":Color("518353"),"Metal":Color("bd9e58")}
 	if venue=="lavender": palette.Plaster=Color("e7dce4");palette.Leaves=Color("667a76")
 	if venue=="cinnabar": palette.Plaster=Color("eadcc8");palette.Stone=Color("766e65")
-	var w = 2.8 if lab else 2.45
+	if style=="timber": palette.Plaster=Color("f1d7c5");palette.Timber=Color("59484a")
+	if style=="coastal": palette.Plaster=Color("d6e8dc");palette.Trim=Color("fff4cf")
+	var w = 3.0 if style=="coastal" else (2.8 if lab else 2.45)
 	var d = 2.0
-	var h = 3.05 if lab else 2.7
+	var h = 4.45 if style=="timber" else (3.05 if lab else 2.7)
 	box("Stone",Vector3(w*2+0.25,0.55,d*2+0.25),Vector3(0,-0.02,0),0.10)
 	box("Plaster",Vector3(w*2,h,d*2),Vector3(0,h*0.5+0.18,0),0.10)
 	box("Timber",Vector3(w*2+0.10,0.16,d*2+0.10),Vector3(0,0.32,0),0.035)
@@ -203,7 +218,8 @@ func make(color: Color, lab: bool, venue: String) -> Array:
 	for n in range(9): box("Stone",Vector3(w*2/9-0.035,0.23,0.16),Vector3(-w+(n+0.5)*w*2/9,0.02,d+0.12),0.04,Vector3.ZERO,Color.WHITE.darkened((n%3)*0.06))
 	for x in [-w+0.07,w-0.07]:
 		for z in [-d+0.06,d-0.06]: box("Trim",Vector3(0.18,h+0.10,0.18),Vector3(x,h*0.5+0.19,z),0.045)
-	roof(Vector3.ZERO,w+0.42,d+0.42,h+0.19,1.55 if lab else 1.43)
+	roof(Vector3.ZERO,w+0.42,d+0.42,h+0.19,1.9 if style=="timber" else 1.55 if lab else 1.43)
+	hip_roof = false
 	# Recessed door with inset panels, brass knob and a covered entrance.
 	box("Recess",Vector3(1.25,2.15,0.10),Vector3(0,1.25,d+0.035),0.08)
 	box("Paint",Vector3(1.04,1.98,0.12),Vector3(0,1.24,d+0.11),0.065)
@@ -217,8 +233,8 @@ func make(color: Color, lab: bool, venue: String) -> Array:
 	for n in range(4):
 		var top=0.36-n*0.21
 		box("Stone",Vector3(1.65+n*0.20,top+0.64,0.44),Vector3(0,(top-0.64)*0.5,d+0.35+n*0.37),0.06)
-	roof(Vector3(0,0,d+0.65),1.1,0.95,2.32,0.55)
-	for x in [-0.91,0.91]:
+	roof(Vector3(0,0,d+0.65),2.85 if style=="coastal" else 1.1,0.95,2.32,0.35 if style=="coastal" else 0.55)
+	for x in ([-2.6,-0.91,0.91,2.6] if style=="coastal" else [-0.91,0.91]):
 		box("Timber",Vector3(0.11,2.19,0.11),Vector3(x,1.23,d+1.25),0.035)
 		beam("Trim",Vector3(x,1.90,d+1.25),Vector3(x*0.62,2.3,d+1.25),0.09)
 	for x in [-1.53,1.53]:
@@ -226,15 +242,16 @@ func make(color: Color, lab: bool, venue: String) -> Array:
 		box("Timber",Vector3(1.22,0.24,0.40),Vector3(x,0.89,d+0.24),0.055)
 		for n in range(3): shrub(Vector3(x+(n-1)*0.35,1.05,d+0.26),0.33)
 	for side in [-1,1]: window(Vector3(side*(w+0.02),1.65,0.13),side*PI/2,venue=="lavender",false)
-	# Round attic window and its deep contrasting surround.
-	var ring=TorusMesh.new()
-	ring.inner_radius=0.25;ring.outer_radius=0.36;ring.rings=24;ring.ring_segments=8
-	mesh("Trim",ring,Vector3(0,h+0.72,d+0.20),Vector3.ONE,Vector3(PI/2,0,0))
-	var pane=CylinderMesh.new()
-	pane.top_radius=0.27;pane.bottom_radius=0.27;pane.height=0.06;pane.radial_segments=24
-	mesh("Glass",pane,Vector3(0,h+0.72,d+0.17),Vector3.ONE,Vector3(PI/2,0,0))
-	box("Trim",Vector3(0.055,0.52,0.08),Vector3(0,h+0.72,d+0.23),0.014)
-	box("Trim",Vector3(0.52,0.055,0.08),Vector3(0,h+0.72,d+0.23),0.014)
+	if style not in ["coastal","garden"]:
+		# Round attic window and its deep contrasting surround.
+		var ring=TorusMesh.new()
+		ring.inner_radius=0.25;ring.outer_radius=0.36;ring.rings=24;ring.ring_segments=8
+		mesh("Trim",ring,Vector3(0,h+0.72,d+0.32),Vector3.ONE,Vector3(PI/2,0,0))
+		var pane=CylinderMesh.new()
+		pane.top_radius=0.27;pane.bottom_radius=0.27;pane.height=0.06;pane.radial_segments=24
+		mesh("Glass",pane,Vector3(0,h+0.72,d+0.30),Vector3.ONE,Vector3(PI/2,0,0))
+		box("Trim",Vector3(0.055,0.52,0.08),Vector3(0,h+0.72,d+0.36),0.014)
+		box("Trim",Vector3(0.52,0.055,0.08),Vector3(0,h+0.72,d+0.36),0.014)
 	box("Stone",Vector3(0.61,1.15,0.64),Vector3(-w*0.62,h+1.20,-0.85),0.065)
 	box("Trim",Vector3(0.80,0.17,0.82),Vector3(-w*0.62,h+1.83,-0.85),0.05)
 	box("Recess",Vector3(0.48,0.025,0.50),Vector3(-w*0.62,h+1.93,-0.85),0.025)
@@ -246,6 +263,30 @@ func make(color: Color, lab: bool, venue: String) -> Array:
 		window(Vector3(w+0.75,1.28,1.01),0,false,false)
 		box("Paint",Vector3(1.70,0.37,0.10),Vector3(0,2.76,d+0.13),0.07)
 		for x in [-0.48,0,0.48]: box("Trim",Vector3(0.26,0.075,0.035),Vector3(x,2.76,d+0.20),0.02)
+	if style=="timber":
+		for level in [2.75,4.42]: box("Timber",Vector3(w*2+0.15,0.17,d*2+0.15),Vector3(0,level,0),0.03)
+		for x in [-1.5,1.5]: window(Vector3(x,3.53,d+0.05),0,true,false)
+		for x in [-w+0.12,0,w-0.12]: box("Timber",Vector3(0.16,h,0.16),Vector3(x,h*0.5+0.2,d+0.08),0.025)
+		for side in [-1,1]:
+			beam("Timber",Vector3(side*0.15,2.84,d+0.10),Vector3(side*0.85,4.35,d+0.10),0.10)
+			window(Vector3(side*(w+0.04),3.52,0.13),side*PI/2,true,false)
+	if style=="garden":
+		# Off-centre gabled dormer and a glazed sunroom change the silhouette.
+		box("Plaster",Vector3(1.38,0.97,1.4),Vector3(-0.85,3.43,1.8),0.08)
+		roof(Vector3(-0.85,0,1.8),0.88,0.92,3.85,0.58)
+		window(Vector3(-0.85,3.45,2.54),0,false,false)
+		box("Stone",Vector3(1.7,0.35,2.7),Vector3(w+0.75,0.0,0.1),0.08)
+		box("Timber",Vector3(1.6,2.0,2.6),Vector3(w+0.75,1.1,0.1),0.06)
+		roof(Vector3(w+0.75,0,0.1),0.98,1.5,2.1,0.48)
+		window(Vector3(w+0.75,1.3,1.43),0,false,false)
+		window(Vector3(w+1.57,1.3,0.1),PI/2,false,false)
+	if style=="research":
+		var dome=SphereMesh.new()
+		dome.radius=0.95;dome.height=1.9;dome.radial_segments=32;dome.rings=16
+		mesh("Glass",dome,Vector3(0.65,h+1.5,-0.55),Vector3(1,0.9,1))
+		var rim=CylinderMesh.new()
+		rim.top_radius=1.0;rim.bottom_radius=1.0;rim.height=0.18;rim.radial_segments=32
+		mesh("Trim",rim,Vector3(0.65,h+1.4,-0.55))
 	# A path, planted edge and low garden wall anchor the house to the landscape.
 	for n in range(3): box("Stone",Vector3(1.45,0.11,0.46),Vector3(sin(n*0.9)*0.08,-0.54,d+1.8+n*0.54),0.10,Vector3(0,(n-1)*0.06,0))
 	for side in [-1,1]:

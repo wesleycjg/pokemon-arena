@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+// Fine overlapping trim uses authored recess shading; avoid Compatibility self-shadow striping.
+// Meshes still cast onto the landscape.
+render_mode diffuse_burley, specular_schlick_ggx, shadows_disabled;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform int finish = 0;
 uniform float grain = 0.04;
