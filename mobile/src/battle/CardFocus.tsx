@@ -13,7 +13,7 @@ import {pokemonArtworkUri} from '../artworkCacheModel';
 type RetreatChoice = {index: number; slot: Slot; enabled: boolean};
 type Mode = 'card' | 'moves' | 'retreat';
 type Props = {
-  card: Card; slot?: Slot; initialMode: 'card' | 'moves'; server: string; reduceMotion: boolean; close: () => void;
+  embedded?: boolean; card: Card; slot?: Slot; initialMode: 'card' | 'moves'; server: string; reduceMotion: boolean; close: () => void;
   context: string; actionHint?: string; readOnly?:boolean; canAttack: boolean; available?: string[]; attack?: (name: string) => Promise<boolean>;
   power?: (name:string)=>Promise<boolean>; availablePowers?:string[];
   retreatChoices: RetreatChoice[]; retreat?: (index: number) => Promise<boolean>;
@@ -80,8 +80,7 @@ export function CardFocus(props: Props) {
     attack ? chosen.ready ? `Use ${chosen.move!.name}` : 'Attack unavailable' : 'View full card';
   const hint = mode === 'retreat' ? retreatChoices.some(choice => choice.enabled) ? 'Choose who takes the Active Spot.' : props.actionHint || 'Retreat is not available right now.' :
     props.readOnly?'Opponent’s card · view only':attack && !chosen.ready ? props.actionHint || 'Check the Energy cost and any attack requirements.' : chosen.ready ? 'This attack ends your turn.' : '';
-  return <Modal visible presentationStyle="fullScreen" animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={close}>
-    <SafeAreaView style={styles.scene}>
+  const content = <SafeAreaView style={styles.scene}>
       <StatusBar style="light"/>
       <View style={styles.header}><View style={styles.grow}><Text style={[styles.context, {color: accent}]}>{props.context.toUpperCase()}</Text>
         <Text numberOfLines={2} style={styles.title}>{card.name}</Text><Text style={styles.subtitle}>{stageLabel(card)}{card.types.length ? ` · ${card.types.map(pretty).join(' / ')}` : ''}</Text></View>
@@ -142,8 +141,8 @@ export function CardFocus(props: Props) {
             {submitting ? <ActivityIndicator color={colors.ink}/> : <Text numberOfLines={2} style={[styles.primaryText, actionDisabled && {color: '#c0ccda'}]}>{actionTitle}</Text>}
           </Pressable></View>
       </View>}
-    </SafeAreaView>
-  </Modal>;
+    </SafeAreaView>;
+  return props.embedded ? content : <Modal visible presentationStyle="fullScreen" animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={close}>{content}</Modal>;
 }
 
 const styles = StyleSheet.create({

@@ -104,6 +104,7 @@ export function BattleBoard(props: Props) {
   if(nextRule!==ruleState)setRuleState(nextRule);
   const ruleMessage=nextRule.message;
   const opponentEntries=opponentCards(rival,game.stadium,game.phase!=='SETUP');
+  const browsingOpponent=sheet?.kind==='opponent'||sheet?.kind==='opponentCard';
   const opponentEntry=sheet?.kind==='opponentCard'?opponentEntries.find(entry=>entry.key===sheet.key):undefined;
   const acquisitions = useAcquisitions(game, me.id, room.code, connected);
   useEffect(()=>{if(game.phase==='SETUP')haptics.current.reset();},[game.phase]);
@@ -112,7 +113,7 @@ export function BattleBoard(props: Props) {
   const [lastElimination, setLastElimination] = useState<string | null>(null);
   if (feedback.cue?.kind === 'knockout' && feedback.cue.id !== lastElimination) {
     setLastElimination(feedback.cue.id);
-    setSheet(null);
+    if (!browsingOpponent) setSheet(null);
   }
   const finished = game.phase === 'FINISHED';
   if (!finished && resultHidden) setResultHidden(false);
@@ -387,7 +388,12 @@ export function BattleBoard(props: Props) {
         }}/> : props.renderPrompt(prompt))}</ScrollView>
         <Pressable onPress={() => setHiddenPrompt(prompt?.id ?? null)} style={styles.inspectBoard} accessibilityRole="button"><Text style={[styles.inspectBoardText, activeChoice && {color: colors.muted}]}>Inspect board ↓</Text></Pressable></View><FloatingHint message={props.error} error dismiss={props.clearError}/><BattleNotice cue={feedback.cue}/></View>
     </Modal>
-    <Modal visible={!!sheet && !focusCard && !opponentEntry && !animationBlocked && !(finished && !resultHidden)} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+    {/* One stable native host for the opponent list and card inspector. Incoming
+        moves must not unmount a full-screen modal and present another over it. */}
+    <Modal visible={!!sheet && !focusCard && (!animationBlocked || browsingOpponent) && !(finished && !resultHidden)} transparent animationType="none" onRequestClose={() => setSheet(null)}>
+      {opponentEntry ? <CardFocus key={`opponent:${opponentEntry.key}`} embedded card={opponentEntry.card} slot={opponentEntry.slot}
+        initialMode="card" server={server} reduceMotion={reduceMotion} close={()=>setSheet(sheet?.kind==='opponentCard'&&sheet.fromBoard?null:{kind:'opponent'})}
+        context={`${rival.name} · ${opponentEntry.label}`} readOnly canAttack={false} available={[]} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/> :
       <View style={styles.scrim}><Pressable style={StyleSheet.absoluteFill} onPress={() => setSheet(null)} accessibilityLabel="Close details"/>
         <View style={styles.sheet}><SheetHeader close={() => setSheet(null)}/><ScrollView contentContainerStyle={styles.sheetContent}>
           {sheet?.kind === 'stadium' && game.stadium ? <StadiumAction card={game.stadium} server={server} enabled={stadiumReady} hint={stadiumHint} use={()=>void activateStadium()}/> : sheet?.kind === 'moves' ? <><Text style={styles.sheetTitle}>Choose your next Active Pokémon</Text><Text style={styles.detailText}>Close this panel to complete the pending choice.</Text></> : sheet?.kind === 'menu' ? <>
@@ -424,7 +430,7 @@ export function BattleBoard(props: Props) {
           </> : null}
           <ActionButton title="Back to board" secondary onPress={() => setSheet(null)}/>
         </ScrollView></View><FloatingHint message={props.error} error dismiss={props.clearError}/><BattleNotice cue={feedback.cue}/>
-      </View>
+      </View>}
     </Modal>
     {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
       card={focusCard} slot={focusSlot} initialMode={focusActive ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
@@ -433,9 +439,6 @@ export function BattleBoard(props: Props) {
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
       context={focusContext} actionHint={focusHint} retreatChoices={retreatChoices} retreat={focusActive ? focusRetreat : undefined}
       actions={focusActions} error={props.error} clearError={props.clearError} cue={feedback.cue}/>}
-    {!!opponentEntry&&!animationBlocked&&!(finished&&!resultHidden)&&<CardFocus key={`opponent:${opponentEntry.key}`} card={opponentEntry.card} slot={opponentEntry.slot}
-      initialMode="card" server={server} reduceMotion={reduceMotion} close={()=>setSheet(sheet?.kind==='opponentCard'&&sheet.fromBoard?null:{kind:'opponent'})}
-      context={`${rival.name} · ${opponentEntry.label}`} readOnly canAttack={false} available={[]} retreatChoices={[]} error={null} clearError={()=>{}} cue={null}/>}
     <MatchResult room={room} server={server} catalog={props.resultCatalog} game={game} me={me.id} visible={finished && !resultHidden && !animationBlocked} reduceMotion={reduceMotion}
       waiting={!!room.replayPlayerIds?.includes(me.id)} disabled={!connected || busy} error={props.error} exit={props.exit}
       close={()=>setResultHidden(true)} replay={()=>{
