@@ -64,6 +64,8 @@ func _ready():
 	audio = load("res://audio.gd").new()
 	add_child(audio)
 	audio.set_volumes(music,sound)
+	stadium.attack_released.connect(audio.attack_release)
+	stadium.attack_impacted.connect(audio.attack_impact)
 	build_menu(canvas)
 	var button = Button.new()
 	button.text = "MENU  ☰"
@@ -307,15 +309,19 @@ func start_next():
 		return
 	cue = queue.pop_front()
 	cue.duration = presentation_duration(cue.duration)
+	stadium.begin(cue)
 	var now = Time.get_ticks_msec()/1000.0
 	cue_end = now+float(cue.duration)/1000.0
-	stadium.begin(cue)
 	audio.set_scene(true,cue.kind=="result")
 	hud.show_game(cue.get("before"))
 	hud.cue = cue
 	hud.cue_time = now
 	hud.queue_redraw()
-	audio.play_cue(cue)
+	audio.play_cue(stadium.cue)
+	if cue.kind=="attack":
+		stadium.cue_started_msec=Time.get_ticks_msec()
+		hud.cue_time=stadium.cue_started_msec/1000.0
+		cue_end=hud.cue_time+float(cue.duration)/1000.0
 
 func self_test():
 	await get_tree().process_frame

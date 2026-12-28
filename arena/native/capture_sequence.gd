@@ -134,7 +134,7 @@ func run(main, destination: String):
 					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
 		if begin_attack and not transfers and not camera_tour and clip.is_empty() and not study and not gallery and showcase.is_empty():
 			var fire_turn = phase==1 if benchmark else beat==60
-			var move = argument("--first-move","Explosive Vortex") if fire_turn else "Twin Cannons"
+			var move = argument("--first-move","Explosive Vortex") if fire_turn else argument("--second-move","Twin Cannons")
 			var player = 1 if fire_turn else 2
 			stage.begin({"kind":"attack", "title":move, "player":player, "target":3-player,"damage":int(argument("--first-damage","90")) if fire_turn else 90,
 				"profile":moves[move], "before":main.room.game, "after":main.room.game, "duration":2500})
@@ -199,7 +199,7 @@ func run(main, destination: String):
 			stage.camera.position = Vector3(0,11,5)
 			stage.camera.look_at(Vector3(0,2,-20))
 		for fighter in stage.fighters.values():
-			if fighter.animation: fighter.animation.advance(step)
+			if fighter.animation and not fighter.has("attack_clip"): fighter.animation.advance(step)
 		if "--force-draw" in OS.get_cmdline_user_args() and not benchmark:
 			RenderingServer.force_draw(false)
 		else:

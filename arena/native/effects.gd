@@ -17,6 +17,7 @@ var active_cache_key = ""
 var transfer = ""
 var transfer_seconds = 1.8
 var signature_effect: Node3D
+var contact_seconds = 0.0
 
 func container() -> Node3D:
 	if not is_instance_valid(effect_root):
@@ -38,6 +39,7 @@ func clear():
 	ball_lid = null
 	elapsed = 0.0
 	current_family = ""
+	contact_seconds = 0.0
 	transfer = ""
 	signature_effect = null
 
@@ -286,6 +288,8 @@ func support(at: Vector3, reduced: bool):
 
 func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary, reduced: bool, duration = 2500):
 	clear()
+	var is_contact = str(profile.get("family","impact")) in preload("res://attack_timing.gd").CONTACT
+	contact_seconds = float(duration)/1000.0 if is_contact else 0.0
 	var cache_key = str([_move,origin,target,profile,quality_scale,duration])
 	if not reduced and cached_attacks.has(cache_key):
 		var cached = cached_attacks[cache_key]
@@ -312,7 +316,8 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 	var size = float(profile.get("scale",0.8))
 	var tempo = float(profile.get("tempo",1))
 	if reduced:
-		ring(color,target,target,0,0.55,0.4,false,2)
+		var hit = preload("res://attack_timing.gd").impact({"profile":profile})
+		ring(color,target,target,float(duration)/1000.0*hit,float(duration)/1000.0*(1.0-hit),0.4,false,1.5)
 		return
 	if _move=="Explosive Vortex":
 		signature_effect = preload("res://explosive_vortex.gd").new()
@@ -328,6 +333,10 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 	light.light_energy = 0.0
 	light.shadow_enabled = false
 	container().add_child(light)
+	if is_contact:
+		contact_burst(target,color,family,float(duration)/1000.0)
+		cache_attack(cache_key)
+		return
 	element_layers(family,color,origin,target)
 	match family:
 		"firestream", "waterbeam":
@@ -462,6 +471,29 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				ring(color,at,at,0.4+i*0.14,0.4,0.2,true,4)
 	cache_attack(cache_key)
 
+func contact_burst(target: Vector3, color: Color, family: String, seconds: float):
+	var hit = seconds*0.48
+	var life = seconds*0.26
+	# A clear colour splash at the collision plane, with smaller sparks behind it.
+	sprite(Color(color,0.85),target,target,hit,life,1.45,"star_04",0,2.2)
+	var halo=ring(Color(color,0.7),target,target,hit,life,0.28,false,5.0)
+	halo.rotation.x=PI/2
+	for i in range(maxi(5,int(14*quality_scale))):
+		var angle = float(i)/14.0*TAU
+		var end = target+Vector3(cos(angle)*1.1,sin(angle)*1.3,0.2)
+		sprite(color,target,end,hit,life,0.24,"spark_01",0,0.4)
+	if family=="slash":
+		for i in range(3): line(Color(color,0.9),target+Vector3(0,0.8,i*0.3-0.5),target+Vector3(0,-0.8,i*0.3+0.2),hit+i*seconds*0.015,life*0.65,0.045)
+	var floor_at = Vector3(target.x,0.16,target.z)
+	ring(Color(color,0.28),floor_at,floor_at,hit,seconds*0.32,0.3,false,5.0)
+	light.position = target+Vector3.UP*0.2
+
+func seek_attack(progress: float, duration: float):
+	# Stadium, animated models, particles, sound and HUD consume this same beat.
+	elapsed = clampf(progress,0,1)*duration/1000.0
+	_process(0.0)
+
+
 func cache_attack(cache_key: String):
 	for p in pieces: p.initial_rotation = p.node.rotation
 	while cached_attacks.size()>=8:
@@ -529,7 +561,9 @@ func _process(delta):
 			var to = 0.73 if transfer=="entrance" else 0.75
 			light.light_energy = sin(clampf((progress-from)/(to-from),0,1)*PI)*1.4*quality_scale
 		else:
-			light.light_energy = maxf(0,sin(clampf((elapsed-0.45)/0.85,0,1)*PI))*1.6*quality_scale
+			if contact_seconds>0.0:
+				light.light_energy = maxf(0,sin(clampf((elapsed/contact_seconds-0.48)/0.20,0,1)*PI))*1.5*quality_scale
+			else: light.light_energy = maxf(0,sin(clampf((elapsed-0.45)/0.85,0,1)*PI))*1.6*quality_scale
 	for p in pieces:
 		var t = (elapsed-p.delay)/p.life
 		p.node.visible = t>=0 and t<1

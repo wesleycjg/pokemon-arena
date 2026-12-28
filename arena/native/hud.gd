@@ -142,10 +142,12 @@ func damage_readout() -> Dictionary:
 	return {"number":str(int(damage)), "caption":"DAMAGE · K.O." if cue.get("knockedOut",false) else "DAMAGE"}
 
 func damage_counter(p: float):
-	if p<0.38: return
+	var hit = preload("res://attack_timing.gd").impact(cue)
+	if stadium: p=stadium.cue_progress()
+	if p<hit or (stadium and not stadium.impact_sent): return
 	var readout = damage_readout()
 	if readout.number.is_empty(): return
-	var age = clampf((p-0.38)/0.62,0,1)
+	var age = clampf((p-hit)/(1.0-hit),0,1)
 	var at = stadium.damage_position() if stadium else Vector2(1360,440)
 	var alpha = 1.0 if reduced else 1.0-smoothstep(0.82,1.0,age)
 	var scale_factor = 1.0 if reduced else 1.0+sin(clampf(age/0.20,0,1)*PI)*0.18

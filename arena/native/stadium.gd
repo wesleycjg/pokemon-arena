@@ -39,6 +39,12 @@ var sky_material: ShaderMaterial
 var court_glows = []
 var turn_seen = -1
 var turn_pulse = 0.0
+signal attack_released(value: Dictionary)
+signal attack_impacted(value: Dictionary)
+const AttackTiming = preload("res://attack_timing.gd")
+const Contact = preload("res://fighter_contact.gd")
+var cue_started_msec = 0
+var release_sent = false
 var impact_sent = false
 var recalled = {}
 var heights = JSON.parse_string(FileAccess.get_file_as_string("res://species.json"))
@@ -345,6 +351,7 @@ func calibrate(fighter: Dictionary):
 	fighter.fit.position = -Vector3(b.get_center().x,b.position.y,b.get_center().z)*scale_factor
 	fighter.height = b.size.y*scale_factor
 	fighter.ground_base = fighter.fit.position.y
+	fighter.fit_base = fighter.fit.position
 	# Match the soft contact shadow to the fitted idle pose, not the rest skeleton.
 	var contact = fighter.node.get_child(1)
 	contact.mesh.size = Vector2(clampf(b.size.x*scale_factor,0.7,3.8),clampf(b.size.z*scale_factor,0.7,3.8))
@@ -475,7 +482,10 @@ func play(fighter: Dictionary, kind: String):
 				var speed = 1.0
 				if kind=="attack" and not cue.is_empty():
 					speed = clampf(clip.length/maxf(0.5,float(cue.duration)/1000.0*0.9),0.75,1.6)
-				player.play(anim,0.28 if wanted=="idle" else 0.22,speed)
+				player.play(anim,0.28 if wanted=="idle" else 0.0 if fighter.has("attack_anchor") else 0.22,speed)
+				if kind=="attack" and fighter.has("attack_anchor"):
+					fighter.attack_clip = anim
+					player.seek(0.0,true)
 				return
 
 func sync_game(game, presentation=false):
@@ -518,11 +528,15 @@ func sync_game(game, presentation=false):
 		contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		contact.position.y = -0.055
 		root.add_child(contact)
-		fighters[id] = {"node":root,"model":model,"fit":fit,"contact":contact,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model),"ground_base":fit.position.y,"ground_lift":0.0}
+		fighters[id] = {"node":root,"model":model,"fit":fit,"contact":contact,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model),"ground_base":fit.position.y,"ground_lift":0.0,"fit_base":fit.position,"reference_box":fit.transform*b}
 		var fighter = fighters[id]
 		if fighter.animation:
-			fighter.animation.mixer_applied.connect(func(): grounding.update(fighter,0.0))
+			fighter.animation.mixer_applied.connect(func():
+				grounding.update(fighter,0.0)
+				Contact.pin_horizontal(fighter))
 		play(fighters[id], "idle")
+		if fighter.animation: fighter.animation.seek(0.0,true)
+		fighter.idle_anchor = Contact.anchor(fighter)
 		calibrate(fighters[id])
 	turn_camera_side = 0.0
 	if game and game.phase=="PLAYER_TURN" and fighters.has(next_turn):
@@ -543,14 +557,22 @@ func begin(value: Dictionary):
 	cue_time = clock
 	did_swap = false
 	impact_sent = false
+	release_sent = false
 	if cue.kind=="entrance": recalled.erase(int(cue.get("player",-1)))
 	if cue.kind=="attack": recalled.clear()
 	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before,true)
 	var actor = fighters.get(int(cue.get("player", -1)))
+	if actor and cue.kind=="attack" and not cue.support_move and not reduced:
+		actor.attack_anchor = actor.idle_anchor
+		actor.erase("contact_return")
+		if actor.animation:
+			actor.attack_callback = actor.animation.callback_mode_process
+			actor.animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if actor and not (cue.kind=="knockout" and int(cue.get("slot",0))!=0): play(actor,"idle" if cue.support_move or reduced and cue.kind=="attack" else str(cue.kind))
 	if cue.support_move:
 		if actor: fx.support(actor.node.position,reduced)
 	elif cue.kind == "attack":
+		fx.set_process(false)
 		var defender = fighters.get(int(cue.get("target",-1)))
 		var from = Vector3(-4.3 if actor and actor.index == 0 else 4.3, maxf(0.5,actor.height*0.75+0.11) if actor else 1.0, 0)
 		var to = Vector3(-from.x,maxf(0.5,defender.height*0.6) if defender else 1.0,0)
@@ -560,6 +582,10 @@ func begin(value: Dictionary):
 		if actor and actor.name=="Blastoise":
 			from.x += (1 if actor.index==0 else -1)*actor.height*0.13
 			from.y = actor.height*0.60+0.11
+		if actor and defender and AttackTiming.is_contact(cue):
+			Contact.world_bounds(actor) # Prepare the actor hull before the cue clock starts.
+			var defender_box = Contact.world_bounds(defender)
+			to.x = defender_box.position.x if actor.index==0 else defender_box.end.x
 		fx.begin(str(cue.title),from,to,cue.get("profile",{}),reduced,cue.duration)
 	elif cue.kind == "entrance" and actor:
 		fx.send_out(actor.node.position,reduced,cue.duration,actor.height)
@@ -574,6 +600,9 @@ func begin(value: Dictionary):
 	elif cue.kind == "result" and actor:
 		fx.moment("victory",actor.node.position,Color("ffe29b"),reduced)
 
+	# Resource preparation must finish before the presentation clock starts.
+	cue_started_msec = Time.get_ticks_msec()
+
 func recall_overlay(actor):
 	var glow = ShaderMaterial.new()
 	glow.shader = preload("res://recall.gdshader")
@@ -584,7 +613,8 @@ func recall_overlay(actor):
 		mesh.material_overlay = glow
 
 func cue_progress() -> float:
-	return clampf((clock-cue_time)/(maxf(1,float(cue.get("duration",1)))/1000.0),0,1) if not cue.is_empty() else 0.0
+	var elapsed = (Time.get_ticks_msec()-cue_started_msec)/1000.0 if is_processing() else clock-cue_time
+	return clampf(elapsed/(maxf(1,float(cue.get("duration",1)))/1000.0),0,1) if not cue.is_empty() else 0.0
 
 func damage_position() -> Vector2:
 	var defender = fighters.get(int(cue.get("target",-1)))
@@ -601,8 +631,15 @@ func finish():
 		if actor: recalled[int(cue.player)] = actor.name
 	cue = {}
 	fx.clear()
+	fx.set_process(is_processing())
 	for id in fighters:
 		var fighter = fighters[id]
+		fighter.node.position = Vector3(-4.3 if fighter.index==0 else 4.3,0.53 if fighter.index==champion_index else 0.11,0)
+		fighter.node.rotation.z = 0
+		if fighter.has("attack_anchor"): fighter.contact_return=0.32
+		if fighter.has("attack_callback") and fighter.animation: fighter.animation.callback_mode_process=fighter.attack_callback
+		fighter.erase("attack_callback")
+		fighter.erase("attack_clip")
 		fighter.node.scale = Vector3.ONE
 		fighter.node.visible = not recalled.has(id)
 		fighter.contact.visible = true
@@ -624,6 +661,14 @@ func _process(delta):
 	scenery.reduced = reduced
 	scenery.low = quality_low
 	for fighter in fighters.values():
+		if fighter.has("contact_return"):
+			fighter.contact_return = maxf(0.0,fighter.contact_return-delta)
+			if fighter.contact_return<=0.0:
+				fighter.erase("attack_anchor")
+				fighter.erase("contact_return")
+				fighter.fit.position.x=fighter.fit_base.x
+				fighter.fit.position.z=fighter.fit_base.z
+		Contact.pin_horizontal(fighter)
 		fighter.node.position = Vector3(-4.3 if fighter.index == 0 else 4.3, 0.53 if fighter.index == champion_index else 0.11, 0)
 		fighter.node.scale = Vector3.ONE
 		fighter.node.rotation.z = 0
@@ -644,22 +689,35 @@ func _process(delta):
 		var p = cue_progress()
 		var actor = fighters.get(int(cue.get("player", -1)))
 		if cue.kind == "attack" and not cue.get("support_move",false):
-			if p>=0.38 and not impact_sent:
-				impact_sent = true
-				if float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false):
-					scenery.react_to_hit(float(cue.get("profile",{}).get("shake",0.04))*0.45)
+			var hit = AttackTiming.impact(cue)
+			var defender = fighters.get(int(cue.get("target",-1)))
+			if actor and actor.has("attack_clip"):
+				var clip = actor.animation.get_animation(actor.attack_clip)
+				actor.animation.seek(p*clip.length,true)
+				Contact.pin_horizontal(actor)
 			if not reduced:
 				camera_goal.z -= sin(p*PI)*0.75
-				if actor and cue.get("profile", {}).get("family", "impact") in ["impact","slash","kick","bite"]:
-					actor.node.position.x += (1 if actor.index == 0 else -1)*sin(clampf(p/0.65,0,1)*PI)*1.5
-				if p > 0.42 and p < 0.75:
-					impact_offset.x += sin(p*90)*float(cue.get("profile",{}).get("shake",0.06))*(1.0-smoothstep(0.42,0.75,p))
-				var defender = fighters.get(int(cue.get("target",-1)))
-				if defender and (float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false)):
-					var recoil = sin(clampf((p-0.30)/0.32,0.0,1.0)*PI)
+				if defender and AttackTiming.damaged(cue):
+					var recoil = AttackTiming.recoil(p,hit)
 					var direction = -1.0 if defender.index==0 else 1.0
-					defender.node.position.x += direction*recoil*0.12
-					defender.node.rotation.z = -direction*recoil*0.035
+					defender.node.position.x += direction*recoil*clampf(defender.height*0.24,0.40,0.90)
+					defender.node.rotation.z = -direction*recoil*0.065
+				if actor and defender and AttackTiming.is_contact(cue):
+					var distance = Contact.approach_distance(actor,defender)
+					actor.node.position.x += (1.0 if actor.index==0 else -1.0)*distance*AttackTiming.approach(p)
+					Contact.enforce(actor,defender)
+				if p>=hit and p<hit+0.27:
+					impact_offset.x += sin((p-hit)*90)*float(cue.get("profile",{}).get("shake",0.06))*(1.0-smoothstep(hit,hit+0.27,p))
+			# Draw effects and dispatch sound/HUD only after the contact transform.
+			fx.seek_attack(p,cue.duration)
+			if p>=AttackTiming.release(cue) and not release_sent:
+				release_sent = true
+				attack_released.emit(cue)
+			if p>=hit and not impact_sent:
+				impact_sent = true
+				attack_impacted.emit(cue)
+				if AttackTiming.damaged(cue): scenery.react_to_hit(float(cue.get("profile",{}).get("shake",0.04))*0.45)
+
 		elif cue.kind == "knockout" and actor and int(cue.get("slot",0)) == 0:
 			actor.node.visible = p<0.69
 			if not reduced:

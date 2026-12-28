@@ -1,0 +1,307 @@
+{
+  "code": "SLICE1",
+  "game": {
+    "phase": "PLAYER_TURN",
+    "format": "Arena 151",
+    "stadium": null,
+    "turn": 3,
+    "activePlayer": 1,
+    "winner": null,
+    "players": [
+      {
+        "id": 1,
+        "name": "Trainer Red",
+        "active": {
+          "card": {
+            "name": "Dewgong",
+            "fullName": "Dewgong MEW",
+            "species": "Dewgong",
+            "artworkFormat": "png",
+            "rarity": "Uncommon",
+            "shiny": false,
+            "arenaShiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "STAGE_1",
+            "evolvesFrom": "Seel",
+            "hp": 130,
+            "printedHp": 130,
+            "shinyHpBonus": 0,
+            "playsAsPokemon": false,
+            "types": [
+              "WATER"
+            ],
+            "powers": [],
+            "attacks": [
+              {
+                "name": "Dual Splash",
+                "damage": "",
+                "text": "This attack does 50 damage to 2 of your opponent's Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)",
+                "cost": [
+                  "WATER",
+                  "COLORLESS"
+                ],
+                "useOnBench": false
+              },
+              {
+                "name": "Aurora Beam",
+                "damage": "100",
+                "text": "",
+                "cost": [
+                  "WATER",
+                  "COLORLESS",
+                  "COLORLESS"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "",
+            "retreat": 2,
+            "weakness": [
+              "LIGHTNING"
+            ]
+          },
+          "damage": 0,
+          "hp": 130,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Charmander",
+              "fullName": "Charmander MEW",
+              "species": "Charmander",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 70,
+              "playsAsPokemon": false,
+              "types": [
+                "FIRE"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Blazing Destruction",
+                  "damage": "",
+                  "text": "Discard a Stadium in play.",
+                  "cost": [
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Steady Firebreathing",
+                  "damage": "30",
+                  "text": "",
+                  "cost": [
+                    "FIRE",
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "WATER"
+              ]
+            },
+            "damage": 0,
+            "hp": 70,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 6,
+        "deckCount": 46,
+        "prizes": 6,
+        "discard": []
+      },
+      {
+        "id": 2,
+        "name": "Trainer Blue",
+        "active": {
+          "card": {
+            "name": "Machamp",
+            "fullName": "Machamp MEW",
+            "species": "Machamp",
+            "artworkFormat": "png",
+            "rarity": "Rare",
+            "shiny": false,
+            "arenaShiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "STAGE_2",
+            "evolvesFrom": "Machoke",
+            "hp": 180,
+            "printedHp": 180,
+            "shinyHpBonus": 0,
+            "playsAsPokemon": false,
+            "types": [
+              "FIGHTING"
+            ],
+            "powers": [
+              {
+                "name": "Guts",
+                "text": "If this Pokémon would be Knocked Out by damage from an attack, flip a coin. If heads, this Pokémon is not Knocked Out, and its remaining HP becomes 10.",
+                "usable": false
+              }
+            ],
+            "attacks": [
+              {
+                "name": "Mountain Chopping",
+                "damage": "100",
+                "text": "Discard the top 2 cards of your opponent's deck.",
+                "cost": [
+                  "FIGHTING",
+                  "FIGHTING"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "",
+            "retreat": 2,
+            "weakness": [
+              "PSYCHIC"
+            ]
+          },
+          "damage": 0,
+          "hp": 180,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Squirtle",
+              "fullName": "Squirtle MEW",
+              "species": "Squirtle",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 60,
+              "playsAsPokemon": false,
+              "types": [
+                "WATER"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Withdraw",
+                  "damage": "",
+                  "text": "Flip a coin. If heads, during your opponent's next turn, prevent all damage done to this Pokémon by attacks.",
+                  "cost": [
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Skull Bash",
+                  "damage": "20",
+                  "text": "",
+                  "cost": [
+                    "WATER",
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "LIGHTNING"
+              ]
+            },
+            "damage": 0,
+            "hp": 60,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 5,
+        "deckCount": 47,
+        "prizes": 6,
+        "discard": []
+      }
+    ],
+    "prompts": [],
+    "waitingFor": [],
+    "logs": []
+  },
+  "players": [
+    {
+      "name": "Trainer Red",
+      "deckName": "Ember 151"
+    },
+    {
+      "name": "Trainer Blue",
+      "deckName": "Tidal 151"
+    }
+  ]
+}

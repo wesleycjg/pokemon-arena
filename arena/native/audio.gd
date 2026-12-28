@@ -1,4 +1,8 @@
 extends Node
+var attack_armed = false
+var attack_released = false
+var attack_hit = false
+
 
 var music_player: AudioStreamPlayer
 var cry_player: AudioStreamPlayer
@@ -142,6 +146,7 @@ func sound(key: String, pitch=1.0):
 	player.play()
 
 func cancel():
+	attack_armed = false
 	generation += 1
 	for p in effects: p.stop()
 	cry_player.stop()
@@ -160,6 +165,9 @@ func stop_all():
 	streams.clear()
 
 func play_cue(cue: Dictionary):
+	attack_armed = cue.kind=="attack" and not preload("res://move_presentation.gd").is_support(cue)
+	attack_released = false
+	attack_hit = false
 	generation += 1
 	var token = generation
 	match str(cue.kind):
@@ -167,20 +175,15 @@ func play_cue(cue: Dictionary):
 			if preload("res://move_presentation.gd").is_support(cue):
 				sound("card",1.0)
 				return
-			var profile = cue.get("profile",{})
-			sound(str(profile.get("sound","impact")),float(profile.get("pitch",1)))
-			await get_tree().create_timer(minf(0.75,float(cue.duration)/2000)).timeout
-			if token==generation and str(profile.get("family","")) not in ["status","heal","drain"]: sound("impact",0.8)
-			# Use the defender from the pre-hit board, including a Pokémon that
-			# has already been removed from the latest state by a knockout.
-			await get_tree().create_timer(0.18).timeout
-			var damage = cue.get("damage")
-			var took_damage = cue.get("knockedOut",false) or ((damage is float or damage is int) and damage>0)
-			if token==generation and took_damage:
-				for defender in cue.get("before",{}).get("players",[]):
-					if int(defender.id)==int(cue.get("target",-1)):
-						var card = defender.get("active",{}).get("card")
-						if card: hurt(str(card.get("species",card.name)))
+			stream("wind");stream("impact");stream(str(cue.get("profile",{}).get("sound","impact")))
+			for defender in cue.get("before",{}).get("players",[]):
+				if int(defender.id)==int(cue.get("target",-1)):
+					var card=defender.get("active",{}).get("card")
+					if card:
+						var size=reaction_size(str(card.get("species",card.name)))
+						stream("reactions/"+size+"-1");stream("reactions/"+size+"-2")
+			# Attack audio is dispatched by the stadium at release/contact, not timers.
+			return
 		"trainer": sound("card",0.85)
 		"draw":
 			for n in range(int(cue.get("count",1))):
@@ -200,3 +203,22 @@ func play_cue(cue: Dictionary):
 				cry(str(cue.get("card",{}).get("species",cue.get("card",{}).get("name",""))))
 		"energy": sound("magic",1.15)
 		"knockout": sound("earth",0.8)
+
+func attack_release(cue: Dictionary):
+	if not attack_armed or attack_released: return
+	attack_released = true
+	var profile = cue.get("profile",{})
+	if preload("res://attack_timing.gd").is_contact(cue): sound("wind",1.25)
+	else: sound(str(profile.get("sound","impact")),float(profile.get("pitch",1)))
+
+func attack_impact(cue: Dictionary):
+	if not attack_armed or attack_hit: return
+	attack_hit = true
+	var profile = cue.get("profile",{})
+	if preload("res://attack_timing.gd").is_contact(cue): sound(str(profile.get("sound","impact")),float(profile.get("pitch",1)))
+	elif str(profile.get("family","")) not in ["status","heal","drain"]: sound("impact",0.8)
+	if preload("res://attack_timing.gd").damaged(cue):
+		for defender in cue.get("before",{}).get("players",[]):
+			if int(defender.id)==int(cue.get("target",-1)):
+				var card = defender.get("active",{}).get("card")
+				if card: hurt(str(card.get("species",card.name)))
