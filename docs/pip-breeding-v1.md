@@ -1,6 +1,6 @@
 # Pokémon Nursery: PiP integration v1
 
-Status: Arena receiver and isolated fixture implemented. **Live egg activity is disabled by default.** This is separate from the existing expedition and chore feeds. Do not enable it until the PiP sender and end-to-end consent/deduplication checks are verified.
+Status: Arena receiver and PiP sender implemented and verified with isolated profiles. **Live egg activity remains disabled by default in new installations.** The household connection uses the same authorised, trainer-scoped PiP Health Steps source as expeditions. Egg receipts and counters stay separate from expedition receipts and chore rewards. See [PiP sender and verification](../integrations/pip-nursery/README.md).
 
 ## Game rules
 
@@ -81,6 +81,8 @@ The trainer explicitly enables sharing when creating the egg and can pause/resum
 - Unknown fields, fractions, negative totals, totals over target, wrong scope, paused eggs, old consent versions and new credit after hatching are rejected. Previously accepted receipts can still be acknowledged after pause/hatch without mutating progress.
 - Missing data and outages retain progress. Do not reset an egg or enroll a replacement automatically. A new egg needs a fresh baseline and cannot use overflow or old receipts.
 - Steps may independently advance an opted-in expedition and the active egg. This is not duplicate credit **within** an egg. Do not add chore points, award packs, or send another chore feed.
+
+The PiP sender reads the existing selected Steps summary and paired source under the existing personal Arena-sharing consent. It does not copy an expedition's total: an egg may start later, and eggs continue when there is no active expedition or a city has already been reached. On first connection, open PiP on the paired iPhone to establish a fresh baseline; subsequent increases advance the egg. Historical daily totals are not backfilled. Per-day high-water marks preserve progress through retries, late corrections and midnight without counting a day twice.
 
 Response:
 
