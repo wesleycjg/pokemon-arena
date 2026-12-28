@@ -63,6 +63,11 @@ func run(main, destination: String):
 	var study = "--animation-study" in OS.get_cmdline_user_args()
 	var gallery = "--gallery" in OS.get_cmdline_user_args()
 	var showcase = argument("--showcase")
+	var architecture = "--architecture-study" in OS.get_cmdline_user_args()
+	if architecture:
+		for child in main.get_children():
+			if child is CanvasLayer: child.hide()
+		for fighter in stage.fighters.values(): fighter.node.hide()
 	main.hud.reduced = stage.reduced
 	var study_clips = ["attack_default","attack","attack_2","attack_3","attack_4","attack_5","attack_6","attack_7","attack_8"]
 	if not clip.is_empty():
@@ -121,6 +126,9 @@ func run(main, destination: String):
 		if "--locked-camera" in OS.get_cmdline_user_args():
 			stage.camera.position = Vector3(0,9.81,22.45)
 			stage.camera.look_at(Vector3(0,1,0))
+		if architecture:
+			stage.camera.position = Vector3(-2.2,5.0,-5.2)
+			stage.camera.look_at(Vector3(-9,1.7,-16))
 		for fighter in stage.fighters.values():
 			if fighter.animation: fighter.animation.advance(step)
 		await RenderingServer.frame_post_draw
@@ -150,7 +158,7 @@ func run(main, destination: String):
 		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
 		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
-		"camera":"locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography","fps_cap":Engine.max_fps,
+		"camera":"architecture-detail" if architecture else ("locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography"),"fps_cap":Engine.max_fps,
 		"device_verification":"Match adapter/host evidence; the fixture does not infer a hardware model.", "warmup_frames":LOOP_FRAMES if benchmark else 0}
 	if benchmark:
 		var total = 0.0

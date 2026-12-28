@@ -171,26 +171,8 @@ func pine(at: Vector3, height: float, color: Color):
 	for n in range(3):
 		cone(height*(0.27-n*0.055),height*0.55,color.lightened(n*0.04),at+Vector3.UP*height*(0.42+n*0.2),9)
 
-func house(at: Vector3, size: float, roof_color: Color, lab=false):
-	var walls = box(Vector3(4,2.7,3)*size,Color("efe6cf"),at+Vector3.UP*1.2*size)
-	walls.material_override = material(Color("efe6cf"),false,7)
-	var gable = PrismMesh.new()
-	gable.size = Vector3(4.7,1.5,3.6)*size
-	shape(gable,roof_color,at+Vector3.UP*3.1*size)
-	for side in [-1,1]: box(Vector3(0.15,0.12,3.8)*size,roof_color.darkened(0.25),at+Vector3(side*2.35,2.4,0)*size)
-	box(Vector3(0.85,1.65,0.12)*size,Color("527078"),at+Vector3(0,0.65,1.56)*size)
-	box(Vector3(1.1,0.12,0.25)*size,Color("e9d7b5"),at+Vector3(0,1.54,1.6)*size)
-	box(Vector3(1.5,0.12,0.6)*size,Color("c6bba1"),at+Vector3(0,-0.13,1.75)*size)
-	box(Vector3(0.55,1.4,0.6)*size,Color("aa9484"),at+Vector3(-1.3,3.6,-0.6)*size)
-	box(Vector3(0.7,0.15,0.75)*size,Color("ded6c6"),at+Vector3(-1.3,4.3,-0.6)*size)
-	for x in [-1.3,1.3]:
-		box(Vector3(0.85,0.8,0.12)*size,Color("a7e2eb"),at+Vector3(x,1.5,1.56)*size,true)
-		box(Vector3(1,0.12,0.18)*size,Color("fcf6dc"),at+Vector3(x,1.02,1.59)*size)
-		box(Vector3(0.07,0.8,0.14)*size,Color("f4e6ce"),at+Vector3(x,1.5,1.65)*size)
-		box(Vector3(0.85,0.07,0.14)*size,Color("f4e6ce"),at+Vector3(x,1.5,1.65)*size)
-	if lab:
-		box(Vector3(1.8,0.5,0.13)*size,Color("7794a4"),at+Vector3(0,2.25,1.6)*size)
-		cone(0.09*size,1.7*size,Color("e1e6df"),at+Vector3(1,4.1,0)*size,10,0.09*size)
+func house(at: Vector3, size: float, roof_color: Color, lab=false, yaw=0.0):
+	return preload("res://town_architecture.gd").build(self,at,size,roof_color,lab,yaw)
 
 func clouds():
 	# Detailed cloud banks now live in the native sky shader, with no sphere props.
@@ -276,9 +258,9 @@ func crystals(at: Vector3, color: Color, height=4.0):
 
 func pallet():
 	water(Vector3(0,-0.72,-55),Vector2(140,40),Color("398ea8"))
-	house(Vector3(-9,0,-16),1.15,Color("b9584f"))
-	house(Vector3(8,0,-19),1.6,Color("597d9b"),true)
-	house(Vector3(17,0,-24),0.9,Color("bd6753"))
+	house(Vector3(-9,-0.25,-16),1.05,Color("cb6652"),false,0.14)
+	house(Vector3(8,-0.25,-19),1.25,Color("517ea2"),true,-0.12)
+	house(Vector3(18,-0.25,-25),0.90,Color("bb6551"),false,-0.23)
 	for n in range(9): tree(Vector3(-22+n*5.6,0,-22-rng.randf_range(0,7)),rng.randf_range(3.5,5.5),Color("437b50"))
 	for x in [-15,15]:
 		for n in range(6): box(Vector3(0.18,1,0.18),Color("ece4c9"),Vector3(x+n*0.65,0.1,-12))
@@ -354,8 +336,8 @@ func lavender():
 		box(Vector3(width+0.8,0.3,width*0.7+0.7),Color("655274"),Vector3(4,2.2+level*2.2,-23))
 		for x in [-1.3,0,1.3]: box(Vector3(0.45,0.8,0.08),Color("edcba0"),Vector3(4+x,1.1+level*2.2,-20.95+level*0.16),true)
 	cone(3.9,1.7,Color("665078"),Vector3(4,9.7,-23),4)
-	house(Vector3(-9,0,-18),1.3,Color("8c6a96"))
-	house(Vector3(15,0,-20),1.1,Color("7f698e"))
+	house(Vector3(-10,-0.25,-19),1.10,Color("8c6a96"),false,0.18)
+	house(Vector3(15,-0.25,-21),1.00,Color("7f698e"),false,-0.23)
 	for x in [-22,-16,19,25]: pine(Vector3(x,0,-18),7,Color("4a4a65"))
 	for x in [-14,13]:
 		cone(0.09,2.8,Color("59546e"),Vector3(x,1,-13),8,0.09)

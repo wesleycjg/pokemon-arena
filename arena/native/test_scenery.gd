@@ -2,6 +2,11 @@ extends SceneTree
 
 func _initialize(): call_deferred("run")
 
+func check_clear(node, clear_space: AABB, venue: String):
+	if node is MeshInstance3D:
+		assert(not (node.global_transform*node.get_aabb()).intersects(clear_space),"Scenery blocks the court: "+venue+" / "+str(node.name))
+	for child in node.get_children(): check_clear(child,clear_space,venue)
+
 func run():
 	var rotation = load("res://venue_rotation.gd").new()
 	rotation.observe("KANTO1",null)
@@ -37,9 +42,7 @@ func run():
 		assert(stadium.environment.sky==sky,"Reuse the sky when changing venues")
 		assert(stadium.venue_id==place.id)
 		assert(stadium.scenery.get_child_count()>20 and stadium.scenery.get_child_count()<400)
-		for child in stadium.scenery.get_children():
-			if child is MeshInstance3D:
-				assert(not (child.transform*child.get_aabb()).intersects(clear_space),"Scenery blocks the court: "+str(place.id))
+		check_clear(stadium.scenery,clear_space,str(place.id))
 		stadium.scenery.reduced = true
 		stadium.scenery._process(1.0)
 		var poses = stadium.scenery.motions.map(func(m): return m.node.position)
