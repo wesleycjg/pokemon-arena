@@ -3,6 +3,7 @@ import {AccessibilityInfo,Animated,Easing,Image,Modal,Pressable,ScrollView,Style
 import {SafeAreaView} from 'react-native-safe-area-context';
 import type {CollectionController} from './collection';
 import {expeditionView,type ExpeditionRoute,type ExpeditionReceipt} from './expedition';
+import {expeditionSyncNotice} from './expeditionSync';
 import {gymJourneyArt} from './gymJourneyArt';
 import {trainerPortrait} from './trainerPortraits';
 import {useBattlePreferences} from './useBattlePreferences';
@@ -28,6 +29,7 @@ function JourneyMap({route,profileId,quiet,select}:{route:ExpeditionRoute;profil
 
 export function ExpeditionPanel({collection,route,choose}:{collection:CollectionController;route:ExpeditionRoute;choose:(id:string)=>Promise<boolean>}){
  const view=expeditionView(route),destination=collection.profile?.gym?.gyms.find(g=>g.id===route.to),source=collection.profile?.gym?.gyms.find(g=>g.id===route.from);
+ const syncNotice=expeditionSyncNotice(route,collection.profile?.expedition?.activitySync),notStarted=route.status==='ready'&&!route.journeyId;
  const [mode,setMode]=useState<'steps'|'manual'>(route.mode||'steps'),[selected,setSelected]=useState<string|null>(null),[reveal,setReveal]=useState<ExpeditionReceipt|null>(null),[systemReduced,setSystemReduced]=useState(false);
  const {preferences}=useBattlePreferences(),quiet=quietMotion(preferences,systemReduced),requests=useRef(new Map<string,string>());
  const request=(key:string)=>{if(!requests.current.has(key))requests.current.set(key,collection.newRequest());return requests.current.get(key)!;};
@@ -39,11 +41,12 @@ export function ExpeditionPanel({collection,route,choose}:{collection:Collection
   <View style={s.copy}><Text style={[ui.label,{color:theme.mint}]}>THE KANTO EXPEDITION · PRIVATE</Text><Text style={s.heading}>{source?.city} →{ '\n'}{destination?.city}</Text><Text style={s.state}>{view.stateLabel}</Text></View>
   <JourneyMap route={route} profileId={collection.profile?.id} quiet={quiet} select={setSelected}/>
   <View style={s.copy}>
-   <Text style={s.heading}>{view.label}</Text><View accessible accessibilityRole="progressbar" accessibilityValue={{min:0,max:route.target,now:route.progress,text:view.label}} style={s.track}><View style={[s.fill,{width:`${view.ratio*100}%`}]}/></View><Text style={ui.body}>{view.remainingLabel}</Text>
+   <Text style={s.heading}>{notStarted?'Expedition not started':view.label}</Text><View accessible accessibilityRole="progressbar" accessibilityValue={{min:0,max:route.target,now:route.progress,text:notStarted?'Expedition not started':view.label}} style={s.track}><View style={[s.fill,{width:`${view.ratio*100}%`}]}/></View><Text style={ui.body}>{notStarted?`${route.target.toLocaleString()} steps to your next gym`:view.remainingLabel}</Text>
    <Text style={s.note}>Cumulative progress. No monthly resets, deadlines or lost discoveries.</Text>
-   {collection.profile?.expedition?.activitySync==='synthetic'?<Text style={s.demo}>SYNTHETIC PREVIEW · No real activity or household rewards</Text>:<Text style={s.note}>The PiP activity connection is not enabled yet. Your saved progress will wait here.</Text>}
+   <View style={s.checkpoint}><Text style={[ui.label,{color:theme.yellow}]}>{syncNotice.title}</Text><Text style={s.note}>{syncNotice.detail}</Text></View>
    {!collection.online&&<Text style={s.note}>Saved on this iPhone. Reconnect to claim rewards or change your expedition.</Text>}
-   <Pressable accessibilityRole="button" disabled={collection.syncing} onPress={()=>void collection.refresh()} style={s.link}><Text style={s.note}>{collection.syncing?'Checking progress…':'Refresh journey progress ↻'}{route.lastSyncedAt?` · ${new Date(route.lastSyncedAt).toLocaleDateString()}`:''}</Text></Pressable>
+   <Pressable accessibilityRole="button" disabled={collection.syncing} onPress={()=>void collection.refresh()} style={s.link}><Text style={s.note}>{collection.syncing?'Checking progress…':'Refresh journey progress ↻'}</Text></Pressable>
+   {!!route.lastSyncedAt&&<Text style={s.note}>Last progress received: {new Date(route.lastSyncedAt).toLocaleString()}</Text>}
    {route.status==='locked'&&<Text style={ui.body}>Earn the {source?.badge} Badge to begin this route. Existing gym rematches are always available.</Text>}
    {route.status==='coming-soon'&&<Text style={ui.body}>A future expedition: {route.theme}. The Moonlit Passage is the first playable route.</Text>}
    {canStart&&<>

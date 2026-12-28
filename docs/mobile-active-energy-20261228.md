@@ -20,6 +20,8 @@ Run the component test with `esbuild`, `react` and `react-test-renderer` availab
 
 ## Published OTA
 
+**Correction from subsequent step-sync verification:** these initial update manifests were delivered, but their exports contained the earlier inspector source because Metro reused a cached Expo Router root. They did not yet include the Energy fix. The corrected step-status OTA includes the fix and is checked byte-for-byte against all staged app sources. See [the export-cache correction](step-sync-diagnosis-20261228.md). Source-map verification is now required in addition to runtime and asset checks.
+
 Project `@wesleycjgpreview/pokemon-arena`, preview branch/channel. Both preview manifests were fetched and their IDs/runtime versions verified after publishing.
 
 | Installed runtime | Update ID | Update group |
