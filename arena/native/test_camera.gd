@@ -66,6 +66,20 @@ func run():
 		max_angle = maxf(max_angle,angle)
 		check(distance<0.25 and angle<0.8,"Empty/setup/attack/interrupt/result transitions must glide without camera cuts")
 		previous = stage.camera.transform
+	stage.finish()
+	stage.sync_game(game)
+	for frame in range(180): stage._process(1.0/60)
+	var first_turn = stage.camera.position.x
+	var next_turn = game.duplicate(true)
+	next_turn.activePlayer = 2 if int(game.activePlayer)==1 else 1
+	stage.sync_game(next_turn)
+	var handoff = stage.camera.position
+	stage._process(1.0/60)
+	check(stage.camera.position.distance_to(handoff)<0.1,"Turn changes must ease rather than snap")
+	for frame in range(180): stage._process(1.0/60)
+	check(first_turn*stage.camera.position.x<0,"Camera should favour the current trainer on either side")
+	for fighter in stage.fighters.values():
+		check(not stage.camera.is_position_behind(fighter.node.position+Vector3.UP),"Both Pokémon stay in front of the turn camera")
 	stage.reduced = true
 	stage._process(1.0/60)
 	var fixed = stage.camera.transform

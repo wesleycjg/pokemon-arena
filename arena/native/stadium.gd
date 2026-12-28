@@ -4,6 +4,8 @@ var asset_root = ""
 var fighters = {}
 var model_cache = {}
 var pose_bounds_cache = {}
+var grounding = preload("res://model_grounding.gd").new()
+var turn_camera_side = 0.0
 var camera: Camera3D
 var camera_motion = preload("res://camera_motion.gd").new()
 var key_light: DirectionalLight3D
@@ -327,6 +329,7 @@ func posed_bounds(node: Node3D, parent_transform = Transform3D.IDENTITY):
 	return result
 
 func calibrate(fighter: Dictionary):
+	if grounding.profiles.species.has(fighter.name): return
 	if DisplayServer.get_name()=="headless": return
 	await get_tree().process_frame
 	if not is_instance_valid(fighter.node): return
@@ -339,6 +342,7 @@ func calibrate(fighter: Dictionary):
 	fighter.fit.scale = Vector3.ONE*scale_factor
 	fighter.fit.position = -Vector3(b.get_center().x,b.position.y,b.get_center().z)*scale_factor
 	fighter.height = b.size.y*scale_factor
+	fighter.ground_base = fighter.fit.position.y
 	# Match the soft contact shadow to the fitted idle pose, not the rest skeleton.
 	var contact = fighter.node.get_child(1)
 	contact.mesh.size = Vector2(clampf(b.size.x*scale_factor,0.7,3.8),clampf(b.size.z*scale_factor,0.7,3.8))
@@ -496,7 +500,7 @@ func sync_game(game, presentation=false):
 		root.add_child(fit)
 		var model = model_for(pokemon)
 		fit.add_child(model)
-		var b = bounds(model)
+		var b = grounding.reference_bounds(pokemon,bounds(model))
 		var scale_factor = model_scale(pokemon,b.size)
 		fit.scale = Vector3.ONE*scale_factor
 		fit.position = -Vector3(b.get_center().x,b.position.y,b.get_center().z)*scale_factor
@@ -512,9 +516,15 @@ func sync_game(game, presentation=false):
 		contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		contact.position.y = -0.055
 		root.add_child(contact)
-		fighters[id] = {"node":root,"model":model,"fit":fit,"contact":contact,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model)}
+		fighters[id] = {"node":root,"model":model,"fit":fit,"contact":contact,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model),"ground_base":fit.position.y,"ground_lift":0.0}
+		var fighter = fighters[id]
+		if fighter.animation:
+			fighter.animation.mixer_applied.connect(func(): grounding.update(fighter,0.0))
 		play(fighters[id], "idle")
 		calibrate(fighters[id])
+	turn_camera_side = 0.0
+	if game and game.phase=="PLAYER_TURN" and fighters.has(next_turn):
+		turn_camera_side = -1.0 if fighters[next_turn].index==0 else 1.0
 	champion_index = -1
 	if game and game.phase == "FINISHED":
 		for i in range(players.size()):
@@ -612,6 +622,7 @@ func _process(delta):
 		fighter.node.position = Vector3(-4.3 if fighter.index == 0 else 4.3, 0.53 if fighter.index == champion_index else 0.11, 0)
 		fighter.node.scale = Vector3.ONE
 		fighter.node.rotation.z = 0
+		grounding.update(fighter,delta)
 	var tallest = 2.5
 	for fighter in fighters.values(): tallest = maxf(tallest,fighter.height)
 	var extra = maxf(0,tallest-2.5)
@@ -620,6 +631,10 @@ func _process(delta):
 		camera_goal = Vector3(sin(clock*0.075)*0.9,6.6+sin(clock*0.06)*0.06,24.8+cos(clock*0.075)*0.15)
 	var impact_offset = Vector3.ZERO
 	var target = Vector3(0, 1.35, 0)
+	# Favour the trainer currently taking their turn without hiding the rival.
+	# The persistent camera rig eases this bias when turns change.
+	camera_goal.x += turn_camera_side*1.65
+	target.x += turn_camera_side*0.45
 	if not cue.is_empty():
 		var p = cue_progress()
 		var actor = fighters.get(int(cue.get("player", -1)))

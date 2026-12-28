@@ -25,6 +25,9 @@ func run(main, destination: String):
 	main.get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	main.get_window().content_scale_size = Vector2i(1920,1080)
 	var stage = main.stadium
+	if "--legacy-grounding" in OS.get_cmdline_user_args():
+		stage.grounding.profiles={"species":{}}
+		stage.grounding.enabled=false
 	var fixture = argument("--fixture", "res://fixtures/charizard-blastoise.json")
 	main.room = JSON.parse_string(FileAccess.get_file_as_string(fixture))
 	if "--transfers" in OS.get_cmdline_user_args():
@@ -104,6 +107,10 @@ func run(main, destination: String):
 	var sequence_seconds = 0.0
 	var last_phase = -1
 	for frame in range(frames):
+		if "--turn-study" in OS.get_cmdline_user_args() and frame%240==0:
+			main.room.game.activePlayer = 1 if (frame/240)%2==0 else 2
+			stage.sync_game(main.room.game)
+			main.hud.show_game(main.room.game)
 		var beat = frame % loop_frames
 		var step = clampf(main.get_process_delta_time(),0.001,0.1) if benchmark else STEP
 		var seconds = fmod(sequence_seconds,14.0 if camera_tour else 8.0)
