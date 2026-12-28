@@ -14,6 +14,8 @@ var current_family = ""
 var effect_root: Node3D
 var cached_attacks = {}
 var active_cache_key = ""
+var transfer = ""
+var transfer_seconds = 1.8
 
 func container() -> Node3D:
 	if not is_instance_valid(effect_root):
@@ -35,6 +37,7 @@ func clear():
 	ball_lid = null
 	elapsed = 0.0
 	current_family = ""
+	transfer = ""
 
 func material(color: Color, sprite = ""):
 	var m = StandardMaterial3D.new()
@@ -147,15 +150,74 @@ func moment(kind: String, at: Vector3, color: Color, reduced=false):
 		for i in range(3 if kind=="evolve" else 1):
 			ring(Color(color,0.55),at+Vector3.UP*0.1,at+Vector3.UP*(1.3 if kind=="evolve" else 0.12),i*0.18,0.85,0.5,false,4.5)
 
-func send_out(at: Vector3, reduced=false):
+# Transfer effects share the cue's normalized clock with the fighter. No timers
+# can outlive a reconnect, a skipped cue, or Express mode.
+func send_out(at: Vector3, reduced=false, duration=1800, height=2.0):
 	clear()
+	transfer = "entrance"
+	transfer_seconds = maxf(0.1,float(duration)/1000.0)
 	if reduced:
-		burst(at+Vector3.UP,Color("bdeaff"),true)
+		ring(Color("bdeaff80"),at,at,0,transfer_seconds,0.65,false,1.0)
 		return
+	rng.seed = 824
+	make_ball()
+	ball_start = Vector3(-8 if at.x<0 else 8,1.2,6)
+	ball_end = at+Vector3(0,0.85,0)
+	ball.position = ball_start
+	var centre = at+Vector3.UP*maxf(0.8,height*0.48)
+	# Soft, overlapping clouds cover the reveal; a single light pulse replaces
+	# the old exposed miniature-to-full-size swap.
+	for i in range(maxi(5,int(10*quality_scale))):
+		var offset = Vector3(rng.randf_range(-0.6,0.6),rng.randf_range(-0.25,0.5),rng.randf_range(0.9,1.4))
+		sprite(Color("d8f5ffe8"),centre+offset,centre+offset*3.2+Vector3.UP*0.3,transfer_seconds*(0.43+i*0.007),transfer_seconds*0.40,maxf(1.6,height*0.95),"smoke_07",0.1,1.6)
+	var veil_mesh = QuadMesh.new()
+	var veil_at = centre+Vector3(0,0,1.8)
+	var veil = piece(veil_mesh,Color("e7faff"),veil_at,veil_at,transfer_seconds*0.44,transfer_seconds*0.21,maxf(3.2,height*1.8),"",0,0,1.1)
+	var veil_material = ShaderMaterial.new()
+	veil_material.shader = preload("res://release_cloud.gdshader")
+	veil.material_override = veil_material
+	sprite(Color("eafbffc0"),centre,centre,transfer_seconds*0.45,transfer_seconds*0.25,maxf(2.0,height*1.4),"star_04",0,1.45)
+	for i in range(int(18*quality_scale)):
+		var offset = Vector3(rng.randf_range(-2,2),rng.randf_range(0.2,3),rng.randf_range(-1,1))
+		sprite(Color("b9f0ff"),centre,centre+offset,transfer_seconds*0.49,transfer_seconds*0.36,0.16,"star_04",0.15,0.3)
+	ring(Color("c9f4ff80"),at+Vector3.UP*0.05,at+Vector3.UP*0.05,transfer_seconds*0.46,transfer_seconds*0.4,0.3,false,7)
+	transfer_light(centre,Color("bdeaff"))
+
+func recall(at: Vector3, reduced=false, duration=1600, height=2.0):
+	clear()
+	transfer = "recall"
+	transfer_seconds = maxf(0.1,float(duration)/1000.0)
+	ball_end = recall_point(at)
+	if reduced:
+		ring(Color("ffcbd680"),at,at,0,transfer_seconds,0.65,false,1.0)
+		return
+	rng.seed = 825
+	make_ball()
+	ball_start = ball_end
+	ball.position = ball_start
+	var centre = at+Vector3.UP*maxf(0.6,height*0.45)
+	line(Color("ffc5db65"),centre,ball_end,transfer_seconds*0.25,transfer_seconds*0.48,0.055)
+	for i in range(int(20*quality_scale)):
+		var offset = Vector3(rng.randf_range(-0.8,0.8),rng.randf_range(-0.5,0.7),rng.randf_range(-0.6,0.6))
+		sprite(Color("ffcbd6"),centre+offset,ball_end,transfer_seconds*(0.24+i*0.008),transfer_seconds*0.35,0.2,"star_04",0.15,0.25)
+	sprite(Color("ffe1eb90"),ball_end,ball_end,transfer_seconds*0.55,transfer_seconds*0.22,1.15,"star_04",0,1.0)
+	transfer_light(ball_end,Color("ffcbd6"))
+
+func recall_point(at: Vector3) -> Vector3:
+	return at+Vector3(-1.4 if at.x<0 else 1.4,1.2,2.0)
+
+func transfer_light(at: Vector3, color: Color):
+	light = OmniLight3D.new()
+	light.position = at
+	light.light_color = color
+	light.light_energy = 0
+	light.omni_range = 5
+	light.shadow_enabled = false
+	container().add_child(light)
+
+func make_ball():
 	ball = Node3D.new()
 	container().add_child(ball)
-	ball_start = Vector3(-8 if at.x<0 else 8,1.2,6)
-	ball_end = at+Vector3(0,0.8,0)
 	# Both shells share the sphere's equator. A Godot hemisphere's height
 	# is its radius, not the diameter used by a full SphereMesh.
 	var radius = 0.32
@@ -203,9 +265,6 @@ func send_out(at: Vector3, reduced=false):
 	button.rotation.x = PI/2
 	button.material_override = shell_material(Color.WHITE)
 	ball.add_child(button)
-	scatter(Color("c9f4ff"),ball_end,34,0.82,"star_04",2)
-	ring(Color("c9f4ff"),Vector3(at.x,0.18,at.z),Vector3(at.x,0.18,at.z),0.8,0.7,0.3,false,7)
-
 func shell_material(color: Color):
 	var m = StandardMaterial3D.new()
 	m.albedo_color = color
@@ -423,13 +482,27 @@ func element_layers(family: String, color: Color, origin: Vector3, target: Vecto
 
 func _process(delta):
 	elapsed += delta
+	var progress = clampf(elapsed/transfer_seconds,0,1)
 	if is_instance_valid(ball):
-		var t = clampf(elapsed/0.8,0,1)
-		ball.position = ball_start.lerp(ball_end,t)+Vector3(0,sin(t*PI)*2.7,0)
-		ball.rotation.z = t*TAU*2
-		ball_lid.rotation.x = -smoothstep(0.8,1.0,elapsed)*1.7
-		ball.visible = elapsed<1.08
-	if is_instance_valid(light): light.light_energy = maxf(0,sin(clampf((elapsed-0.45)/0.85,0,1)*PI))*1.6*quality_scale
+		if transfer=="recall":
+			var leaving = smoothstep(0.78,1.0,progress)
+			ball.position = ball_end.lerp(Vector3(-9 if ball_end.x<0 else 9,2,7),leaving)
+			ball.rotation.z = leaving*TAU
+			ball_lid.rotation.x = -smoothstep(0.12,0.25,progress)*(1-smoothstep(0.68,0.78,progress))*1.7
+			ball.visible = progress>=0.12 and progress<1.0
+		else:
+			var t = smoothstep(0.0,0.43,progress)
+			ball.position = ball_start.lerp(ball_end,t)+Vector3(0,sin(t*PI)*2.7,0)
+			ball.rotation.z = t*TAU*2
+			ball_lid.rotation.x = -smoothstep(0.43,0.53,progress)*1.7
+			ball.visible = progress<0.63
+	if is_instance_valid(light):
+		if not transfer.is_empty():
+			var from = 0.43 if transfer=="entrance" else 0.25
+			var to = 0.73 if transfer=="entrance" else 0.75
+			light.light_energy = sin(clampf((progress-from)/(to-from),0,1)*PI)*1.4*quality_scale
+		else:
+			light.light_energy = maxf(0,sin(clampf((elapsed-0.45)/0.85,0,1)*PI))*1.6*quality_scale
 	for p in pieces:
 		var t = (elapsed-p.delay)/p.life
 		p.node.visible = t>=0 and t<1

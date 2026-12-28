@@ -27,6 +27,9 @@ func run(main, destination: String):
 	var stage = main.stadium
 	var fixture = argument("--fixture", "res://fixtures/charizard-blastoise.json")
 	main.room = JSON.parse_string(FileAccess.get_file_as_string(fixture))
+	if "--transfers" in OS.get_cmdline_user_args():
+		main.room.game.players[1].active.damage = 30
+		main.room.game.players[1].active.hp = 300
 	main.hud.room = main.room
 	main.hud.connected = true
 	main.hud.show_game(main.room.game)
@@ -63,6 +66,7 @@ func run(main, destination: String):
 	var study = "--animation-study" in OS.get_cmdline_user_args()
 	var gallery = "--gallery" in OS.get_cmdline_user_args()
 	var showcase = argument("--showcase")
+	var transfers = "--transfers" in OS.get_cmdline_user_args()
 	var architecture = "--architecture-study" in OS.get_cmdline_user_args()
 	var world_study = "--world-study" in OS.get_cmdline_user_args()
 	if architecture or world_study:
@@ -103,7 +107,7 @@ func run(main, destination: String):
 					player.play(name,0.0)
 					player.seek(0.0,true)
 					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
-		if begin_attack and clip.is_empty() and not study and not gallery and showcase.is_empty():
+		if begin_attack and not transfers and clip.is_empty() and not study and not gallery and showcase.is_empty():
 			var fire_turn = phase==1 if benchmark else beat==60
 			var move = "Explosive Vortex" if fire_turn else "Twin Cannons"
 			var player = 1 if fire_turn else 2
@@ -116,9 +120,27 @@ func run(main, destination: String):
 			stage.begin({"kind":kind,"player":1,"slot":0,"title":title,"before":main.room.game,"after":main.room.game,"duration":3000})
 			main.hud.cue = stage.cue
 			main.hud.cue_time = Time.get_ticks_msec()/1000.0
-		if end_attack and clip.is_empty() and not study and showcase.is_empty():
+		if end_attack and not transfers and clip.is_empty() and not study and showcase.is_empty():
 			stage.finish()
 			main.hud.cue = {}
+		if transfers:
+			var transfer_phase = 1 if seconds<1.8 else 2 if seconds<4.3 else 3 if seconds<5.9 else 0
+			if transfer_phase!=last_phase:
+				stage.finish()
+				if transfer_phase==0:
+					var after = main.room.game.duplicate(true)
+					after.players[1].active = {"card":null,"damage":0,"hp":0,"energy":[],"conditions":[]}
+					stage.sync_game(after)
+					main.hud.show_game(after)
+					main.hud.cue = {}
+				else:
+					var kind = "entrance" if transfer_phase==1 else "attack" if transfer_phase==2 else "knockout"
+					var duration = 1800 if transfer_phase==1 else 2500 if transfer_phase==2 else 1600
+					var title = "Charizard, let's go!" if transfer_phase==1 else "Explosive Vortex" if transfer_phase==2 else "Blastoise returns to its Poké Ball"
+					stage.begin({"kind":kind,"title":title,"player":2 if transfer_phase==3 else 1,"target":2,"slot":0,"duration":duration,"damage":300,"knockedOut":true,"profile":moves["Explosive Vortex"],"before":main.room.game,"after":main.room.game})
+					main.hud.cue = stage.cue
+					main.hud.show_game(main.room.game)
+			phase = transfer_phase
 		stage._process(step)
 		stage.scenery._process(step)
 		stage.fx._process(step)
@@ -158,10 +180,10 @@ func run(main, destination: String):
 		"engine":Engine.get_version_info().string, "os":OS.get_name(),
 		"adapter":RenderingServer.get_video_adapter_name(), "renderer":RenderingServer.get_current_rendering_method(),
 		"driver":RenderingServer.get_current_rendering_driver_name(), "resolution":[1920,1080],
-		"preset":argument("--preset","baseline"), "venue":stage.venue_id,
+		"preset":argument("--preset","balanced"), "venue":stage.venue_id,
 		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
-		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
+		"sequence":"Poké Ball release / 300-damage knockout / recall" if transfers else "imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
 		"camera":"world-detail" if world_study else "architecture-detail" if architecture else ("locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography"),"fps_cap":Engine.max_fps,
 		"device_verification":"Match adapter/host evidence; the fixture does not infer a hardware model.", "warmup_frames":LOOP_FRAMES if benchmark else 0}
 	if benchmark:

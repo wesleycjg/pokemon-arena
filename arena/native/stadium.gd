@@ -35,6 +35,7 @@ var court_glows = []
 var turn_seen = -1
 var turn_pulse = 0.0
 var impact_sent = false
+var recalled = {}
 var heights = JSON.parse_string(FileAccess.get_file_as_string("res://species.json"))
 # Listed snake length is not its height when coiled. These are art-directed idle
 # posture heights in metres; canonical species/voice data stays unchanged.
@@ -466,7 +467,8 @@ func play(fighter: Dictionary, kind: String):
 				player.play(anim,0.28 if wanted=="idle" else 0.22,speed)
 				return
 
-func sync_game(game):
+func sync_game(game, presentation=false):
+	if not presentation: recalled.clear()
 	var next_turn = int(game.activePlayer) if game else -1
 	if next_turn!=turn_seen:
 		turn_seen = next_turn
@@ -477,6 +479,7 @@ func sync_game(game):
 		var id = int(p.id)
 		var card = p.active.get("card")
 		var pokemon = str(card.get("species", card.name)) if card else ""
+		if recalled.get(id,"")==pokemon: pokemon = ""
 		if fighters.has(id) and fighters[id].name == pokemon: continue
 		if fighters.has(id):
 			fighters[id].node.queue_free()
@@ -504,7 +507,7 @@ func sync_game(game):
 		contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		contact.position.y = -0.055
 		root.add_child(contact)
-		fighters[id] = {"node":root,"model":model,"fit":fit,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model)}
+		fighters[id] = {"node":root,"model":model,"fit":fit,"contact":contact,"name":pokemon,"index":i,"height":b.size.y*scale_factor,"animation":animation(model)}
 		play(fighters[id], "idle")
 		calibrate(fighters[id])
 	champion_index = -1
@@ -517,13 +520,16 @@ func sync_game(game):
 	if game: aura.position.x = -4.3 if int(game.activePlayer) == int(players[0].id) else 4.3
 
 func begin(value: Dictionary):
+	finish()
 	cue = value
 	cue_time = clock
 	did_swap = false
 	impact_sent = false
-	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before)
+	if cue.kind=="entrance": recalled.erase(int(cue.get("player",-1)))
+	if cue.kind=="attack": recalled.clear()
+	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before,true)
 	var actor = fighters.get(int(cue.get("player", -1)))
-	if actor: play(actor,"idle" if reduced and cue.kind=="attack" else str(cue.kind))
+	if actor and not (cue.kind=="knockout" and int(cue.get("slot",0))!=0): play(actor,"idle" if reduced and cue.kind=="attack" else str(cue.kind))
 	if cue.kind == "attack":
 		var defender = fighters.get(int(cue.get("target",-1)))
 		var from = Vector3(-4.3 if actor and actor.index == 0 else 4.3, maxf(0.5,actor.height*0.75+0.11) if actor else 1.0, 0)
@@ -536,9 +542,11 @@ func begin(value: Dictionary):
 			from.y = actor.height*0.60+0.11
 		fx.begin(str(cue.title),from,to,cue.get("profile",{}),reduced)
 	elif cue.kind == "entrance" and actor:
-		fx.send_out(actor.node.position,reduced)
-	elif cue.kind == "knockout" and actor:
-		fx.moment("knockout",actor.node.position,Color("a1eaff"),reduced)
+		fx.send_out(actor.node.position,reduced,cue.duration,actor.height)
+		actor.node.visible = false
+	elif cue.kind == "knockout" and actor and int(cue.get("slot",0))==0:
+		fx.recall(actor.node.position,reduced,cue.duration,actor.height)
+		if not reduced: recall_overlay(actor)
 	elif cue.kind in ["energy","evolve"] and actor and int(cue.get("slot",0))==0:
 		fx.moment(str(cue.kind),actor.node.position,Color("a1eaff") if cue.kind=="evolve" else Color("ffe29b"),reduced)
 	elif cue.kind == "trainer" and actor:
@@ -546,11 +554,42 @@ func begin(value: Dictionary):
 	elif cue.kind == "result" and actor:
 		fx.moment("victory",actor.node.position,Color("ffe29b"),reduced)
 
+func recall_overlay(actor):
+	var glow = ShaderMaterial.new()
+	glow.shader = preload("res://recall.gdshader")
+	actor["recall_glow"] = glow
+	actor["overlays"] = []
+	for mesh in actor.model.find_children("*","MeshInstance3D",true,false):
+		actor.overlays.append({"mesh":mesh,"previous":mesh.material_overlay})
+		mesh.material_overlay = glow
+
+func cue_progress() -> float:
+	return clampf((clock-cue_time)/(maxf(1,float(cue.get("duration",1)))/1000.0),0,1) if not cue.is_empty() else 0.0
+
+func damage_position() -> Vector2:
+	var defender = fighters.get(int(cue.get("target",-1)))
+	if not defender: return Vector2(960,430)
+	var at = defender.node.position+Vector3(2.9 if defender.index==1 else -2.9,maxf(1.3,defender.height*0.75),0)
+	var screen = camera.unproject_position(at)
+	return Vector2(clampf(screen.x,280,1640),clampf(screen.y,410,515))
+
 func finish():
+	# Later cosmetic cues may carry a pre-knockout snapshot. Keep a completed
+	# recall removed until a new entrance or an authoritative board refresh.
+	if cue.get("kind")=="knockout" and int(cue.get("slot",0))==0 and cue_progress()>=0.69:
+		var actor = fighters.get(int(cue.get("player",-1)))
+		if actor: recalled[int(cue.player)] = actor.name
 	cue = {}
 	fx.clear()
-	for fighter in fighters.values():
+	for id in fighters:
+		var fighter = fighters[id]
 		fighter.node.scale = Vector3.ONE
+		fighter.node.visible = not recalled.has(id)
+		fighter.contact.visible = true
+		for entry in fighter.get("overlays",[]):
+			if is_instance_valid(entry.mesh): entry.mesh.material_overlay = entry.previous
+		fighter.erase("overlays")
+		fighter.erase("recall_glow")
 		play(fighter, "idle")
 
 func _process(delta):
@@ -574,7 +613,7 @@ func _process(delta):
 	camera.position = Vector3(sin(clock*0.05)*0.35 if not reduced else 0.0,5.4+extra*0.3,20.8+extra*1.2)
 	var target = Vector3(0, 1.35, 0)
 	if not cue.is_empty():
-		var p = clampf((clock-cue_time)/(float(cue.duration)/1000.0), 0, 1)
+		var p = cue_progress()
 		var actor = fighters.get(int(cue.get("player", -1)))
 		if cue.kind == "attack":
 			if p>=0.38 and not impact_sent:
@@ -594,12 +633,22 @@ func _process(delta):
 					defender.node.position.x += direction*recoil*0.12
 					defender.node.rotation.z = -direction*recoil*0.035
 		elif cue.kind == "knockout" and actor and int(cue.get("slot",0)) == 0:
-			actor.node.scale = Vector3.ONE if reduced else Vector3.ONE*maxf(0.001, 1-smoothstep(0.5,1,p))
+			actor.node.visible = p<0.69
+			if not reduced:
+				var gather = smoothstep(0.28,0.66,p)
+				var scale_factor = maxf(0.001,1.0-gather)
+				var base = actor.node.position
+				actor.node.scale = Vector3.ONE*scale_factor
+				actor.node.position = base.lerp(fx.recall_point(base),gather)
+				actor.node.position.y += actor.height*0.4*scale_factor*gather
+				actor.contact.visible = p<0.28
+				if actor.has("recall_glow"): actor.recall_glow.set_shader_parameter("strength",smoothstep(0.16,0.32,p))
 		elif cue.kind == "evolve" and p > 0.5 and not did_swap:
 			sync_game(cue.after)
 			did_swap = true
-		elif cue.kind == "entrance" and actor and not reduced:
-			actor.node.scale = Vector3.ONE*maxf(0.001,smoothstep(0.5,0.8,p))
+		elif cue.kind == "entrance" and actor:
+			actor.node.visible = p>=0.52
+			if not reduced: actor.node.scale = Vector3.ONE*maxf(0.001,lerpf(0.82,1.0,smoothstep(0.52,0.64,p)))
 		elif cue.kind == "result" and actor and not reduced:
 			var ease = smoothstep(0,0.75,p)
 			camera.position = camera.position.lerp(Vector3(actor.node.position.x*0.5,6,15),ease)

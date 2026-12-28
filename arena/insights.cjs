@@ -3,7 +3,7 @@ class MatchInsights {
  constructor(players){this.players=players.map(p=>({id:p.id,name:p.name,damage:0,biggestHit:0,knockouts:0,prizes:0,attacks:0,passes:0,evolutions:0}));this.events=[];this.next=0;this.prizes=null;this.finished=null;}
  event(e){const p=this.players.find(p=>p.id===e.player);if(!p)return;
   const safe={id:++this.next,kind:e.kind,turn:e.turn,player:e.player};
-  for(const k of ['target','amount','card','name','sourcePlayer','sourceCard','attackName'])if(e[k]!==undefined)safe[k]=e[k];
+  for(const k of ['target','targetSlot','amount','card','name','sourcePlayer','sourceCard','attackName'])if(e[k]!==undefined)safe[k]=e[k];
   if(e.kind==='damage'&&e.target!==e.player){p.damage+=e.amount;p.biggestHit=Math.max(p.biggestHit,e.amount);}
   if(e.kind==='knockout')p.knockouts++;
   if(e.kind==='attack')p.attacks++;
@@ -12,6 +12,9 @@ class MatchInsights {
   if(e.kind==='prize')p.prizes+=e.amount;
   this.events.push(safe);if(this.events.length>256)this.events.shift();
  }
+ // A bounded public hit feed, independent of private hands and saved reports.
+ // Includes zero private card identities and survives the target leaving play.
+ publicHits(){return this.events.filter(e=>e.kind==='damage'&&e.targetSlot>=0).slice(-32).map(({id,turn,player,target,targetSlot,amount,name})=>({id,turn,player,target,slot:targetSlot,amount,name}));}
  observe(game){const current=game.players.map(p=>({id:p.id,n:p.prizes}));if(this.prizes&&game.phase!=='SETUP')for(const p of current){const old=this.prizes.find(x=>x.id===p.id);if(old&&old.n>p.n)this.event({kind:'prize',player:p.id,amount:old.n-p.n,turn:game.turn});}this.prizes=current;}
  report(matchId,game,practice=false){if(game.phase!=='FINISHED')return null;if(this.finished)return this.finished;
   if(game.ending)this.event({kind:'finish',turn:game.turn,player:this.players.find(p=>p.id===game.winner)?.id||this.players[0]?.id,name:game.ending.text});

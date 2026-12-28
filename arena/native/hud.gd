@@ -8,6 +8,7 @@ var game = null
 var info = {}
 var cue = {}
 var cue_time = 0.0
+var stadium = null
 var connected = false
 var qr: Texture2D
 var textures = {}
@@ -114,7 +115,7 @@ func _draw():
 	else:
 		battle()
 	if not cue.is_empty():
-		var p = clampf((Time.get_ticks_msec()/1000.0-cue_time)/(float(cue.duration)/1000.0),0,1)
+		var p = stadium.cue_progress() if stadium else clampf((Time.get_ticks_msec()/1000.0-cue_time)/(float(cue.duration)/1000.0),0,1)
 		if cue.kind == "intro":
 			panel(Rect2(280,330,1360,220),Color("18445cf2"))
 			centered("MEET YOUR RIVAL",395,22,gold)
@@ -130,7 +131,34 @@ func _draw():
 		else:
 			panel(Rect2(600,190,720,112),Color("071a2be8"))
 			centered(cue.get("title",""),257,38,gold)
-			if cue.get("damage",0): centered(str(cue.damage)+" DAMAGE",295,22)
+			if cue.kind=="attack": damage_counter(p)
+
+func damage_readout() -> Dictionary:
+	# Never invent an attack's printed damage or remaining HP for a knockout.
+	var damage = cue.get("damage")
+	if damage==null: return {"number":"K.O." if cue.get("knockedOut",false) else "", "caption":"KNOCKOUT"}
+	if int(damage)<=0: return {"number":"0", "caption":"NO DAMAGE"}
+	return {"number":str(int(damage)), "caption":"DAMAGE · K.O." if cue.get("knockedOut",false) else "DAMAGE"}
+
+func damage_counter(p: float):
+	if p<0.38: return
+	var readout = damage_readout()
+	if readout.number.is_empty(): return
+	var age = clampf((p-0.38)/0.62,0,1)
+	var at = stadium.damage_position() if stadium else Vector2(1360,440)
+	var alpha = 1.0 if reduced else 1.0-smoothstep(0.82,1.0,age)
+	var scale_factor = 1.0 if reduced else 1.0+sin(clampf(age/0.20,0,1)*PI)*0.18
+	if not reduced: at.y -= smoothstep(0,1,age)*28
+	draw_set_transform(at,0,Vector2.ONE*scale_factor)
+	var plate = Rect2(-125,-66,250,126)
+	panel(plate,Color(0.025,0.07,0.12,0.90*alpha))
+	draw_line(Vector2(-82,50),Vector2(82,50),Color(0.96,0.97,0.11,alpha),3,true)
+	var width = heading_font.get_string_size(readout.number,HORIZONTAL_ALIGNMENT_LEFT,-1,78).x
+	draw_string_outline(heading_font,Vector2(-width/2,8),readout.number,HORIZONTAL_ALIGNMENT_LEFT,-1,78,5,Color(0.03,0.08,0.14,alpha))
+	draw_string(heading_font,Vector2(-width/2,8),readout.number,HORIZONTAL_ALIGNMENT_LEFT,-1,78,Color(1,1,1,alpha))
+	var caption_width = subheading_font.get_string_size(readout.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	draw_string(subheading_font,Vector2(-caption_width/2,37),readout.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color(0.96,0.97,0.11,alpha))
+	draw_set_transform(Vector2.ZERO)
 
 func trainer_reveal(p: float):
 	var card = CardArt.trainer(cue)

@@ -41,7 +41,11 @@ export class PublicBattleFeed {
       const p=this.pending;this.pending=null;
       const defender=p.before.players.find(x=>x.id!==p.actor.id),after=game.players.find(x=>x.id===defender.id);
       const ko=kos.some(x=>x.player===defender.id&&x.slot===0);
-      const damage=!ko&&defender.active.card?.fullName===after.active.card?.fullName?Math.max(0,after.active.damage-defender.active.damage):null;
+      // Use applied damage (after weakness/shields), not remaining HP or printed
+      // attack text. A knocked-out card is already absent from the next board.
+      const since=Math.max(0,...(p.before.hits||[]).map(h=>h.id));
+      const hits=(game.hits||[]).filter(h=>h.id>since&&h.player===p.actor.id&&h.target===defender.id&&h.slot===0&&h.name===p.name);
+      const damage=hits.length?hits.reduce((n,h)=>n+h.amount,0):!ko&&defender.active.card?.fullName===after.active.card?.fullName?Math.max(0,after.active.damage-defender.active.damage):null;
       cues.push({id:`attack:${p.id}`,kind:'attack',player:p.actor.id,target:defender.id,title:p.name,card:p.actor.active.card,
         style:attackStyle(p.name,p.actor.active.card?.types[0]),damage,knockedOut:ko,before:p.before,after:game,duration:2500});
     }

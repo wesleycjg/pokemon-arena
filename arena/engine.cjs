@@ -280,6 +280,7 @@ class Match {
     // Explicit projection: never serialize the engine state or its cardNames lookup.
     const s = this.state;
     return { phase: C.GamePhase[s.phase], format:s.rules.formatName,stadium:cardView(C.StateUtils.getStadiumCard(s)), turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
+      hits:this.insights?.publicHits()||[],
       winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null, ending:this.ending||null,
       players: s.players.map(p => ({ id: p.id, name: p.name,
         active: slotView(p.active,this.store,s,p), bench: p.bench.map(slot=>slotView(slot,this.store,s,p)),

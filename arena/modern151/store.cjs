@@ -26,7 +26,10 @@ class ArenaStore extends C.Store {
   }
   reduceEffect(state,e){
     // Only live Matches install this callback; legal-move probes never capture events.
-    if(this.onBattleEvent&&e instanceof C.AfterDamageEffect&&e.damage>0)this.onBattleEvent({kind:'damage',turn:state.turn,player:e.player.id,target:C.StateUtils.findOwner(state,e.target).id,amount:e.damage,card:e.source.getPokemonCard()?.fullName,name:e.attack.name});
+    if(this.onBattleEvent&&e instanceof C.AfterDamageEffect&&e.damage>0){
+      const owner=C.StateUtils.findOwner(state,e.target),targetSlot=[owner.active,...owner.bench].indexOf(e.target);
+      this.onBattleEvent({kind:'damage',turn:state.turn,player:e.player.id,target:owner.id,targetSlot,amount:e.damage,card:e.source.getPokemonCard()?.fullName,name:e.attack.name});
+    }
     const counters=e instanceof C.PutCountersEffect&&this.onBattleEvent?{before:e.target.damage,player:e.player.id,target:C.StateUtils.findOwner(state,e.target).id}:null;
     const result=this.applyArenaEffect(state,e);
     if(counters&&e.target.damage>counters.before)this.onBattleEvent({kind:'counters',turn:state.turn,player:counters.player,target:counters.target,amount:e.target.damage-counters.before,name:e.attack.name});

@@ -57,6 +57,7 @@ func _ready():
 	add_child(canvas)
 	hud = load("res://hud.gd").new()
 	hud.asset_root = asset_root
+	hud.stadium = stadium
 	hud.reduced = reduced or express
 	canvas.add_child(hud)
 	apply_venue()
