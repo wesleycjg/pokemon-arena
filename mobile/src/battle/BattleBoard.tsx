@@ -218,7 +218,9 @@ export function BattleBoard(props: Props) {
       const next = [...plan]; next[slot] = index;
       setDraft({promptId: opening.id, handStamp, slots: next});
     } else if (!await props.act({type: 'play', handIndex: index, slot, revision})) return false;
-    setSheet(null); return true;
+    // A tap on the Active Pokémon can open its moves while the attachment RPC
+    // finishes. Only close the sheet that initiated this play, not the newer one.
+    setSheet(current => current === sheet ? null : current); return true;
   }
   function inspectHand(index: number) {
     const card = me.hand?.[index];
@@ -280,10 +282,15 @@ export function BattleBoard(props: Props) {
   const focusCard = selectedCard?.card || (sheet?.kind === 'moves' ? me.active.card : null);
   const inspectedSlot = sheet?.kind === 'moves' ? me.active : selectedCard?.own && selectedCard.slot !== undefined ? mySlots[selectedCard.slot] : undefined;
   const focusSlot = inspectedSlot?.card?.fullName === focusCard?.fullName ? inspectedSlot : undefined;
-  const focusFresh = sheet?.kind === 'moves' || currentInspection;
+  // Presentation receipts also advance the room revision. Keep a played
+  // Pokémon's reader live through Energy/HP/legal-move updates, while retaining
+  // strict revision checks for hand/setup selections and replaced Pokémon.
+  const liveSlotInspection = !!selectedCard?.own && selectedCard.slot !== undefined && !opening && !waitingWithOpening &&
+    !!focusSlot && focusSlot.card?.fullName === selectedCard.card.fullName;
+  const focusFresh = sheet?.kind === 'moves' || currentInspection || liveSlotInspection;
   const focusActive = sheet?.kind === 'moves' || (selectedCard?.own && selectedCard.slot === 0 && !opening);
   const focusBenchAttacks=selectedCard?.own&&selectedCard.slot?game.legalMoves?.benchAttacks?.filter(a=>a.slot===selectedCard.slot).map(a=>a.name)||[]:[];
-  const focusRevision = sheet?.kind === 'moves' ? room.revision : selectedCard?.revision ?? room.revision;
+  const focusRevision = sheet?.kind === 'moves' || liveSlotInspection ? room.revision : selectedCard?.revision ?? room.revision;
   const focusActions = (selectedCard?.handIndex !== undefined || (opening && selectedCard?.own) || (selectedCard && !focusFresh)) ? <>
     {selectedCard?.handIndex !== undefined && <>
       <Text style={styles.detailEyebrow}>{handTargets.length ? 'PLAY THIS CARD' : 'NOT PLAYABLE RIGHT NOW'}</Text>
@@ -298,7 +305,8 @@ export function BattleBoard(props: Props) {
   </> : undefined;
   const focusContext = focusActive || (selectedCard?.own && selectedCard.slot === 0) ? 'Active Pokémon' : selectedCard?.own ? 'Benched Pokémon' : selectedCard?.handIndex !== undefined ? 'In your hand' : 'Card details';
   const focusHint = !focusFresh ? 'The board changed. Reopen this Pokémon.' : !connected ? 'Reconnecting to your arena…' :
-    busy ? 'Playing your move…' : game.activePlayer !== me.id ? 'Waiting for your turn.' : game.waitingFor.length ? 'Complete the pending choice first.' : undefined;
+    busy ? 'Playing your move…' : presentationWaiting ? feedback.cue?.action === 'energy' ? 'Finishing the Energy attachment…' : 'Finishing the card animation…' :
+    game.activePlayer !== me.id ? 'Waiting for your turn.' : game.waitingFor.length ? 'Complete the pending choice first.' : undefined;
   const retreatChoices = me.bench.flatMap((slot, index) => slot.card ? [{index, slot,
     enabled: canAct && focusFresh && (!game.legalMoves || game.legalMoves.retreat.includes(index))}] : []);
   async function focusRetreat(index: number): Promise<boolean> {

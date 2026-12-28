@@ -19,23 +19,35 @@ Scope: native Godot only. The browser/Fire TV renderer, iOS controllers, UI hier
 - Native self-test: all 151 models and 235 move profiles, including the cached signature effect.
 - Actual Mac Compatibility renders inspected through several passes: Cinnabar, fire charge/jet/impact, Lapras support move and both active-player views. Tests and fixtures are offline and use no household data.
 
-Local visual review: `native/volcanic-review/index.html`. These are actual in-engine screenshots, **not BC-250 performance evidence**. `--force-draw` is a capture-only option for occluded Mac windows; it is explicitly disabled during benchmark runs. The fixture also accepts a first-move/damage override for Lapras. Captures retain their configuration in `report.json`.
+Local visual review: `native/volcanic-review/index.html`. The BC-250 section contains actual device captures; the earlier Mac development renders are separately labelled. `--force-draw` is a capture-only option for occluded Mac windows; it is explicitly disabled during benchmark runs. The fixture also accepts a first-move/damage override for Lapras. Captures retain their configuration in `report.json`.
 
-## Staging and device verification
+## Deployment and device verification
 
 Candidate: `/home/wes/.local/share/pokemon-arena/native-releases/20261228-volcanic`.
 
 Executable SHA-256: `afc34b615a205ec16aa6df92eab86ee5c18e01fbc85ac94adc9705fe64299c66`.
 
-At 17:10 UTC the household match was still active. The running native release remained `20261228-grounding`; **this revision was staged, not activated**. The detached bounded user service `pokemon-arena-native-volcanic-update.service` was confirmed active, PID 14778. It waits for a lobby/finished match for approximately two hours, then:
+The user confirmed the game had ended and authorised the update. The queued worker began verification at 17:18 UTC after observing a safe lobby/finished state. Its procedure:
 
 1. Holds the existing room via a passive loopback connection; pauses only the old renderer for offline captures.
 2. Captures the old and new releases with the same Charizard/Blastoise sequence, Cinnabar venue, resolution and production camera, plus a quiet eruption view, Lapras support view and turn handoff. The deliberate camera change is included in the comparison.
 3. Runs a separate 1080p Balanced Compatibility battle benchmark with real render deltas: 480 warm-up frames and 1,680 measured frames. Activation requires BC-250 adapter evidence, p95 below 20 ms and p99 below 33.34 ms, plus the release's 151-model/235-move self-test. Captured-image frame times are never used as performance results.
 4. Aborts the offline run and restores the current renderer if play resumes. On success it performs a guarded Steam activation, preserving the bridge, room session and native preferences, with rollback on failure.
 
-The service stops if another release becomes current. It never restarts the server/bridge or resets a room. Status: `verification/deployment-status.txt`; logs: `verification/deploy-worker.log`, `queued-benchmark.log`, `queued-activation.log`; final activation proof: `manifest.json`. Exact scripts are retained beside those logs. If the wait expires, the release remains staged.
+All device checks passed. The first Steam launch failed because the staged release lacked its unchanged `launch-tv.sh` wrapper and runtime link. Those were restored from the previous release, then the candidate launched successfully through the existing Steam shortcut at **17:25:29 UTC**. The running executable path and SHA match the candidate, with `SteamAppId=3537639305`. Native preferences and the saved room session were verified byte-for-byte unchanged. Neither the bridge nor the server was restarted, and no room was reset. The initial activation failure and recovery logs remain available.
 
-A standalone `--script` check against the release template did not execute the test entry point and was stopped; it is not counted as a passed Linux test. The queued verification uses the established embedded `--self-test` entry point instead. No BC-250 performance result is claimed until its benchmark report exists.
+Actual BC-250 battle measurement (Godot 4.8, GL Compatibility, Balanced, 1920×1080, 60 fps cap/vsync):
+
+| Measurement | Result |
+| --- | --- |
+| Warm-up / measured frames | 480 / 1,680 |
+| Mean frame time | 16.666 ms (~60 fps) |
+| p50 / p95 / p99 | 16.667 / 16.744 / 16.831 ms |
+| p95 draw calls / primitives | 652 / 275,756 |
+| Sequence | Cinnabar, Charizard Explosive Vortex / Blastoise Twin Cannons |
+
+This is a rendered battle fixture on the physical BC-250, measured separately from screenshot encoding; frame times are render-loop wall times, not GPU timer queries. Captures include before/after attacks, eruptions, Lapras support and active-player turn handoffs. The embedded Linux self-test passed all 151 models and 235 move profiles. A standalone `--script` check against the release template did not execute the test entry point and was stopped; it is not counted as a passed Linux test.
+
+Evidence remains under the release's `verification/`: `volcanic-benchmark/report.json`, capture reports, `self-test.log`, recovery logs and exact verification/activation scripts. `manifest.json` records successful activation; `deployment-status.txt` reads `activated`. Local copies of device images, silent clips, reports and the manifest are in `native/volcanic-review/bc250/` (ignored artifacts).
 
 Still needs a physical TV follow-up: subjective camera preference and attack intensity during a human-controlled match, especially unusually large/small opponents. Cinematic/Vulkan performance is not claimed by the Balanced Compatibility check. No iPhone rebuild is needed for this native-only revision.
