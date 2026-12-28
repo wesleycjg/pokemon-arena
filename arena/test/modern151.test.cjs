@@ -13,8 +13,8 @@ function field(m,own,other='Blastoise ex'){
 }
 function settle(m,selector){for(let i=0;i<200;i++){const q=m.state.prompts.find(p=>p.result===undefined);if(!q)return;const view=m.view(q.playerId),p=view.prompts[0];let result=selector?.(p,view);if(result===undefined)result=chooseDemoMove(view,q.playerId)?.result;assert.notEqual(result,undefined,`Unhandled ${p.type}`);m.act(q.playerId,{type:'resolve',promptId:p.id,result});}throw Error('Too many card choices');}
 test('catalog includes all 151 species, actual rare prints and shiny Kanto statistics',()=>{
- const c=catalog();assert.equal(c.cards.length,247);assert.equal(new Set(c.cards.filter(x=>x.kind==='POKEMON').map(x=>x.dex)).size,151);assert.equal(c.cards.filter(x=>x.shiny).length,32);
- assert.equal(get('Bulbasaur').hp,70);assert.equal(get('Charizard ex').hp,330);assert.equal(get('Charmeleon PAF 110').hp,90);assert.equal(get('Charmeleon').hp,100);
+ const c=catalog();assert.equal(c.cards.filter(x=>!x.arenaShiny).length,247);assert.equal(new Set(c.cards.filter(x=>x.kind==='POKEMON').map(x=>x.dex)).size,151);assert.equal(c.cards.filter(x=>x.shiny&&!x.arenaShiny).length,32);
+ assert.equal(get('Bulbasaur').hp,70);assert.equal(get('Charizard ex').hp,330);assert.equal(get('Charmeleon PAF 110').printedHp,90);assert.equal(get('Charmeleon PAF 110').hp,100);assert.equal(get('Charmeleon').hp,100);
  for(const deck of DECKS)assert.equal(validateDeck(deck.cards).length,60);
  assert.throws(()=>validateDeck(['Charmander MEW','Charmander MEW 168','Charmander PAF 109','Charmander MEW','Charmander PAF 109',...Array(55).fill('Basic Fire Energy SVE')]),/four/);
 });

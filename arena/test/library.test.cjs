@@ -3,7 +3,7 @@ const {Match,DECKS,C,catalog,validateDeck}=require('../engine.cjs');const {Rooms
 const get=name=>C.CardManager.getInstance().getCardByName(name);
 function ready(){const m=new Match([{id:1,name:'Wesley',deck:'ember'},{id:2,name:'Taryn',deck:'tide'}],max=>Math.floor(max/2),{classic:true});for(let i=0;i<80;i++){const raw=m.state.prompts.find(p=>p.result===undefined);if(!raw)break;const p=m.view(raw.playerId).prompts[0];const result=p.type==='Choose cards'?p.options.slice(0,p.min).map(o=>o.value):p.type==='Select'?0:true;m.act(raw.playerId,{type:'resolve',promptId:p.id,result});}m.state.phase=C.GamePhase.PLAYER_TURN;m.state.turn=5;return m;}
 test('library has one playable card for every original species and enforces physical deck limits',()=>{
- const c=catalog(),pokemon=c.cards.filter(x=>x.kind==='POKEMON');assert.equal(pokemon.length,217);assert.equal(new Set(pokemon.map(p=>p.dex)).size,151);assert.deepEqual([...new Set(pokemon.map(c=>c.dex))].sort((a,b)=>a-b),Array.from({length:151},(_,i)=>i+1));
+ const c=catalog(),pokemon=c.cards.filter(x=>x.kind==='POKEMON');assert.equal(pokemon.filter(c=>!c.arenaShiny).length,217);assert.equal(new Set(pokemon.map(p=>p.dex)).size,151);assert.deepEqual([...new Set(pokemon.map(c=>c.dex))].sort((a,b)=>a-b),Array.from({length:151},(_,i)=>i+1));
  for(const card of pokemon){const deck=[card.fullName,'Charmander MEW',...Array(58).fill('Basic Fire Energy SVE')];assert.equal(validateDeck(deck).length,60);}
  assert.throws(()=>validateDeck([...Array(5).fill('Pikachu MEW'),...Array(55).fill('Basic Lightning Energy SVE')]),/four/);assert.throws(()=>validateDeck(Array(60).fill('Basic Fire Energy SVE')),/Basic/);assert.throws(()=>validateDeck(['Unknown',...Array(59).fill('Basic Fire Energy SVE')]),/library/);
 });

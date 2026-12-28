@@ -10,7 +10,7 @@ const { createRoomDemo } = require('./room-demo.cjs');
 const {CollectionStore}=require('./collection.cjs');
 const trustedDisplay=(address,provided,expected)=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)||!!expected&&provided===expected;
 
-function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null, displayToken='',expeditionProvider=null } = {}) {
+function createArena({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', demoDelayMs = 900, collections=null, displayToken='',expeditionProvider=null,breedingProvider=null } = {}) {
   const app = express();
   const http = createServer(app);
   const rooms = new Rooms({collections});
@@ -50,6 +50,7 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
   app.post('/api/collection/profile',collectionRoute(req=>collections.saveProfile(account(req).id,req.body)));
   app.post('/api/collection/wishlist',collectionRoute(req=>collections.setWish(account(req).id,req.body)));
   require('./expedition-api.cjs').install(app,collections,account,collectionRoute,expeditionProvider);
+  require('./breeding-api.cjs').install(app,collections,account,collectionRoute,breedingProvider);
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.get('/join-qr', async (req, res) => {
     try {
@@ -180,7 +181,7 @@ if (require.main === module) {
   const collections=new CollectionStore({file:path.join(directory,'collection.sqlite'),pairingFile:path.join(directory,'profile-pairing.json')});
   const displayToken=process.env.ARENA_DISPLAY_TOKEN_FILE?readFileSync(process.env.ARENA_DISPLAY_TOKEN_FILE,'utf8').trim():'';
   if(process.env.ARENA_DISPLAY_TOKEN_FILE&&!/^[a-f0-9]{64}$/.test(displayToken))throw Error('Invalid display credential file.');
-  const arena = createArena({collections,displayToken});
+  const arena = createArena({collections,displayToken,breedingProvider:require('./breeding-api.cjs').loadProvider()});
   const rewards=require('./pip-rewards.cjs').startPipRewards(collections);
   arena.start().then(({ port }) => {
     console.log(`Pokémon Arena ready. TV: http://localhost:${port}/tv`);

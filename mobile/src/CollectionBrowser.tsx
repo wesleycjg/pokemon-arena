@@ -18,7 +18,7 @@ function Choice({label,selected,onPress}:{label:string;selected:boolean;onPress:
 function Wish({wanted,disabled,label,onPress,compact=false}:{wanted:boolean;disabled:boolean;label:string;onPress:()=>void;compact?:boolean}){
  return <Pressable accessibilityRole="button" accessibilityLabel={`${wanted?'Remove':'Add'} ${label} ${wanted?'from':'to'} wishlist`} accessibilityState={{selected:wanted,disabled}} disabled={disabled} onPress={onPress} style={[s.wish,compact&&s.wishCompact,disabled&&{opacity:.4}]}><Text style={[s.wishText,wanted&&{color:theme.yellow}]}>{wanted?'★':'☆'}{compact?'':wanted?' On your wishlist':' Add to wishlist'}</Text></Pressable>;
 }
-export function CollectionBrowser({collection:c,notices}:{collection:CollectionController;notices:ReactNode}){
+export function CollectionBrowser({collection:c,notices,openNursery}:{collection:CollectionController;notices:ReactNode;openNursery:()=>void}){
  const [tab,setTab]=useState<Tab>('Pokédex'),[query,setQuery]=useState(''),[filter,setFilter]=useState('All'),[detail,setDetail]=useState<number|null>(null),[inspect,setInspect]=useState<LibraryCard|null>(null);
  const catalog=c.catalog||emptyCatalog,inventory=c.profile?.inventory||emptyInventory,wishes=c.profile?.wishlist?.keys||[],family=c.profile?.family;
  const entries=useMemo(()=>speciesEntries(catalog,inventory),[catalog,inventory]);
@@ -35,6 +35,7 @@ export function CollectionBrowser({collection:c,notices}:{collection:CollectionC
   <FlatList key={`${tab}:${detail||'list'}`} data={rows} numColumns={3} keyExtractor={row=>row.id} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content} columnWrapperStyle={s.row} initialNumToRender={6} maxToRenderPerBatch={6} windowSize={5}
    ListHeaderComponent={<View style={s.header}>
     {notices}
+    {!!c.profile?.breeding&&<Pressable accessibilityRole="button" onPress={openNursery} style={[ui.button,ui.secondary]}><Text style={[ui.buttonText,ui.secondaryText]}>Pokémon Nursery · {c.profile.breeding.egg?'visit your egg':'pair & hatch'} →</Text></Pressable>}
     <View style={s.tabs}>{(['Pokédex','Cards','Family'] as Tab[]).map(v=><Choice key={v} label={v} selected={tab===v} onPress={()=>selectTab(v)}/>)}</View>
     {species?<>
      <Pressable accessibilityRole="button" onPress={()=>setDetail(null)} style={s.back}><Text style={s.wishText}>← Back to {tab}</Text></Pressable>
@@ -79,7 +80,8 @@ export function CollectionBrowser({collection:c,notices}:{collection:CollectionC
    const card=item.card!,count=inventory[card.fullName]||0;
    return <View style={s.tile}><Pressable accessibilityRole="button" accessibilityLabel={`Inspect ${card.name}, ${card.fullName}, ${count} owned`} onPress={()=>setInspect(card)} style={s.tileBody}>
     <View style={[s.art,!count&&s.unfound]}><CardArt card={card} server={c.base}/></View>
-    {!!card.dex&&<Text style={s.dex}>{dexLabel(card.dex)}</Text>}<Text numberOfLines={2} style={s.name}>{card.name}</Text><Text numberOfLines={2} style={s.caption}>{card.fullName.startsWith(card.name)?card.fullName.slice(card.name.length).trim():card.fullName}</Text><Text style={s.caption}>{count} owned{card.shiny?' · ✦':''}</Text><Text numberOfLines={2} style={s.caption}>{card.rarity||card.kind}</Text>
+    {!!card.dex&&<Text style={s.dex}>{dexLabel(card.dex)}</Text>}<Text numberOfLines={2} style={s.name}>{card.name}</Text><Text numberOfLines={2} style={s.caption}>{card.fullName.startsWith(card.name)?card.fullName.slice(card.name.length).trim():card.fullName}</Text><Text style={s.caption}>{count} owned{card.shiny?' · ✦ +10 HP':''}</Text><Text numberOfLines={2} style={s.caption}>{card.rarity||card.kind}</Text>
+    {card.kind==='POKEMON'&&card.stage==='BASIC'&&count>0&&!!c.profile?.breeding&&<Text accessibilityLabel={`Female ${c.profile.breeding.parents.filter(p=>p.card===card.fullName&&p.gender==='female').length}, male ${c.profile.breeding.parents.filter(p=>p.card===card.fullName&&p.gender==='male').length}`} style={s.caption}>♀ {c.profile.breeding.parents.filter(p=>p.card===card.fullName&&p.gender==='female').length} · ♂ {c.profile.breeding.parents.filter(p=>p.card===card.fullName&&p.gender==='male').length}</Text>}
    </Pressable><Wish compact wanted={wishes.includes(printWish(card))} disabled={!canWish} label={card.fullName} onPress={()=>toggle(printWish(card))}/></View>;
   }}/>
   {inspect&&<CardFocus card={inspect} context={`${inventory[inspect.fullName]||0} owned · ${inspect.rarity||inspect.kind}`} initialMode="card" server={c.base} reduceMotion close={()=>setInspect(null)} canAttack={false} retreatChoices={[]} error={c.error||null} clearError={()=>c.setError('')} cue={null} actions={<Wish wanted={wishes.includes(printWish(inspect))} disabled={!canWish} label={inspect.fullName} onPress={()=>toggle(printWish(inspect))}/>}/>}

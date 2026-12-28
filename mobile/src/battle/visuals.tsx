@@ -14,7 +14,7 @@ export function CardArt({card, server}: {card: Card; server: string}) {
     fallback={<View style={[styles.fallback,{backgroundColor:card.types.includes('FIRE')?'#a74d36':'#276a8f'}]}>
       <Text style={styles.fallbackName}>{card.name}</Text><Text style={styles.fallbackType}>{card.hp?`${card.hp} HP`:pretty(card.kind)}</Text>
       <Text style={styles.fallbackSymbol}>{card.kind==='ENERGY'?'◉':'✦'}</Text>
-    </View>}/></View>;
+    </View>}/>{card.arenaShiny&&<View pointerEvents="none" style={styles.foil} accessibilityLabel="Arena Shiny edition"><View style={[styles.foilBand,{left:'12%',backgroundColor:'#a5f4ed'}]}/><View style={[styles.foilBand,{left:'45%',backgroundColor:'#e6bdff'}]}/><View style={[styles.foilBand,{left:'75%',backgroundColor:'#ffeb9c'}]}/><Text style={styles.foilStar}>✦</Text></View>}{!!card.shinyHpBonus&&<View pointerEvents="none" style={styles.shinyHp}><Text style={styles.shinyHpText}>{card.hp} HP ✦</Text></View>}</View>;
 }
 
 export function CardBack({red = false}: {red?: boolean}) {
@@ -54,6 +54,8 @@ const styles = StyleSheet.create({
   // Keep the source's transparent corners and never paint a rectangle behind a
   // contained image. A clipping mask on a rotated view gives the edge a hard cut.
   art: {width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center'},
+  shinyHp:{position:'absolute',right:'2%',top:'1.5%',backgroundColor:'#eef6de',paddingHorizontal:4,paddingVertical:2,borderRadius:4},shinyHpText:{fontSize:10,fontWeight:'900',color:'#244437'},
+  foil:{position:'absolute',left:0,top:0,right:0,bottom:0,overflow:'hidden',borderRadius:5},foilBand:{position:'absolute',top:'-30%',width:'12%',height:'160%',opacity:.13,transform:[{rotate:'30deg'}]},foilStar:{position:'absolute',right:'4%',top:'3%',color:'#fff8b8',fontSize:19,textShadowColor:'#523b7f',textShadowRadius:3},
   cardImage: {width: '100%', height: '100%'},
   fallback: {width:'100%',height:'100%',overflow: 'hidden', padding: 5, justifyContent: 'space-between'}, fallbackName: {fontSize: 11, fontWeight: '900', color: '#fff'},
   fallbackType: {color: '#fff', fontSize: 10}, fallbackSymbol: {fontSize: 36, color: '#ffffffaa', textAlign: 'center'},

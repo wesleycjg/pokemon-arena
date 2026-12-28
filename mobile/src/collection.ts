@@ -7,6 +7,7 @@ import type {SavedDeck} from './deckStorage';
 import {LAST_COLLECTION_SERVER,collectionOrigin,profileStorageKey} from './collectionConnection';
 import type {Collection,Receipt,Pack} from './collectionModel';
 import type {ExpeditionReceipt} from './expedition';
+import type {BreedingEgg,HatchReceipt} from './breeding';
 import {OfflineCollection,isOfflineState,isCollection,type SyncFailure} from './offlineCollection';
 import {offlineStorage} from './offlineStorage';
 import {useCardCatalog} from './cardCatalog';
@@ -93,6 +94,13 @@ export function useCollection(){
   return currentStore().remote(async()=>{const data=await request('expedition/claim',{routeId,milestoneId,requestId});return {profile:data.profile,value:data.receipt as ExpeditionReceipt};});
  });
  const dismissSyncNotice=()=>{void currentStore().dismissNotice().catch(e=>setError(e.message));};
- return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,setDefaultDeck,setWish,cancelWish,saveProfile,expeditionConsent,claimExpedition,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
+ const nursery=<T,>(action:string,body:object)=>perform(async()=>{
+  if(!online)throw Error('Reconnect to change your Nursery. Your egg and saved progress are safe.');
+  return currentStore().remote(async()=>{const data=await request(`breeding/${action}`,body);return {profile:data.profile,value:data.receipt as T};});
+ });
+ const createEgg=(femaleId:string,maleId:string,requestId:string)=>nursery<BreedingEgg>('create',{femaleId,maleId,optedIn:true,requestId});
+ const eggConsent=(eggId:string,optedIn:boolean,expectedVersion:number,requestId:string)=>nursery<BreedingEgg>('consent',{eggId,optedIn,expectedVersion,requestId});
+ const hatchEgg=(eggId:string,requestId:string)=>nursery<HatchReceipt>('hatch',{eggId,requestId});
+ return {base,...view,...catalog,token,busy:busy||restoring,error,setError,online,syncing,needsPairing:connection==='pairing',pair,buy,open,save,setDefaultDeck,setWish,cancelWish,saveProfile,expeditionConsent,claimExpedition,createEgg,eggConsent,hatchEgg,refresh,dismissSyncNotice,newRequest:()=>Crypto.randomUUID()};
 }
 export type CollectionController=ReturnType<typeof useCollection>;

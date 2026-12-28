@@ -3,8 +3,8 @@ import type {LeagueSeries} from './league';
 import type {Challenge} from './gym';
 export type Card = {
   name: string; fullName: string; kind: 'POKEMON' | 'ENERGY' | 'TRAINER'; artworkFormat?: 'png' | 'jpg';
-  species?:string;rarity?:string;shiny?:boolean;set?:string;trainerType?:string;
-  stage?: string; evolvesFrom?: string; hp?: number; types: string[]; playsAsPokemon?:boolean;
+  species?:string;rarity?:string;shiny?:boolean;arenaShiny?:boolean;artworkBase?:string;originalCard?:string;set?:string;trainerType?:string;
+  stage?: string; evolvesFrom?: string; hp?: number; printedHp?:number;shinyHpBonus?:number;inheritedShinyBonus?:boolean;types: string[]; playsAsPokemon?:boolean;
   powers?: {name:string;text:string;usable:boolean}[];
   attacks: { name: string; damage: string; text: string; cost: string[];useOnBench?:boolean }[];
   text: string; retreat: number; weakness: string[];

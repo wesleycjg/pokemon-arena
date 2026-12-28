@@ -79,6 +79,7 @@ class ArenaStore extends C.Store {
       if(e.player.active.getPokemonCard()?.hp&&e.player.active.getPokemonCard() instanceof C.TrainerCard||marked(e.player.active,'noRetreat',state.turn)||ability(op(e.player).active,'Primordial Tentacles'))error('This Pokémon cannot retreat right now.');
     }
     if(e instanceof C.CheckHpEffect&&ability(e.target,'Expanding Body')&&e.target.energies.cards.some(c=>c.energyType===C.EnergyType.SPECIAL))e.hp+=100;
+    if(e instanceof C.CheckHpEffect&&!e.arenaShinyApplied){e.arenaShinyApplied=true;e.hp+=Math.max(0,require('../shiny-hp.cjs').bonusFor(e.target)-(e.target.getPokemonCard()?.shinyHpBonus||0));}
     if(e instanceof C.CheckPokemonStatsEffect){
       if(tool(e.target,'Protective Goggles')&&e.target.getPokemonCard().stage===C.Stage.BASIC)e.weakness=[];
       else for(let i=0;i<types.length;i++)if(marked(e.target,`weakness${i}`,0))e.weakness=e.weakness.map(w=>({...w,type:C.CardType[types[i]]}));

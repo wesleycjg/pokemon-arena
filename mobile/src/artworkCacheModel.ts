@@ -59,5 +59,5 @@ export function createArtworkCache(disk:ArtworkDisk,concurrency=3){
   return {get,invalidate,warm,peek:(uri:string)=>saved.get(uri)};
 }
 
-export const cardArtworkUri=(server:string,card:{fullName:string;artworkFormat?:string})=>`${server}/art/${encodeURIComponent(card.fullName)}.${card.artworkFormat||'jpg'}`;
+export const cardArtworkUri=(server:string,card:{fullName:string;artworkFormat?:string;artworkBase?:string})=>`${server}/art/${encodeURIComponent(card.artworkBase||card.fullName)}.${card.artworkFormat||'jpg'}`;
 export const pokemonArtworkUri=(server:string,name:string)=>`${server}/art/${encodeURIComponent(name)}.png`;

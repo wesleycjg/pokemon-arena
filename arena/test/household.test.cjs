@@ -14,7 +14,7 @@ test('profiles, artwork catalog, pack opening and saved decks work without any a
  const w=store.claim('wesley',store.initialPairing.wesley),other=store.claim('taryn',store.initialPairing.taryn);
  const request=async(route,token,body)=>{const response=await fetch(`http://127.0.0.1:${port}/api/${route}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json()};};
  assert.equal(arena.rooms.rooms.size,0);
- assert.equal((await request('catalog')).data.cards.length,247);
+ assert.equal((await request('catalog')).data.cards.filter(c=>!c.arenaShiny).length,247);
  assert.equal((await request('collection')).status,400);
  const opened=await request('collection/open',w.token,{packId:w.profile.packs[0].id});assert.equal(opened.data.profile.totalCards,62);
  const deck={id:'off-tv',name:'My home deck',cards:opened.data.receipt.cards.slice(0,60)};

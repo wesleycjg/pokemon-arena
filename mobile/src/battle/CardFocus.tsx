@@ -95,6 +95,7 @@ export function CardFocus(props: Props) {
           <Animated.View style={{opacity: enter, transform: [{translateY: reduceMotion ? 0 : enter.interpolate({inputRange: [0,1], outputRange: [8,0]})}]}}>
             {mode === 'card' ? <>
               <View style={[styles.fullCard, {width: cardWidth, height: cardWidth * 1.4}]}><CardArt card={card} server={server}/></View>
+              {!!card.shinyHpBonus&&<Text style={styles.cardText}>✦ Shiny vitality · +{card.shinyHpBonus} HP{card.inheritedShinyBonus?' inherited from its evolution line':''}. {card.hp} HP in Arena. This bonus never stacks.</Text>}
               {!!card.text && <Text style={styles.cardText}>{card.text}</Text>}
             </> : mode === 'retreat' ? <>
               <Text style={styles.sectionTitle}>Choose your next Active</Text><Text style={styles.retreatHint}>Attached Energy and remaining HP stay with each Pokémon.</Text>

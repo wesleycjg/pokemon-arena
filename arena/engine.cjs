@@ -52,8 +52,8 @@ function explain(key, params = {}, section = 'GAME_MESSAGES') {
 
 function cardView(card) {
   if (!card) return null;
-  return { name: card.name, fullName: card.fullName, species:card.species||card.name, artworkFormat:card.artworkFormat||'jpg', rarity:card.rarity,shiny:card.shiny,set:card.set,kind: C.SuperType[card.superType],
-    stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp, playsAsPokemon:playsAsPokemon(card),
+  return { name: card.name, fullName: card.fullName, species:card.species||card.name, artworkFormat:card.artworkFormat||'jpg', rarity:card.rarity,shiny:card.shiny,arenaShiny:card.arenaShiny,artworkBase:card.artworkBase,originalCard:card.originalCard,set:card.set,kind: C.SuperType[card.superType],
+    stage: C.Stage[card.stage], evolvesFrom: card.evolvesFrom, hp: card.hp, printedHp:card.printedHp,shinyHpBonus:card.shinyHpBonus||0,playsAsPokemon:playsAsPokemon(card),
     types: (card.cardTypes || card.provides || []).map(t => C.CardType[t]),
     powers: playsAsPokemon(card)&&card.useWhenInPlay?[{name:'Discard from play',text:'Discard this card and its attachments. You will confirm before it leaves the arena.',usable:true}]:(card.powers || []).map(p=>({name:p.name,text:p.text,usable:!!p.useWhenInPlay})),
     attacks: (card.attacks || []).map(a => ({ name: a.name, damage: a.damage, text: a.text,
@@ -63,10 +63,12 @@ function cardView(card) {
     weakness: (card.weakness || []).map(w => C.CardType[w.type]) };
 }
 
-function slotView(slot) {
+function slotView(slot,store,state,player) {
   const pokemon = slot.getPokemonCard();
-  return { card: cardView(pokemon), damage: slot.damage,
-    hp: pokemon ? Math.max(0, pokemon.hp - slot.damage) : 0,
+  const view=cardView(pokemon);let maxHp=pokemon?.hp||0;
+  if(pokemon&&store&&state.rules.formatName==='Arena 151'){const effect=new C.CheckHpEffect(player,slot);store.reduceEffect(state,effect);maxHp=effect.hp;view.hp=maxHp;view.shinyHpBonus=require('./shiny-hp.cjs').bonusFor(slot);view.inheritedShinyBonus=!!view.shinyHpBonus&&!pokemon.shiny;}
+  return { card: view, damage: slot.damage,
+    hp: pokemon ? Math.max(0, maxHp - slot.damage) : 0,
     energy: slot.energies.cards.map(cardView),
     tools: slot.trainers.cards.map(cardView),
     conditions: slot.specialConditions.map(s => C.SpecialCondition[s]) };
@@ -280,7 +282,7 @@ class Match {
     return { phase: C.GamePhase[s.phase], format:s.rules.formatName,stadium:cardView(C.StateUtils.getStadiumCard(s)), turn: s.turn, activePlayer: s.players[s.activePlayer]?.id,
       winner: s.winner === C.GameWinner.DRAW ? 'draw' : s.players[s.winner]?.id || null, ending:this.ending||null,
       players: s.players.map(p => ({ id: p.id, name: p.name,
-        active: slotView(p.active), bench: p.bench.map(slotView),
+        active: slotView(p.active,this.store,s,p), bench: p.bench.map(slot=>slotView(slot,this.store,s,p)),
         handCount: p.hand.cards.length, deckCount: p.deck.cards.length, prizes: p.getPrizeLeft(),
         discard: p.discard.cards.map(cardView), hand: p.id === playerId ? p.hand.cards.map(cardView) : undefined })),
       legalMoves: playerId === null ? undefined : this.legalMoves(playerId),
