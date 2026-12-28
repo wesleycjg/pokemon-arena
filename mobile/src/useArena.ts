@@ -68,7 +68,10 @@ export function useArena() {
       if (isNewMatch(roomRef.current, next)) {setBoardKey(key => key + 1); setError(null);}
       roomRef.current = next; setRoom(next); setConnected(true);
     });
-    socket.on('seat-ended', () => {void forgetSeat();});
+    socket.on('seat-ended', (notice?:{reason?:string}) => {
+      if(notice?.reason==='removed')setError('You were removed from the room. Your cards, decks and points are unchanged.');
+      void forgetSeat();
+    });
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => { setConnected(false); setError('Cannot reach Arena. Check your internet or Wi-Fi connection and the server address.'); setBusy(false); busyRef.current = false; finishPhoneCreation(null); });
     socket.on('connect', async () => {
@@ -78,6 +81,7 @@ export function useArena() {
         if (sessionRef.current) await rpc(socket, 'resume', sessionRef.current);
         else if (pendingJoin.current) {
           const result = await rpc(socket, pendingJoin.current.event, pendingJoin.current.payload);
+          if(socketRef.current!==socket)return;
           const session = { server: base, code: result.code!, token: result.token! };
           sessionRef.current = session;
           pendingJoin.current = null;
@@ -147,7 +151,7 @@ export function useArena() {
       sessionRef.current=null;connect(base);
     } catch(e){setError((e as Error).message);busyRef.current=false;setBusy(false);finishPhoneCreation(null);}});
   }
-  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge' | 'testDeck' | 'league' | 'opponent', payload: Record<string, unknown> = {}) {
+  async function command(event: 'ready' | 'move' | 'rematch' | 'lobby' | 'configure' | 'demo' | 'concede' | 'leave' | 'profile' | 'challenge' | 'testDeck' | 'league' | 'opponent' | 'kick', payload: Record<string, unknown> = {}) {
     const socket = socketRef.current;
     if (busyRef.current || !socket?.connected) return false;
     if (event === 'move' && payload.type!=='presentationComplete' && payload.revision !== undefined && payload.revision !== roomRef.current?.revision) {
@@ -155,7 +159,7 @@ export function useArena() {
     }
     busyRef.current = true; setBusy(true); setError(null);
     try {
-      await rpc(socket, event, event === 'move' || event === 'challenge' || event === 'testDeck' || event === 'league' || event === 'opponent' ? { ...payload,
+      await rpc(socket, event, event === 'move' || event === 'challenge' || event === 'testDeck' || event === 'league' || event === 'opponent' || event === 'kick' ? { ...payload,
         ...(event==='move'&&roomRef.current?.battlePresentation?.version===1?{presentationVersion:1}:{}),
         revision: payload.revision ?? roomRef.current?.revision, requestId: Crypto.randomUUID() } : payload);
       return true;

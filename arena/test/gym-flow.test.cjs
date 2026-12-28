@@ -34,7 +34,10 @@ test('phone → gym map → Boulder lobby → battle → badge → reconnect/rem
  assert.equal(phone.state.challenge.result.badgeAwarded,true);assert.match(challengePresentation(tv.state).result,/Badge earned/);assert.equal(store.gymProgress('test-ash').badges.length,1);assert.equal(store.gymProgress('test-misty').badges.length,0);
  phone.disconnect();await connect(phone);assert.ok((await rpc(phone,'resume',{code,token:join.token})).ok);assert.equal(phone.state.challenge.result.matchId,matchId);assert.equal(store.db.prepare('SELECT count(*) AS n FROM gym_results').get().n,1);
  assert.ok((await rpc(phone,'rematch')).ok);await until(()=>room.match!==firstMatch&&phone.state.challenge?.matchId&&phone.state.challenge.matchId!==matchId);assert.equal(phone.state.challenge.id,'boulder');assert.notEqual(phone.state.challenge.matchId,matchId);assert.equal(phone.state.players[1].deckName,'Boulder Brawlers');
- assert.ok((await rpc(phone,'concede')).ok);assert.equal(phone.state.challenge.result.outcome,'conceded');assert.ok((await rpc(phone,'lobby')).ok);await until(()=>phone.state.game===null);
+ assert.ok((await rpc(phone,'concede')).ok);assert.equal(phone.state.challenge.result.outcome,'conceded');assert.ok((await rpc(phone,'lobby')).ok);
+ // The demo's lobby-ready command advances the revision. Let that queued
+ // transition finish before submitting a revision-bound challenge change.
+ await until(()=>phone.state.game===null&&phone.state.players.find(p=>p.isDemo)?.ready);
  assert.ok((await rpc(phone,'challenge',{id:null,revision:room.revision,requestId:randomUUID()})).ok);await until(()=>tv.state.challenge===null);assert.equal(selectedVenue(tv.state,'cinnabar',locations[0],locations).id,'cinnabar');
  await until(()=>phone.state.players[1]?.ready);const deck=room.players[1].demoDeckId;assert.ok((await rpc(phone,'ready')).ok);const practice=room.match;assert.equal(practice.gym,undefined);assert.ok((await rpc(phone,'concede')).ok);assert.ok((await rpc(phone,'rematch')).ok);await until(()=>room.match!==practice);assert.notEqual(room.players[1].demoDeckId,deck);
  assert.ok((await rpc(phone,'concede')).ok);assert.ok((await rpc(phone,'lobby')).ok);assert.ok((await rpc(phone,'demo',{enabled:false})).ok);

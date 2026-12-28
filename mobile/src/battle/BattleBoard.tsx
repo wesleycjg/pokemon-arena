@@ -1,4 +1,5 @@
 import {quietMotion,hapticGate} from '../battlePreferences';
+import {removablePlayers} from '../roomManagement';
 import {coachTip} from './coach';
 import {useBattlePreferences} from '../useBattlePreferences';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -36,6 +37,7 @@ type Props = {
   resultCatalog?:Card[];room: Room; game: Game; me: Player; rival: Player; server: string; connected: boolean; busy: boolean;
   error: string | null; clearError: () => void; reportError: (message: string) => void;
   manageCollection: () => void;
+  removePlayer?: (seatId:string) => void;
   act: (payload: Record<string, unknown>) => Promise<boolean>; leave: () => void; exit: () => void; replay: () => Promise<boolean>; concede: () => Promise<boolean>; checkUpdate: () => void; checkingUpdate: boolean;
   renderPrompt: (prompt: Prompt) => ReactNode};
 type Inspection = {kind: 'card'; card: Card; handIndex?: number; slot?: number; own?: boolean; revision: number};
@@ -420,6 +422,7 @@ export function BattleBoard(props: Props) {
             {preferences.coach&&<Text style={styles.detailText}>{coachTip(game,me.id)||'Tips appear when a legal choice is available.'}</Text>}
             {!!preferenceError&&<Text style={styles.detailText}>{preferenceError}</Text>}
             <ActionButton title="Battle log" secondary onPress={() => setSheet({kind: 'log'})}/>
+            {!!props.removePlayer&&removablePlayers(room).map(player=><ActionButton key={player.seatId} title={`Remove ${player.name} from room…`} secondary disabled={!connected||busy} onPress={()=>props.removePlayer?.(player.seatId!)}/>)}
             {finished ? <ActionButton title="Return to lobby" secondary onPress={props.exit}/> : room.phoneControls &&
               <ActionButton title="Concede match" secondary disabled={!connected || busy} onPress={()=>Alert.alert('Concede this match?',
                 'Your opponent wins this round. You can replay or return to the lobby afterwards.',[

@@ -1,6 +1,7 @@
 const Insights=require('./insights.cjs');
 const Presentation=require('./presentation.cjs');
 const League=require('./league.cjs');
+const Members=require('./room-members.cjs');
 const { randomInt, randomUUID } = require('node:crypto');
 const { Match, DECKS, validateDeck } = require('./engine.cjs');
 const { nextDemoDeck } = require('./demo-decks.cjs');
@@ -132,7 +133,7 @@ class Rooms {
     if (room.players.length >= 2 || room.match) throw new Error('Both seats are taken. Use your original phone tab to reconnect.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 24) throw new Error('Enter a name of 1–24 characters.');
     if (!DECKS.some(d => d.id === deck)) throw new Error('Choose a starter deck.');
-    const player = { id: [1, 2].find(id => !room.players.some(p => p.id === id)), name: name.trim(), deck, joinKey, token: randomUUID(),
+    const player = { id: [1, 2].find(id => !room.players.some(p => p.id === id)), seatId:randomUUID(), name: name.trim(), deck, joinKey, token: randomUUID(),
       ready: false, online: 0, requests: new Map() };
     room.players.push(player);
     room.updated = Date.now();
@@ -326,12 +327,13 @@ class Rooms {
     if (room.players.every(player => player.isDemo)) {room.players = [];room.challenge=null;}
     if (room.presentation === 'phone' && !room.players.length && !room.hostOnline) this.rooms.delete(room.code);
   }
+  kick(room,identity,input){return Members.kick(this,room,identity,input);}
   view(room, identity) {
     return { battlePresentation:Presentation.view(room.match,identity.playerId),insights:Insights.summary(room.match?.insights?.finished),opponentOptions:true,opponentDifficulty:room.challenge?'standard':room.opponentDifficulty||'standard',code: room.code, role: identity.role, playerId: identity.playerId,collections:!!this.collections,gymChallenges:!!this.collections,leagueEnabled:!!this.collections,series:League.publicSeries(this.collections,room),leagueResult:room.match?.leagueResult||null,testDecks:!!this.collections,testDeck:room.testDeck?{playerId:room.testDeck.playerId,mode:'loan'}:null,
       challenge:room.challenge?{...room.challenge,matchId:room.match?.gym?.matchId||null,result:room.match?.gymResult||null}:null,
       profileId:identity.role==='player'?identity.player.profileId:undefined,profilePairing:identity.role==='host'&&room.trustedHost?this.collections?.pairing():undefined,
-      presentation:room.presentation||'tv', revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
-      players: room.players.map(p => ({ id: p.id, name: p.name, ...(!p.isDemo&&['wesley','taryn'].includes(p.profileId)?{avatarId:p.profileId}:{}), deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
+      presentation:room.presentation||'tv', revision: room.revision, hostOnline: room.hostOnline > 0, canReplayFromPhone: true, phoneControls: true, playerManagement:true,canManagePlayers:Members.canManage(room,identity),managerPlayerId:Members.manager(room)?.id||null, deckBuilder: true, customDeck:identity.role==='player'?identity.player.customDeck||null:undefined, replayPlayerIds: [...room.replayPlayerIds],
+      players: room.players.map(p => ({ id: p.id, seatId:p.seatId, name: p.name, ...(!p.isDemo&&['wesley','taryn'].includes(p.profileId)?{avatarId:p.profileId}:{}), deck: p.deck, deckName:p.customDeck?.name||DECKS.find(d=>d.id===p.deck)?.name, ready: p.ready, online: p.online > 0, isDemo: !!p.isDemo })),
       game: room.match?.view(identity.playerId) || null };
   }
 }

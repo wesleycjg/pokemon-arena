@@ -32,9 +32,9 @@ const player=(id,name,pokemon)=>({id,name,active:slot(pokemon),bench:[slot('Seel
 const initial=()=>({phase:'PLAYER_TURN',turn:2,activePlayer:1,winner:null,players:[player(1,'Wesley','Squirtle'),player(2,'Taryn','Dewgong')],prompts:[],waitingFor:[],logs:[],legalMoves:{plays:[{handIndex:0,slots:[0]}],attacks:[],retreat:[],canPass:true}});
 const text=n=>n.children.map(c=>typeof c==='string'?c:text(c)).join('');
 for(const presentation of ['tv','phone']){
- let game=initial(),revision=1,waiting=[],busy=false,connected=true,calls=[],deferred=null;
+ let game=initial(),revision=1,waiting=[],busy=false,connected=true,calls=[],deferred=null,manager=true,removed=[];
  const command=async payload=>{calls.push(payload);if(payload.type==='play'&&deferred)return deferred;return true};const noop=()=>{};
- const props=()=>({room:{code:'TEST',role:'player',playerId:1,revision,hostOnline:true,presentation,players:[],game,battlePresentation:{version:1,receipt:waiting.includes(1)?'receipt':null,waitingFor:waiting}},game,me:game.players[0],rival:game.players[1],server:'http://test',connected,busy,error:null,clearError:noop,reportError:noop,manageCollection:noop,act:command,leave:noop,exit:noop,replay:async()=>true,concede:async()=>true,checkUpdate:noop,checkingUpdate:false,renderPrompt:()=>null});
+ const props=()=>({room:{code:'TEST',role:'player',playerId:1,revision,hostOnline:true,presentation,playerManagement:true,canManagePlayers:manager,players:[{id:1,seatId:'owner-seat',name:'Wesley'},{id:2,seatId:'rival-seat',name:'Taryn'}],game,battlePresentation:{version:1,receipt:waiting.includes(1)?'receipt':null,waitingFor:waiting}},game,me:game.players[0],rival:game.players[1],server:'http://test',connected,busy,error:null,clearError:noop,reportError:noop,manageCollection:noop,removePlayer:id=>removed.push(id),act:command,leave:noop,exit:noop,replay:async()=>true,concede:async()=>true,checkUpdate:noop,checkingUpdate:false,renderPrompt:()=>null});
  let ui;await act(async()=>{ui=create(<BattleBoard {...props()}/>)});
  const refresh=async()=>{await act(async()=>ui.update(<BattleBoard {...props()}/>))};
  const button=predicate=>{const b=ui.root.findAll(n=>n.type==='Pressable'||n.type==='button').find(predicate);assert.ok(b,'button exists');return b};
@@ -59,9 +59,13 @@ for(const presentation of ['tv','phone']){
  game=structuredClone(game);game.legalMoves.attacks=[];revision++;await refresh();assert.ok(action().props.disabled,'live legality still controls the move');
  game=structuredClone(game);game.players[0].active=slot('Wartortle');game.legalMoves.attacks=['Wave'];revision++;await refresh();assert.ok(action().props.disabled,'replacement cannot inherit stale card actions');assert.match(text(host()),/board (?:has )?changed/i);
  await press(n=>n.props.accessibilityLabel==='Close Pokémon details');game=initial();revision++;await refresh();await act(async()=>ui.root.findByType('FanHand').props.inspect(0));revision++;await refresh();assert.match(text(host()),/board (?:has )?changed/i,'hand selections retain revision protection');assert.ok(!ui.root.findAllByType('button').some(n=>text(n).startsWith('Attach to')));
+ await press(n=>n.props.accessibilityLabel==='Close Pokémon details');
+ await press(n=>n.props.accessibilityLabel==='Match menu');
+ await press(n=>text(n)==='Remove Taryn from room…');assert.deepEqual(removed,['rival-seat'],'menu targets the displayed unique seat');
+ manager=false;await refresh();assert.ok(!ui.root.findAllByType('button').some(n=>text(n)==='Remove Taryn from room…'),'guest cannot see removal controls');
  await act(async()=>ui.unmount());
 }
-console.log('ACTIVE_ENERGY_RENDER_OK phone/TV attachment receipts / live legality / latest revision / late RPC / reconnect / replaced card / hand safety');`;
+console.log('ACTIVE_ENERGY_RENDER_OK phone/TV attachment receipts / live legality / latest revision / late RPC / reconnect / replaced card / hand safety / room manager controls');`;
 (async()=>{try{
 await esbuild.build({stdin:{contents:source,resolveDir:root,loader:'tsx'},outfile:out+'/test.mjs',bundle:true,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"},jsx:'automatic',packages:'external',plugins:[{name:'native-hosts',setup(b){
  b.onLoad({filter:/BattleBoard\.tsx$/},a=>process.env.ARENA_TEST_BOARD_SOURCE?{contents:fs.readFileSync(process.env.ARENA_TEST_BOARD_SOURCE,'utf8'),loader:'tsx',resolveDir:path.dirname(a.path)}:undefined);

@@ -14,6 +14,7 @@ import {GymChallenge} from '../GymChallenge';
 import {GymPreparation} from '../GymPreparation';
 import {gymEntry,gymPreparationKey} from '../gym';
 import {friendlyEntry} from '../playEntry';
+import {roomRemoval} from '../roomManagement';
 import {useCollection} from '../collection';
 import {COLLECTION_SERVICE} from '../collectionConnection';
 import {CardArt} from '../battle/visuals';
@@ -160,19 +161,26 @@ export default function ArenaScreen() {
     {text:'Cancel',style:'cancel'},{text:activeMatch?'Concede and leave':'Leave room',style:'destructive',onPress:()=>{
       void (async()=>{if(activeMatch&&!await arena.command('concede'))return;await arena.leave();})();
     }}]);
+  const removePlayer=(seatId:string)=>{
+    if(!room)return;
+    const removal=roomRemoval(room,seatId);if(!removal)return;
+    Alert.alert(removal.title,removal.message,[{text:'Cancel',style:'cancel'},{text:'Remove player',style:'destructive',onPress:()=>{
+      void arena.command('kick',removal.payload).then(ok=>{if(ok){setDismissedGym(null);setAtHome(true);}});
+    }}]);
+  };
   const lobby=()=>{
     if(!room?.phoneControls){arena.setError('Phone lobby controls need the pending arena server update.');return;}
     void arena.command('lobby').then(ok=>{if(ok){setDismissedGym(null);setAtHome(true);}});
   };
   if (!atHome && room && game && me && rival) return <BattleBoard key={`${room.code}:${arena.boardKey}`} room={room} game={game} me={me} rival={rival} server={server} resultCatalog={collection.catalog?.cards}
     manageCollection={()=>setAtHome(true)} connected={connected} busy={busy} error={error} clearError={()=>arena.setError(null)} reportError={arena.setError}
-    act={act} leave={leave} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
+    act={act} leave={leave} removePlayer={removePlayer} exit={lobby} replay={()=>arena.command('rematch')} concede={()=>arena.command('concede')} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}
     renderPrompt={prompt=><PromptPanel key={prompt.id} prompt={prompt} server={server} disabled={busy||!connected} act={act}/>}/>;
   return <>
     {preparingGym&&room?<GymPreparation room={room} collection={collection} connected={connected} busy={busy||restoring||collection.busy} error={error}
       home={()=>setDismissedGym(preparationKey)} map={()=>setGymsOpen(true)} build={()=>setBuilding(true)} start={()=>void startGym()} quickBattle={()=>void returnToPractice()}/>:<ArenaHome room={room} connected={connected} busy={busy||restoring} error={error} clearError={()=>arena.setError(null)} address={address||server||collection.base} setAddress={setAddress} code={code} setCode={setCode}
       scan={()=>void scan()} friendlyBattle={()=>void friendlyBattle()} join={()=>arena.join(address||server||collection.base,code,collection.profile?.name||'Trainer',collection.profile?.starterDeck||'ember',collection.token)} leave={leave}
-      openGyms={()=>setGymsOpen(true)} resumeChallenge={resumeChallenge} resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>}
+      removePlayer={removePlayer} openGyms={()=>setGymsOpen(true)} resumeChallenge={resumeChallenge} resumeMatch={()=>setAtHome(false)} command={async(event,payload)=>{const accepted=await arena.command(event,payload);if(accepted&&event==='ready')setAtHome(false);return accepted;}} collection={collection} build={()=>setBuilding(true)} checkUpdate={()=>void checkUpdate()} checkingUpdate={checkingUpdate}/>}
     {gymsOpen&&<GymChallenge collection={collection} room={room} connected={connected} busy={busy||restoring||collection.busy||selectingGym} error={error} choose={chooseGym} close={closeGymMap}/>}
     {building&&collection.profile&&<DeckBuilder catalog={collection.catalog} catalogError={collection.catalogError} reloadCatalog={collection.reloadCatalog} syncStatus={collection.online?((collection.pendingCount+collection.pendingDefaultCount)?`${collection.pendingCount+collection.pendingDefaultCount} deck changes waiting to sync`:'Decks synced'):'Offline · decks save on this iPhone and sync when connected'} server={collection.base} busy={busy||collection.busy} close={()=>setBuilding(false)} inventory={collection.profile.inventory} canSelectDeck={!!room&&!room.game&&!room.testDeck&&!room.series&&connected&&collection.online} selectedDeck={room?.customDeck||collection.catalog?.starters.find(d=>d.id===room?.players.find(p=>p.id===room.playerId)?.deck)} defaultDeckId={collection.profile.defaultDeckId} pendingDefault={!!collection.pendingDefaultCount} defaultDeckError={collection.defaultDeckError} setDefaultDeck={collection.setDefaultDeck} accountDecks={collection.profile.decks} saveAccountDeck={collection.save}
       canTestDeck={!!room?.testDecks&&!room.game&&!room.challenge&&!room.series&&room.players.every(p=>p.id===room.playerId||p.isDemo)&&connected&&collection.online} testDeck={async deck=>{if(!await arena.command('testDeck',{enabled:true,customDeck:{name:deck.name,cards:deck.cards}}))return false;if(!await arena.command('ready'))return false;setAtHome(false);return true;}}

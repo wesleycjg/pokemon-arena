@@ -149,6 +149,18 @@ function createArena({ port = Number(process.env.PORT || 3000), host = process.e
       broadcast(room);
       return {};
     });
+    on('kick',payload=>{
+      const {room,identity}=socket.data;
+      if(!room||!identity)throw Error('Join a room first.');
+      const seatId=rooms.kick(room,identity,payload);
+      for(const client of io.sockets.sockets.values()){
+        if(client.data.room===room&&client.data.identity?.role==='player'&&client.data.identity.player.seatId===seatId){
+          client.data.room=null;client.data.identity=null;
+          client.emit('seat-ended',{reason:'removed',message:'You were removed from the room. Your cards, decks and points are unchanged.'});
+        }
+      }
+      broadcast(room);return {};
+    });
     on('leave', () => {
       const {room, identity} = socket.data;
       if (!room || !identity) throw new Error('Join a room first.');
