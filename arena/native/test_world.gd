@@ -23,7 +23,7 @@ func run():
 					total_triangles+=count
 					for normal in a[Mesh.ARRAY_NORMAL]:check(normal.is_finite() and normal.length()>0.99,"Tree normals are finite and unit length")
 		if id=="cinnabar":
-			var ridge=stage.get_node("VolcanicRidge").mesh.surface_get_arrays(0)
+			var ridge=stage.get_node("Volcano/VolcanicRidge").mesh.surface_get_arrays(0)
 			for i in range(ridge[Mesh.ARRAY_VERTEX].size()):
 				var v=ridge[Mesh.ARRAY_VERTEX][i];var n=ridge[Mesh.ARRAY_NORMAL][i]
 				if Vector2(v.x,v.z).length()>4.0:check(n.y>0.0 and n.dot(Vector3(v.x,0,v.z))>0.0,"Volcanic slopes face upward and outward")

@@ -16,6 +16,7 @@ var cached_attacks = {}
 var active_cache_key = ""
 var transfer = ""
 var transfer_seconds = 1.8
+var signature_effect: Node3D
 
 func container() -> Node3D:
 	if not is_instance_valid(effect_root):
@@ -38,6 +39,7 @@ func clear():
 	elapsed = 0.0
 	current_family = ""
 	transfer = ""
+	signature_effect = null
 
 func material(color: Color, sprite = ""):
 	var m = StandardMaterial3D.new()
@@ -272,9 +274,19 @@ func shell_material(color: Color):
 	m.metallic = 0.15
 	return m
 
-func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary, reduced: bool):
+func support(at: Vector3, reduced: bool):
 	clear()
-	var cache_key = str([_move,origin,target,profile,quality_scale])
+	var base = Vector3(at.x,0.16,at.z)
+	ring(Color(0.5,0.85,0.88,0.4),base,base,0,0.7,0.85,false,1.5)
+	if not reduced:
+		for i in range(5):
+			var angle = i*TAU/5.0
+			var from = at+Vector3(cos(angle),0.6,sin(angle))
+			sprite(Color(0.7,0.93,1,0.6),from,from+Vector3.UP*0.7,i*0.06,0.85,0.18,"star_04")
+
+func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary, reduced: bool, duration = 2500):
+	clear()
+	var cache_key = str([_move,origin,target,profile,quality_scale,duration])
 	if not reduced and cached_attacks.has(cache_key):
 		var cached = cached_attacks[cache_key]
 		active_cache_key = cache_key
@@ -284,6 +296,8 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 		current_family = cached.family
 		effect_root.visible = true
 		light.light_energy = 0.0
+		signature_effect = cached.get("signature")
+		if is_instance_valid(signature_effect): signature_effect.advance(0.0)
 		for p in pieces:
 			p.node.visible = false
 			p.node.rotation = p.initial_rotation
@@ -299,6 +313,13 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 	var tempo = float(profile.get("tempo",1))
 	if reduced:
 		ring(color,target,target,0,0.55,0.4,false,2)
+		return
+	if _move=="Explosive Vortex":
+		signature_effect = preload("res://explosive_vortex.gd").new()
+		container().add_child(signature_effect)
+		signature_effect.build(origin,target,quality_scale,float(duration)/1000.0)
+		light = signature_effect.light
+		cache_attack(cache_key)
 		return
 	light = OmniLight3D.new()
 	light.position = target+Vector3.UP
@@ -439,13 +460,16 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 				var at = target+Vector3(0,rng.randf_range(-0.5,0.5),rng.randf_range(-0.5,0.5))
 				sprite(color,at,at,0.4+i*0.14,0.35,1.1,"star_04",0,1.8)
 				ring(color,at,at,0.4+i*0.14,0.4,0.2,true,4)
+	cache_attack(cache_key)
+
+func cache_attack(cache_key: String):
 	for p in pieces: p.initial_rotation = p.node.rotation
 	while cached_attacks.size()>=8:
 		var oldest = cached_attacks.keys()[0]
 		cached_attacks[oldest].root.queue_free()
 		cached_attacks.erase(oldest)
 	active_cache_key = cache_key
-	cached_attacks[cache_key] = {"root":effect_root,"pieces":pieces,"light":light,"family":current_family}
+	cached_attacks[cache_key] = {"root":effect_root,"pieces":pieces,"light":light,"family":current_family,"signature":signature_effect}
 
 func element_layers(family: String, color: Color, origin: Vector3, target: Vector3):
 	# Accent layers are bounded and finish inside the existing attack cue.
@@ -482,6 +506,9 @@ func element_layers(family: String, color: Color, origin: Vector3, target: Vecto
 
 func _process(delta):
 	elapsed += delta
+	if is_instance_valid(signature_effect):
+		signature_effect.advance(elapsed)
+		return
 	var progress = clampf(elapsed/transfer_seconds,0,1)
 	if is_instance_valid(ball):
 		if transfer=="recall":

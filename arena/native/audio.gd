@@ -164,6 +164,9 @@ func play_cue(cue: Dictionary):
 	var token = generation
 	match str(cue.kind):
 		"attack":
+			if preload("res://move_presentation.gd").is_support(cue):
+				sound("card",1.0)
+				return
 			var profile = cue.get("profile",{})
 			sound(str(profile.get("sound","impact")),float(profile.get("pitch",1)))
 			await get_tree().create_timer(minf(0.75,float(cue.duration)/2000)).timeout

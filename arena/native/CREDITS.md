@@ -1,5 +1,7 @@
 # Native stadium assets
 
+The Cinnabar eruption and Explosive Vortex revision adds original crater/spillway geometry, flowing lava and cooled banks, pooled ballistic magma, smoke/vent shaders, open helical fire ribbons and impact waves. These are application-authored under the project's MIT licence. The existing Kenney CC0 flame/star sprites and generated noise maps are reused. No new downloads, music or Pokémon model replacements are included.
+
 The native renderer and choreography code are part of this repository's MIT-licensed application. Godot 4.8 is MIT licensed: [Godot licence](https://godotengine.org/license/). The Linux export contains the Godot runtime; it does not launch a browser.
 
 Downloaded assets are prepared by `arena/prepare-native-assets.py` and remain outside Git in `arena/native/assets/`.

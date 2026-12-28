@@ -1,4 +1,5 @@
 extends Node3D
+var volcano = null
 var detail_batches = []
 var reactive_props = []
 var impact_strength = 0.0
@@ -21,6 +22,7 @@ var leaf_batches = []
 var atmosphere_batches = []
 
 func build(id: String):
+	volcano = null
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -311,12 +313,12 @@ func seafoam():
 	motes(Color("ecfaff"),36,true)
 
 func cinnabar():
-	water(Vector3(0,-0.68,-30),Vector2(140,90),Color("685578"))
+	water(Vector3(0,-0.68,-30),Vector2(140,90),Color("303b4d"))
 	hill(Vector3(2,-0.7,-34),Vector3(22,1.4,12),Color("56515a"))
 	preload("res://landscape.gd").volcano(self)
 	for x in [-18,18]:
 		rock(Vector3(x,0,-16),Vector3(5,2.2,4),Color("4b454f"))
-		water(Vector3(x,0.25,-16),Vector2(2,7),Color("c65c36"),true)
+
 	house(Vector3(-11,-0.25,-23),1.25,Color("9c5048"),true,0.13,"research")
 	for n in range(7): rock(Vector3(-28+n*9,-0.25,-27),Vector3(3,1.6,2.6),Color("65545c"))
 	motes(Color("ffd09a"),16)
@@ -349,6 +351,7 @@ func indigo():
 
 func _process(delta):
 	if not reduced: clock += delta
+	if is_instance_valid(volcano): volcano.advance(clock,low,reduced)
 	impact_time += delta
 	var shake = sin(impact_time*24.0)*exp(-impact_time*7.0)*impact_strength if not reduced else 0.0
 	for item in reactive_props: item.node.rotation = item.rotation+Vector3(0,0,shake*item.weight)

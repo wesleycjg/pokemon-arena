@@ -134,6 +134,7 @@ func _draw():
 			if cue.kind=="attack": damage_counter(p)
 
 func damage_readout() -> Dictionary:
+	if preload("res://move_presentation.gd").is_support(cue): return {"number":"","caption":""}
 	# Never invent an attack's printed damage or remaining HP for a knockout.
 	var damage = cue.get("damage")
 	if damage==null: return {"number":"K.O." if cue.get("knockedOut",false) else "", "caption":"KNOCKOUT"}

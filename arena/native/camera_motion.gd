@@ -6,7 +6,7 @@ var focus = Vector3.ZERO
 var velocity = Vector3.ZERO
 var focus_velocity = Vector3.ZERO
 var initialized = false
-const RESPONSE = 10.0
+var response = 10.0
 
 func reset(at: Vector3, looking_at: Vector3):
 	position = at
@@ -18,9 +18,9 @@ func reset(at: Vector3, looking_at: Vector3):
 func spring(value: Vector3, speed: Vector3, goal: Vector3, delta: float) -> Array:
 	# Exact solution for a stationary target: consistent at 30, 60 and 120 Hz.
 	var offset = value-goal
-	var impulse = speed+offset*RESPONSE
-	var decay = exp(-RESPONSE*delta)
-	return [goal+(offset+impulse*delta)*decay,(speed-impulse*RESPONSE*delta)*decay]
+	var impulse = speed+offset*response
+	var decay = exp(-response*delta)
+	return [goal+(offset+impulse*delta)*decay,(speed-impulse*response*delta)*decay]
 
 func advance(at: Vector3, looking_at: Vector3, delta: float, still=false):
 	if not initialized or still:

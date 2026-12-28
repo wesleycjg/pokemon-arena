@@ -6,6 +6,8 @@ var model_cache = {}
 var pose_bounds_cache = {}
 var grounding = preload("res://model_grounding.gd").new()
 var turn_camera_side = 0.0
+var turn_camera_distance = 6.0
+var turn_camera_focus = 0.65
 var camera: Camera3D
 var camera_motion = preload("res://camera_motion.gd").new()
 var key_light: DirectionalLight3D
@@ -536,7 +538,8 @@ func sync_game(game, presentation=false):
 
 func begin(value: Dictionary):
 	finish()
-	cue = value
+	cue = value.duplicate()
+	cue["support_move"] = preload("res://move_presentation.gd").is_support(value)
 	cue_time = clock
 	did_swap = false
 	impact_sent = false
@@ -544,8 +547,10 @@ func begin(value: Dictionary):
 	if cue.kind=="attack": recalled.clear()
 	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before,true)
 	var actor = fighters.get(int(cue.get("player", -1)))
-	if actor and not (cue.kind=="knockout" and int(cue.get("slot",0))!=0): play(actor,"idle" if reduced and cue.kind=="attack" else str(cue.kind))
-	if cue.kind == "attack":
+	if actor and not (cue.kind=="knockout" and int(cue.get("slot",0))!=0): play(actor,"idle" if cue.support_move or reduced and cue.kind=="attack" else str(cue.kind))
+	if cue.support_move:
+		if actor: fx.support(actor.node.position,reduced)
+	elif cue.kind == "attack":
 		var defender = fighters.get(int(cue.get("target",-1)))
 		var from = Vector3(-4.3 if actor and actor.index == 0 else 4.3, maxf(0.5,actor.height*0.75+0.11) if actor else 1.0, 0)
 		var to = Vector3(-from.x,maxf(0.5,defender.height*0.6) if defender else 1.0,0)
@@ -555,7 +560,7 @@ func begin(value: Dictionary):
 		if actor and actor.name=="Blastoise":
 			from.x += (1 if actor.index==0 else -1)*actor.height*0.13
 			from.y = actor.height*0.60+0.11
-		fx.begin(str(cue.title),from,to,cue.get("profile",{}),reduced)
+		fx.begin(str(cue.title),from,to,cue.get("profile",{}),reduced,cue.duration)
 	elif cue.kind == "entrance" and actor:
 		fx.send_out(actor.node.position,reduced,cue.duration,actor.height)
 		actor.node.visible = false
@@ -633,12 +638,12 @@ func _process(delta):
 	var target = Vector3(0, 1.35, 0)
 	# Favour the trainer currently taking their turn without hiding the rival.
 	# The persistent camera rig eases this bias when turns change.
-	camera_goal.x += turn_camera_side*1.65
-	target.x += turn_camera_side*0.45
+	camera_goal.x += turn_camera_side*turn_camera_distance
+	target.x += turn_camera_side*turn_camera_focus
 	if not cue.is_empty():
 		var p = cue_progress()
 		var actor = fighters.get(int(cue.get("player", -1)))
-		if cue.kind == "attack":
+		if cue.kind == "attack" and not cue.get("support_move",false):
 			if p>=0.38 and not impact_sent:
 				impact_sent = true
 				if float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false):
@@ -678,7 +683,7 @@ func _process(delta):
 			target.x = actor.node.position.x*0.55*ease
 		elif cue.kind == "intro" and not reduced:
 			camera_goal += Vector3(0,1.4,3.0)*(1.0-smoothstep(0,1,p))
-		if actor and not reduced and not quality_low and cue.kind in ["attack","evolve"]:
+		if actor and not reduced and not quality_low and cue.kind in ["attack","evolve"] and not cue.get("support_move",false):
 			var strength = sin(p*PI)
 			var side = actor.node.position.x
 			var direction = 1.0 if cue.kind=="evolve" else lerpf(1.0,-1.0,smoothstep(0.28,0.65,p))
@@ -690,6 +695,7 @@ func _process(delta):
 		# empty spots, differently sized replacements and podium transitions.
 		camera_goal = Vector3(0,6.4,24.0)
 		target = Vector3(0,1.35,0)
+	camera_motion.response = 7.0
 	camera_motion.advance(camera_goal,target,delta,reduced)
 	camera.position = camera_motion.position+impact_offset
 	camera.look_at(camera_motion.focus)

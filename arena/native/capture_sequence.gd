@@ -25,6 +25,9 @@ func run(main, destination: String):
 	main.get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	main.get_window().content_scale_size = Vector2i(1920,1080)
 	var stage = main.stadium
+	if "--subtle-turn-camera" in OS.get_cmdline_user_args():
+		stage.turn_camera_distance = 1.65
+		stage.turn_camera_focus = 0.45
 	if "--legacy-grounding" in OS.get_cmdline_user_args():
 		stage.grounding.profiles={"species":{}}
 		stage.grounding.enabled=false
@@ -131,9 +134,9 @@ func run(main, destination: String):
 					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
 		if begin_attack and not transfers and not camera_tour and clip.is_empty() and not study and not gallery and showcase.is_empty():
 			var fire_turn = phase==1 if benchmark else beat==60
-			var move = "Explosive Vortex" if fire_turn else "Twin Cannons"
+			var move = argument("--first-move","Explosive Vortex") if fire_turn else "Twin Cannons"
 			var player = 1 if fire_turn else 2
-			stage.begin({"kind":"attack", "title":move, "player":player, "target":3-player,"damage":90,
+			stage.begin({"kind":"attack", "title":move, "player":player, "target":3-player,"damage":int(argument("--first-damage","90")) if fire_turn else 90,
 				"profile":moves[move], "before":main.room.game, "after":main.room.game, "duration":2500})
 			main.hud.cue = stage.cue
 		if frame==0 and not showcase.is_empty():
@@ -197,7 +200,10 @@ func run(main, destination: String):
 			stage.camera.look_at(Vector3(0,2,-20))
 		for fighter in stage.fighters.values():
 			if fighter.animation: fighter.animation.advance(step)
-		await RenderingServer.frame_post_draw
+		if "--force-draw" in OS.get_cmdline_user_args() and not benchmark:
+			RenderingServer.force_draw(false)
+		else:
+			await RenderingServer.frame_post_draw
 		var now = Time.get_ticks_usec()
 		# Exclude one whole sequence for warm-up in performance runs.
 		if benchmark and frame>=loop_frames:
@@ -223,7 +229,8 @@ func run(main, destination: String):
 		"preset":argument("--preset","balanced"), "venue":stage.venue_id,
 		"model_smoothing":"original" if "--original-models" in OS.get_cmdline_user_args() else "preset",
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
-		"sequence":"populated / empty / intro / entrance / attack / victory / empty" if camera_tour else "Poké Ball release / 300-damage knockout / recall" if transfers else "imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
+		"sequence":"populated / empty / intro / entrance / attack / victory / empty" if camera_tour else "Poké Ball release / 300-damage knockout / recall" if transfers else "imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / "+argument("--first-move","Explosive Vortex")+" / Twin Cannons / idle")),
+		"first_move":argument("--first-move","Explosive Vortex"),"forced_capture_draw":"--force-draw" in OS.get_cmdline_user_args() and not benchmark,
 		"camera":"world-detail" if world_study else "architecture-detail" if architecture else ("locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography"),"fps_cap":Engine.max_fps,
 		"device_verification":"Match adapter/host evidence; the fixture does not infer a hardware model.", "lighting":"previous-shipped" if "--legacy-lighting" in OS.get_cmdline_user_args() else "balanced-colour", "warmup_frames":loop_frames if benchmark else 0}
 	if benchmark:

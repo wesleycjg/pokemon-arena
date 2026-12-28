@@ -77,6 +77,7 @@ func run():
 	stage._process(1.0/60)
 	check(stage.camera.position.distance_to(handoff)<0.1,"Turn changes must ease rather than snap")
 	for frame in range(180): stage._process(1.0/60)
+	check(absf(first_turn)>5.0 and absf(stage.camera.position.x)>5.0,"Active trainer view must have a clearly visible side angle")
 	check(first_turn*stage.camera.position.x<0,"Camera should favour the current trainer on either side")
 	for fighter in stage.fighters.values():
 		check(not stage.camera.is_position_behind(fighter.node.position+Vector3.UP),"Both Pokémon stay in front of the turn camera")

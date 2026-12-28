@@ -337,7 +337,9 @@ func self_test():
 	for profile in profiles:
 		stadium.fx.begin(profile.name,Vector3(-4,1,0),Vector3(4,1,0),profile,false)
 		for frame in range(6): stadium.fx._process(0.25)
-		assert(stadium.fx.pieces.size()>0)
+		if profile.name=="Explosive Vortex":
+			assert(is_instance_valid(stadium.fx.signature_effect) and stadium.fx.signature_effect.ribbons.visible)
+		else: assert(stadium.fx.pieces.size()>0)
 		stadium.fx.clear()
 		await get_tree().process_frame
 	stadium.fx.send_out(Vector3(-4,0,0))
