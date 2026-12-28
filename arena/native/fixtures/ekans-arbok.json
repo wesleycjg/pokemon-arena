@@ -1,0 +1,299 @@
+{
+  "code": "SCALE1",
+  "game": {
+    "phase": "PLAYER_TURN",
+    "format": "Arena 151",
+    "stadium": null,
+    "turn": 3,
+    "activePlayer": 1,
+    "winner": null,
+    "players": [
+      {
+        "id": 1,
+        "name": "Trainer Red",
+        "active": {
+          "card": {
+            "name": "Ekans",
+            "fullName": "Ekans MEW",
+            "species": "Ekans",
+            "artworkFormat": "png",
+            "rarity": "Common",
+            "shiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "BASIC",
+            "evolvesFrom": "",
+            "hp": 70,
+            "playsAsPokemon": false,
+            "types": [
+              "DARK"
+            ],
+            "powers": [],
+            "attacks": [
+              {
+                "name": "Acid Spray",
+                "damage": "30",
+                "text": "Flip a coin. If heads, discard an Energy from your opponent's Active Pokémon.",
+                "cost": [
+                  "DARK",
+                  "DARK"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "",
+            "retreat": 2,
+            "weakness": [
+              "FIGHTING"
+            ],
+            "dex": 23,
+            "basicEnergy": false
+          },
+          "damage": 0,
+          "hp": 70,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Charmander",
+              "fullName": "Charmander MEW",
+              "species": "Charmander",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 70,
+              "playsAsPokemon": false,
+              "types": [
+                "FIRE"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Blazing Destruction",
+                  "damage": "",
+                  "text": "Discard a Stadium in play.",
+                  "cost": [
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Steady Firebreathing",
+                  "damage": "30",
+                  "text": "",
+                  "cost": [
+                    "FIRE",
+                    "FIRE"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "WATER"
+              ]
+            },
+            "damage": 0,
+            "hp": 70,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 6,
+        "deckCount": 46,
+        "prizes": 6,
+        "discard": []
+      },
+      {
+        "id": 2,
+        "name": "Trainer Blue",
+        "active": {
+          "card": {
+            "name": "Arbok ex",
+            "fullName": "Arbok ex MEW",
+            "species": "Arbok",
+            "artworkFormat": "png",
+            "rarity": "Double Rare",
+            "shiny": false,
+            "set": "MEW",
+            "kind": "POKEMON",
+            "stage": "STAGE_1",
+            "evolvesFrom": "Ekans",
+            "hp": 270,
+            "playsAsPokemon": false,
+            "types": [
+              "DARK"
+            ],
+            "powers": [],
+            "attacks": [
+              {
+                "name": "Bind Down",
+                "damage": "70",
+                "text": "During your opponent's next turn, the Defending Pokémon can't retreat.",
+                "cost": [
+                  "DARK",
+                  "DARK"
+                ],
+                "useOnBench": false
+              },
+              {
+                "name": "Menacing Fangs",
+                "damage": "150",
+                "text": "Your opponent discards 2 cards from their hand.",
+                "cost": [
+                  "DARK",
+                  "DARK",
+                  "DARK"
+                ],
+                "useOnBench": false
+              }
+            ],
+            "text": "Pokémon ex rule: When your Pokémon ex is Knocked Out, your opponent takes 2 Prize cards.",
+            "retreat": 2,
+            "weakness": [
+              "FIGHTING"
+            ],
+            "dex": 24,
+            "basicEnergy": false
+          },
+          "damage": 0,
+          "hp": 270,
+          "energy": [],
+          "conditions": []
+        },
+        "bench": [
+          {
+            "card": {
+              "name": "Squirtle",
+              "fullName": "Squirtle MEW",
+              "species": "Squirtle",
+              "artworkFormat": "png",
+              "rarity": "Common",
+              "shiny": false,
+              "set": "MEW",
+              "kind": "POKEMON",
+              "stage": "BASIC",
+              "evolvesFrom": "",
+              "hp": 60,
+              "playsAsPokemon": false,
+              "types": [
+                "WATER"
+              ],
+              "powers": [],
+              "attacks": [
+                {
+                  "name": "Withdraw",
+                  "damage": "",
+                  "text": "Flip a coin. If heads, during your opponent's next turn, prevent all damage done to this Pokémon by attacks.",
+                  "cost": [
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                },
+                {
+                  "name": "Skull Bash",
+                  "damage": "20",
+                  "text": "",
+                  "cost": [
+                    "WATER",
+                    "WATER"
+                  ],
+                  "useOnBench": false
+                }
+              ],
+              "text": "",
+              "retreat": 1,
+              "weakness": [
+                "LIGHTNING"
+              ]
+            },
+            "damage": 0,
+            "hp": 60,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          },
+          {
+            "card": null,
+            "damage": 0,
+            "hp": 0,
+            "energy": [],
+            "conditions": []
+          }
+        ],
+        "handCount": 5,
+        "deckCount": 47,
+        "prizes": 6,
+        "discard": []
+      }
+    ],
+    "prompts": [],
+    "waitingFor": [],
+    "logs": []
+  },
+  "players": [
+    {
+      "name": "Trainer Red",
+      "deckName": "Ember 151"
+    },
+    {
+      "name": "Trainer Blue",
+      "deckName": "Tidal 151"
+    }
+  ]
+}

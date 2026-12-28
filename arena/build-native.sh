@@ -8,6 +8,7 @@ if [[ ! -f "$template" ]]; then
   exit 1
 fi
 mkdir -p "$arena_root/arena/native/.build" "$arena_root/native"
+node "$arena_root/arena/generate-native-card-index.cjs"
 if [[ "$template" != "$arena_root/arena/native/.build/linux_release.x86_64" ]]; then
   cp "$template" "$arena_root/arena/native/.build/linux_release.x86_64"
 fi

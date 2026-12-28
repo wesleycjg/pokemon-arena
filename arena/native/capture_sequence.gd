@@ -39,6 +39,13 @@ func run(main, destination: String):
 	if "--menu-preview" in OS.get_cmdline_user_args(): main.menu.show()
 	# Let skins calibrate and shaders compile before fixed-time animation/capture.
 	await main.get_tree().create_timer(3.0).timeout
+	if "--verify-scales" in OS.get_cmdline_user_args():
+		var small = stage.fighters[1]
+		var large = stage.fighters[2]
+		if small.name!="Ekans" or large.name!="Arbok" or small.height>=large.height*0.6:
+			push_error("Rendered coiled Ekans must be smaller than Arbok: "+str([small.height,large.height]))
+			main.get_tree().quit(1)
+			return
 	stage.set_process(false)
 	stage.scenery.set_process(false)
 	stage.fx.set_process(false)
@@ -55,6 +62,8 @@ func run(main, destination: String):
 	var clip = argument("--clip")
 	var study = "--animation-study" in OS.get_cmdline_user_args()
 	var gallery = "--gallery" in OS.get_cmdline_user_args()
+	var showcase = argument("--showcase")
+	main.hud.reduced = stage.reduced
 	var study_clips = ["attack_default","attack","attack_2","attack_3","attack_4","attack_5","attack_6","attack_7","attack_8"]
 	if not clip.is_empty():
 		var player = stage.fighters[int(argument("--clip-player","1"))].animation
@@ -88,14 +97,20 @@ func run(main, destination: String):
 					player.play(name,0.0)
 					player.seek(0.0,true)
 					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
-		if begin_attack and clip.is_empty() and not study and not gallery:
+		if begin_attack and clip.is_empty() and not study and not gallery and showcase.is_empty():
 			var fire_turn = phase==1 if benchmark else beat==60
 			var move = "Explosive Vortex" if fire_turn else "Twin Cannons"
 			var player = 1 if fire_turn else 2
 			stage.begin({"kind":"attack", "title":move, "player":player, "target":3-player,"damage":90,
 				"profile":moves[move], "before":main.room.game, "after":main.room.game, "duration":2500})
 			main.hud.cue = stage.cue
-		if end_attack and clip.is_empty() and not study:
+		if frame==0 and not showcase.is_empty():
+			var kind = "result" if showcase=="victory" else showcase
+			var title = "Trainer Red plays Bill's Transfer." if kind=="trainer" else showcase.capitalize()
+			stage.begin({"kind":kind,"player":1,"slot":0,"title":title,"before":main.room.game,"after":main.room.game,"duration":3000})
+			main.hud.cue = stage.cue
+			main.hud.cue_time = Time.get_ticks_msec()/1000.0
+		if end_attack and clip.is_empty() and not study and showcase.is_empty():
 			stage.finish()
 			main.hud.cue = {}
 		stage._process(step)
@@ -136,7 +151,7 @@ func run(main, destination: String):
 		"frames":frames, "step_seconds":"real-render-delta" if benchmark else STEP,
 		"sequence":"imported clip: "+clip if not clip.is_empty() else ("eight venue material previews" if gallery else ("imported animation study" if study else "idle / Explosive Vortex / Twin Cannons / idle")),
 		"camera":"locked" if "--locked-camera" in OS.get_cmdline_user_args() else "production-choreography","fps_cap":Engine.max_fps,
-		"bc250_verified":false, "warmup_frames":LOOP_FRAMES if benchmark else 0}
+		"device_verification":"Match adapter/host evidence; the fixture does not infer a hardware model.", "warmup_frames":LOOP_FRAMES if benchmark else 0}
 	if benchmark:
 		var total = 0.0
 		for sample in samples: total += sample
@@ -148,6 +163,7 @@ func run(main, destination: String):
 		csv.store_line("frame,milliseconds,draw_calls,primitives")
 		for i in range(samples.size()): csv.store_line("%d,%.4f,%d,%d" % [i,samples[i],calls[i],vertices[i]])
 	var output = FileAccess.open(destination.path_join("report.json"),FileAccess.WRITE)
+	report["fighters"] = stage.fighters.values().map(func(f): return {"species":f.name,"calibrated_height":f.height,"uniform_scale":f.fit.scale.x})
 	output.store_string(JSON.stringify(report,"\t")+"\n")
 	print("NATIVE_SEQUENCE_OK ",JSON.stringify(report))
 	main.shutdown()

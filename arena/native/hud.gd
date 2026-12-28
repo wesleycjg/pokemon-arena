@@ -20,6 +20,8 @@ var muted = Color("b2afb9")
 var back: Texture2D
 var venue_name = "Pallet Town"
 var venue_caption = "KANTO TOUR"
+var reduced = false
+const CardArt = preload("res://card_art.gd")
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -32,9 +34,10 @@ func _ready():
 
 func texture(card):
 	if not card: return null
-	var key = str(card.fullName)
+	var key = str(card.get("fullName",""))
 	if textures.has(key): return textures[key]
-	var file = asset_root.path_join("art").path_join(key + "." + str(card.get("artworkFormat", "jpg")))
+	var file = CardArt.path_for(asset_root,card)
+	if file.is_empty(): return null
 	var image = Image.load_from_file(file)
 	if image.is_empty(): return null
 	image.generate_mipmaps()
@@ -45,6 +48,12 @@ func texture(card):
 func card_art(card, rect: Rect2, tint = Color.WHITE):
 	var tex = texture(card)
 	if tex: draw_texture_rect(tex, rect, false, tint)
+	else:
+		panel(rect,Color("23465cf5"),true)
+		var label = str(card.get("name","Card")) if card else "Card"
+		draw_multiline_string(subheading_font,rect.position+Vector2(12,32),label,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-24,mini(24,int(rect.size.x/7)),3,pale)
+		draw_circle(rect.get_center(),rect.size.x*0.16,Color("8bdce448"))
+		draw_arc(rect.get_center(),rect.size.x*0.16,0,TAU,40,Color("8bdce4"),2,true)
 
 func text(value, at: Vector2, size = 24, color = pale):
 	var face = heading_font if size>=37 else subheading_font if size>=23 else font
@@ -115,15 +124,29 @@ func _draw():
 			centered(cue.get("title","CARD EFFECT"),247,34,gold)
 			centered(cue.get("detail",""),310,25,pale)
 		elif cue.kind == "trainer":
-			panel(Rect2(800,230,320,470),Color("19253bf2"),true)
-			card_art(cue.get("card"),Rect2(825,250,270,378))
-			centered(cue.get("title","TRAINER"),675,25,gold)
+			trainer_reveal(p)
 		elif cue.kind == "draw":
 			draw_cards(p)
 		else:
 			panel(Rect2(600,190,720,112),Color("071a2be8"))
 			centered(cue.get("title",""),257,38,gold)
 			if cue.get("damage",0): centered(str(cue.damage)+" DAMAGE",295,22)
+
+func trainer_reveal(p: float):
+	var card = CardArt.trainer(cue)
+	var arrival = 1.0 if reduced else smoothstep(0.0,0.22,p)
+	var exit = 0.0 if reduced else smoothstep(0.84,1.0,p)
+	var scale_factor = lerpf(0.88,1.0,arrival)-exit*0.035
+	var size = Vector2(302,423)*scale_factor
+	var at = Vector2(960,482)+Vector2(0,(1.0-arrival)*55-exit*24)
+	for n in range(4,0,-1):
+		var halo = Rect2(at-size/2-Vector2.ONE*n*5,size+Vector2.ONE*n*10)
+		draw_rect(halo,Color(0.28,0.72,0.84,0.035))
+	card_art(card,Rect2(at-size/2,size))
+	panel(Rect2(690,725,540,90),Color("102c40f2"))
+	centered("TRAINER PLAYED",752,16,Color("8bdce4"))
+	var label = str(card.get("name","Trainer card")) if card else str(cue.get("title","Trainer card"))
+	centered(label,791,25 if label.length()>26 else 30,pale)
 
 func lobby():
 	var training = room.get("testDeck") != null

@@ -57,6 +57,7 @@ func _ready():
 	add_child(canvas)
 	hud = load("res://hud.gd").new()
 	hud.asset_root = asset_root
+	hud.reduced = reduced or express
 	canvas.add_child(hud)
 	apply_venue()
 	audio = load("res://audio.gd").new()
@@ -91,6 +92,7 @@ func save_settings():
 	settings.save("user://settings.cfg")
 	audio.set_volumes(music,sound)
 	stadium.reduced = reduced or express
+	hud.reduced = reduced or express
 	stadium.set_quality(graphics_quality)
 	Engine.max_fps = frame_limit
 	apply_venue()

@@ -121,6 +121,32 @@ func burst(at: Vector3, color: Color, reduced=false):
 	ring(color,Vector3(at.x,0.16,at.z),Vector3(at.x,0.16,at.z),0,0.9,0.4,false,4)
 	scatter(color,at,8 if reduced else 26,0,"star_04",1.5)
 
+func moment(kind: String, at: Vector3, color: Color, reduced=false):
+	clear()
+	rng.seed = kind.hash() & 0x7fffffff
+	if reduced:
+		ring(Color(color,0.5),at,at,0,0.4,0.7,false,1.3)
+		return
+	var top = at+Vector3.UP*2.0
+	if kind=="victory":
+		for i in range(int(64*quality_scale)):
+			var paper = QuadMesh.new()
+			paper.size = Vector2(0.12,0.24)
+			var start = top+Vector3(rng.randf_range(-3,3),rng.randf_range(1,4),rng.randf_range(-1.5,1.5))
+			piece(paper,[color,Color("8be0e4"),Color("e9c5ff")][i%3],start,start+Vector3(rng.randf_range(-1,1),-4.0,0),i*0.01,2.7,1.0,"",0,3.0)
+	else:
+		var n = int((36 if kind=="evolve" else 20)*quality_scale)
+		for i in range(n):
+			var a = float(i)/n*TAU*2.0
+			var start = at+Vector3(cos(a)*1.6,0.1,sin(a)*1.6)
+			var end = top+Vector3(cos(a+1.5)*0.3,0.6,sin(a+1.5)*0.3)
+			if kind=="knockout":
+				start = top+Vector3(cos(a),rng.randf_range(-0.7,0.7),sin(a))
+				end = at+Vector3.UP*0.4
+			sprite(color,start,end,float(i)*0.012,0.85 if kind!="evolve" else 1.15,0.22,"star_04",0.15,0.35)
+		for i in range(3 if kind=="evolve" else 1):
+			ring(Color(color,0.55),at+Vector3.UP*0.1,at+Vector3.UP*(1.3 if kind=="evolve" else 0.12),i*0.18,0.85,0.5,false,4.5)
+
 func send_out(at: Vector3, reduced=false):
 	clear()
 	if reduced:
@@ -366,6 +392,14 @@ func element_layers(family: String, color: Color, origin: Vector3, target: Vecto
 	# Accent layers are bounded and finish inside the existing attack cue.
 	# This changes presentation only, never the authoritative state/damage timing.
 	var floor_at = Vector3(target.x,0.16,target.z)
+	# Readable anticipation, a travelling accent and an impact crown share the
+	# original cue timeline. Nothing delays rules, prompts or the next action.
+	if family not in ["heal","status","poison","drain"]:
+		ring(Color(color,0.28),Vector3(origin.x,0.14,origin.z),Vector3(origin.x,0.14,origin.z),0,0.5,0.3,false,5.0)
+		for i in range(maxi(4,int(12*quality_scale))):
+			var a = float(i)/12.0*TAU
+			var offset = Vector3(cos(a)*0.7,0,sin(a)*0.7)
+			sprite(Color(color,0.55),floor_at+offset,floor_at+offset*2.5+Vector3.UP*0.65,0.68+i*0.008,0.48,0.18,"spark_01",0.3,0.5)
 	if family in ["firestream","fireburst","fireball","explosion"]:
 		for i in range(maxi(3,int(8*quality_scale))):
 			var offset = Vector3(rng.randf_range(-0.7,0.7),rng.randf_range(0.0,0.5),rng.randf_range(-0.6,0.6))

@@ -1,0 +1,3061 @@
+[
+  {
+    "name": "Bulbasaur",
+    "fullName": "Bulbasaur MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ivysaur",
+    "fullName": "Ivysaur MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Venusaur ex",
+    "fullName": "Venusaur ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charmander",
+    "fullName": "Charmander MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charmeleon",
+    "fullName": "Charmeleon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charizard ex",
+    "fullName": "Charizard ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Squirtle",
+    "fullName": "Squirtle MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Wartortle",
+    "fullName": "Wartortle MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Blastoise ex",
+    "fullName": "Blastoise ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Caterpie",
+    "fullName": "Caterpie MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Metapod",
+    "fullName": "Metapod MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Butterfree",
+    "fullName": "Butterfree MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Weedle",
+    "fullName": "Weedle MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kakuna",
+    "fullName": "Kakuna MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Beedrill",
+    "fullName": "Beedrill MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pidgey",
+    "fullName": "Pidgey MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pidgeotto",
+    "fullName": "Pidgeotto MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pidgeot",
+    "fullName": "Pidgeot MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Rattata",
+    "fullName": "Rattata MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Raticate",
+    "fullName": "Raticate MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Spearow",
+    "fullName": "Spearow MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Fearow",
+    "fullName": "Fearow MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ekans",
+    "fullName": "Ekans MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Arbok ex",
+    "fullName": "Arbok ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pikachu",
+    "fullName": "Pikachu MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Raichu",
+    "fullName": "Raichu MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Sandshrew",
+    "fullName": "Sandshrew MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Sandslash",
+    "fullName": "Sandslash MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidoran ♀",
+    "fullName": "Nidoran ♀ MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidorina",
+    "fullName": "Nidorina MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidoqueen",
+    "fullName": "Nidoqueen MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidoran ♂",
+    "fullName": "Nidoran ♂ MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidorino",
+    "fullName": "Nidorino MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidoking",
+    "fullName": "Nidoking MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Clefairy",
+    "fullName": "Clefairy MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Clefable",
+    "fullName": "Clefable MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Vulpix",
+    "fullName": "Vulpix MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ninetales ex",
+    "fullName": "Ninetales ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Jigglypuff",
+    "fullName": "Jigglypuff MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Wigglytuff ex",
+    "fullName": "Wigglytuff ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Zubat",
+    "fullName": "Zubat MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Golbat",
+    "fullName": "Golbat MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Oddish",
+    "fullName": "Oddish MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Gloom",
+    "fullName": "Gloom MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Vileplume",
+    "fullName": "Vileplume MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Paras",
+    "fullName": "Paras MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Parasect",
+    "fullName": "Parasect MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Venonat",
+    "fullName": "Venonat MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Venomoth",
+    "fullName": "Venomoth MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Diglett",
+    "fullName": "Diglett MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dugtrio",
+    "fullName": "Dugtrio MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Meowth",
+    "fullName": "Meowth MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Persian",
+    "fullName": "Persian MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Psyduck",
+    "fullName": "Psyduck MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Golduck",
+    "fullName": "Golduck MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mankey",
+    "fullName": "Mankey MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Primeape",
+    "fullName": "Primeape MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Growlithe",
+    "fullName": "Growlithe MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Arcanine",
+    "fullName": "Arcanine MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Poliwag",
+    "fullName": "Poliwag MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Poliwhirl",
+    "fullName": "Poliwhirl MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Poliwrath",
+    "fullName": "Poliwrath MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Abra",
+    "fullName": "Abra MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kadabra",
+    "fullName": "Kadabra MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Alakazam ex",
+    "fullName": "Alakazam ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Machop",
+    "fullName": "Machop MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Machoke",
+    "fullName": "Machoke MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Machamp",
+    "fullName": "Machamp MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Bellsprout",
+    "fullName": "Bellsprout MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Weepinbell",
+    "fullName": "Weepinbell MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Victreebel",
+    "fullName": "Victreebel MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Tentacool",
+    "fullName": "Tentacool MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Tentacruel",
+    "fullName": "Tentacruel MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Geodude",
+    "fullName": "Geodude MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Graveler",
+    "fullName": "Graveler MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Golem ex",
+    "fullName": "Golem ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ponyta",
+    "fullName": "Ponyta MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Rapidash",
+    "fullName": "Rapidash MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Slowpoke",
+    "fullName": "Slowpoke MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Slowbro",
+    "fullName": "Slowbro MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Magnemite",
+    "fullName": "Magnemite MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Magneton",
+    "fullName": "Magneton MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Farfetch'd",
+    "fullName": "Farfetch'd MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Doduo",
+    "fullName": "Doduo MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dodrio",
+    "fullName": "Dodrio MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Seel",
+    "fullName": "Seel MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dewgong",
+    "fullName": "Dewgong MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Grimer",
+    "fullName": "Grimer MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Muk",
+    "fullName": "Muk MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Shellder",
+    "fullName": "Shellder MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Cloyster",
+    "fullName": "Cloyster MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Gastly",
+    "fullName": "Gastly MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Haunter",
+    "fullName": "Haunter MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Gengar",
+    "fullName": "Gengar MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Onix",
+    "fullName": "Onix MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Drowzee",
+    "fullName": "Drowzee MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Hypno",
+    "fullName": "Hypno MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Krabby",
+    "fullName": "Krabby MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kingler",
+    "fullName": "Kingler MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Voltorb",
+    "fullName": "Voltorb MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Electrode",
+    "fullName": "Electrode MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Exeggcute",
+    "fullName": "Exeggcute MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Exeggutor",
+    "fullName": "Exeggutor MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Cubone",
+    "fullName": "Cubone MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Marowak",
+    "fullName": "Marowak MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Hitmonlee",
+    "fullName": "Hitmonlee MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Hitmonchan",
+    "fullName": "Hitmonchan MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Lickitung",
+    "fullName": "Lickitung MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Koffing",
+    "fullName": "Koffing MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Weezing",
+    "fullName": "Weezing MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Rhyhorn",
+    "fullName": "Rhyhorn MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Rhydon",
+    "fullName": "Rhydon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Chansey",
+    "fullName": "Chansey MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Tangela",
+    "fullName": "Tangela MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kangaskhan ex",
+    "fullName": "Kangaskhan ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Horsea",
+    "fullName": "Horsea MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Seadra",
+    "fullName": "Seadra MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Goldeen",
+    "fullName": "Goldeen MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Seaking",
+    "fullName": "Seaking MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Staryu",
+    "fullName": "Staryu MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Starmie",
+    "fullName": "Starmie MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mr. Mime",
+    "fullName": "Mr. Mime MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Scyther",
+    "fullName": "Scyther MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Jynx ex",
+    "fullName": "Jynx ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Electabuzz",
+    "fullName": "Electabuzz MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Magmar",
+    "fullName": "Magmar MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pinsir",
+    "fullName": "Pinsir MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Tauros",
+    "fullName": "Tauros MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Magikarp",
+    "fullName": "Magikarp MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Gyarados",
+    "fullName": "Gyarados MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Lapras",
+    "fullName": "Lapras MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ditto",
+    "fullName": "Ditto MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Eevee",
+    "fullName": "Eevee MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Vaporeon",
+    "fullName": "Vaporeon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Jolteon",
+    "fullName": "Jolteon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Flareon",
+    "fullName": "Flareon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Porygon",
+    "fullName": "Porygon MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Omanyte",
+    "fullName": "Omanyte MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Omastar",
+    "fullName": "Omastar MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kabuto",
+    "fullName": "Kabuto MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kabutops",
+    "fullName": "Kabutops MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Aerodactyl",
+    "fullName": "Aerodactyl MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Snorlax",
+    "fullName": "Snorlax MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Articuno",
+    "fullName": "Articuno MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Zapdos ex",
+    "fullName": "Zapdos ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Moltres",
+    "fullName": "Moltres MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dratini",
+    "fullName": "Dratini MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dragonair",
+    "fullName": "Dragonair MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dragonite",
+    "fullName": "Dragonite MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mewtwo",
+    "fullName": "Mewtwo MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mew ex",
+    "fullName": "Mew ex MEW",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Antique Dome Fossil",
+    "fullName": "Antique Dome Fossil MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Antique Helix Fossil",
+    "fullName": "Antique Helix Fossil MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Antique Old Amber",
+    "fullName": "Antique Old Amber MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Big Air Balloon",
+    "fullName": "Big Air Balloon MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Bill's Transfer",
+    "fullName": "Bill's Transfer MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Cycling Road",
+    "fullName": "Cycling Road MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Daisy's Help",
+    "fullName": "Daisy's Help MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Energy Sticker",
+    "fullName": "Energy Sticker MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Erika's Invitation",
+    "fullName": "Erika's Invitation MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Giovanni's Charisma",
+    "fullName": "Giovanni's Charisma MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Grabber",
+    "fullName": "Grabber MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Leftovers",
+    "fullName": "Leftovers MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Protective Goggles",
+    "fullName": "Protective Goggles MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Rigid Band",
+    "fullName": "Rigid Band MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Bulbasaur",
+    "fullName": "Bulbasaur MEW 166",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ivysaur",
+    "fullName": "Ivysaur MEW 167",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charmander",
+    "fullName": "Charmander MEW 168",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charmeleon",
+    "fullName": "Charmeleon MEW 169",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Squirtle",
+    "fullName": "Squirtle MEW 170",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Wartortle",
+    "fullName": "Wartortle MEW 171",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Caterpie",
+    "fullName": "Caterpie MEW 172",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Pikachu",
+    "fullName": "Pikachu MEW 173",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Nidoking",
+    "fullName": "Nidoking MEW 174",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Psyduck",
+    "fullName": "Psyduck MEW 175",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Poliwhirl",
+    "fullName": "Poliwhirl MEW 176",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Machoke",
+    "fullName": "Machoke MEW 177",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Tangela",
+    "fullName": "Tangela MEW 178",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mr. Mime",
+    "fullName": "Mr. Mime MEW 179",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Omanyte",
+    "fullName": "Omanyte MEW 180",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Dragonair",
+    "fullName": "Dragonair MEW 181",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Venusaur ex",
+    "fullName": "Venusaur ex MEW 182",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charizard ex",
+    "fullName": "Charizard ex MEW 183",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Blastoise ex",
+    "fullName": "Blastoise ex MEW 184",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Arbok ex",
+    "fullName": "Arbok ex MEW 185",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Ninetales ex",
+    "fullName": "Ninetales ex MEW 186",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Wigglytuff ex",
+    "fullName": "Wigglytuff ex MEW 187",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Alakazam ex",
+    "fullName": "Alakazam ex MEW 188",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Golem ex",
+    "fullName": "Golem ex MEW 189",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Kangaskhan ex",
+    "fullName": "Kangaskhan ex MEW 190",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Jynx ex",
+    "fullName": "Jynx ex MEW 191",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Zapdos ex",
+    "fullName": "Zapdos ex MEW 192",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Mew ex",
+    "fullName": "Mew ex MEW 193",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Bill's Transfer",
+    "fullName": "Bill's Transfer MEW 194",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Daisy's Help",
+    "fullName": "Daisy's Help MEW 195",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Erika's Invitation",
+    "fullName": "Erika's Invitation MEW 196",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Giovanni's Charisma",
+    "fullName": "Giovanni's Charisma MEW 197",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Venusaur ex",
+    "fullName": "Venusaur ex MEW 198",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Charizard ex",
+    "fullName": "Charizard ex MEW 199",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Blastoise ex",
+    "fullName": "Blastoise ex MEW 200",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Alakazam ex",
+    "fullName": "Alakazam ex MEW 201",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Zapdos ex",
+    "fullName": "Zapdos ex MEW 202",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Erika's Invitation",
+    "fullName": "Erika's Invitation MEW 203",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Giovanni's Charisma",
+    "fullName": "Giovanni's Charisma MEW 204",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Mew ex",
+    "fullName": "Mew ex MEW 205",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "MEW"
+  },
+  {
+    "name": "Switch",
+    "fullName": "Switch MEW",
+    "artworkFormat": "png",
+    "kind": "TRAINER",
+    "set": "MEW"
+  },
+  {
+    "name": "Basic Psychic Energy",
+    "fullName": "Basic Psychic Energy MEW 207",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "MEW"
+  },
+  {
+    "name": "Basic Grass Energy",
+    "fullName": "Basic Grass Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Fire Energy",
+    "fullName": "Basic Fire Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Water Energy",
+    "fullName": "Basic Water Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Lightning Energy",
+    "fullName": "Basic Lightning Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Psychic Energy",
+    "fullName": "Basic Psychic Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Fighting Energy",
+    "fullName": "Basic Fighting Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Darkness Energy",
+    "fullName": "Basic Darkness Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Basic Metal Energy",
+    "fullName": "Basic Metal Energy SVE",
+    "artworkFormat": "png",
+    "kind": "ENERGY",
+    "set": "SVE"
+  },
+  {
+    "name": "Oddish",
+    "fullName": "Oddish PAF 92",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Gloom",
+    "fullName": "Gloom PAF 93",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Vileplume",
+    "fullName": "Vileplume PAF 94",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Scyther",
+    "fullName": "Scyther PAF 95",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Charmander",
+    "fullName": "Charmander PAF 109",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Charmeleon",
+    "fullName": "Charmeleon PAF 110",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Slowpoke",
+    "fullName": "Slowpoke PAF 116",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Slowbro",
+    "fullName": "Slowbro PAF 117",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Staryu",
+    "fullName": "Staryu PAF 118",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Starmie",
+    "fullName": "Starmie PAF 119",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Pikachu",
+    "fullName": "Pikachu PAF 131",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Raichu",
+    "fullName": "Raichu PAF 132",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Voltorb",
+    "fullName": "Voltorb PAF 133",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Electrode",
+    "fullName": "Electrode PAF 134",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Wigglytuff",
+    "fullName": "Wigglytuff PAF 147",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Abra",
+    "fullName": "Abra PAF 148",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Kadabra",
+    "fullName": "Kadabra PAF 149",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Mankey",
+    "fullName": "Mankey PAF 169",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Primeape",
+    "fullName": "Primeape PAF 170",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Pidgey",
+    "fullName": "Pidgey PAF 196",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Pidgeotto",
+    "fullName": "Pidgeotto PAF 197",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Jigglypuff",
+    "fullName": "Jigglypuff PAF 198",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Doduo",
+    "fullName": "Doduo PAF 199",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Dodrio",
+    "fullName": "Dodrio PAF 200",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Ditto",
+    "fullName": "Ditto PAF 201",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Snorlax",
+    "fullName": "Snorlax PAF 202",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Alakazam ex",
+    "fullName": "Alakazam ex PAF 215",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Mew ex",
+    "fullName": "Mew ex PAF 216",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Pidgeot ex",
+    "fullName": "Pidgeot ex PAF 221",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Wigglytuff ex",
+    "fullName": "Wigglytuff ex PAF 222",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Mew ex",
+    "fullName": "Mew ex PAF 232",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Charizard ex",
+    "fullName": "Charizard ex PAF 234",
+    "artworkFormat": "png",
+    "kind": "POKEMON",
+    "set": "PAF"
+  },
+  {
+    "name": "Abra",
+    "fullName": "Abra BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Alakazam",
+    "fullName": "Alakazam BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Arcanine",
+    "fullName": "Arcanine BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Beedrill",
+    "fullName": "Beedrill BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Bill",
+    "fullName": "Bill BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Blastoise",
+    "fullName": "Blastoise BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Bulbasaur",
+    "fullName": "Bulbasaur BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Caterpie",
+    "fullName": "Caterpie BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Chansey",
+    "fullName": "Chansey BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Charizard",
+    "fullName": "Charizard BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Charmander",
+    "fullName": "Charmander BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Charmeleon",
+    "fullName": "Charmeleon BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Clefairy",
+    "fullName": "Clefairy BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Clefairy Doll",
+    "fullName": "Clefairy Doll BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Computer Search",
+    "fullName": "Computer Search BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Defender",
+    "fullName": "Defender BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Devolution Spray",
+    "fullName": "Devolution Spray BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Dewgong",
+    "fullName": "Dewgong BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Diglett",
+    "fullName": "Diglett BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Doduo",
+    "fullName": "Doduo BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Double Colorless Energy",
+    "fullName": "Double Colorless Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Dragonair",
+    "fullName": "Dragonair BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Dratini",
+    "fullName": "Dratini BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Drowzee",
+    "fullName": "Drowzee BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Dugtrio",
+    "fullName": "Dugtrio BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Electabuzz",
+    "fullName": "Electabuzz BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Electrode",
+    "fullName": "Electrode BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Energy Removal",
+    "fullName": "Energy Removal BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Energy Retrieval",
+    "fullName": "Energy Retrieval BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Farfetch'd",
+    "fullName": "Farfetch'd BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Fighting Energy",
+    "fullName": "Fighting Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Fire Energy",
+    "fullName": "Fire Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Full Heal",
+    "fullName": "Full Heal BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Gastly",
+    "fullName": "Gastly BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Grass Energy",
+    "fullName": "Grass Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Growlithe",
+    "fullName": "Growlithe BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Gust of Wind",
+    "fullName": "Gust of Wind BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Gyarados",
+    "fullName": "Gyarados BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Haunter",
+    "fullName": "Haunter BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Hitmonchan",
+    "fullName": "Hitmonchan BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Impostor Professor Oak",
+    "fullName": "Impostor Professor Oak BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Item Finder",
+    "fullName": "Item Finder BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Ivysaur",
+    "fullName": "Ivysaur BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Jynx",
+    "fullName": "Jynx BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Kadabra",
+    "fullName": "Kadabra BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Kakuna",
+    "fullName": "Kakuna BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Koffing",
+    "fullName": "Koffing BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Lass",
+    "fullName": "Lass BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Lightning Energy",
+    "fullName": "Lightning Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Machamp",
+    "fullName": "Machamp BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Machoke",
+    "fullName": "Machoke BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Machop",
+    "fullName": "Machop BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Magikarp",
+    "fullName": "Magikarp BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Magmar",
+    "fullName": "Magmar BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Magnemite",
+    "fullName": "Magnemite BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Magneton",
+    "fullName": "Magneton BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Maintenance",
+    "fullName": "Maintenance BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Metapod",
+    "fullName": "Metapod BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Mewtwo",
+    "fullName": "Mewtwo BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Nidoking",
+    "fullName": "Nidoking BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Nidoran Male",
+    "fullName": "Nidoran M BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Nidorino",
+    "fullName": "Nidorino BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Ninetales",
+    "fullName": "Ninetales BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Onix",
+    "fullName": "Onix BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Pidgeotto",
+    "fullName": "Pidgeotto BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Pidgey",
+    "fullName": "Pidgey BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Pikachu",
+    "fullName": "Pikachu BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "PlusPower",
+    "fullName": "PlusPower BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Pokédex",
+    "fullName": "Pokédex BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Pokémon Breeder",
+    "fullName": "Pokémon Breeder BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Pokémon Center",
+    "fullName": "Pokémon Center BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Pokémon Flute",
+    "fullName": "Pokémon Flute BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Pokémon Trader",
+    "fullName": "Pokémon Trader BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Poliwag",
+    "fullName": "Poliwag BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Poliwhirl",
+    "fullName": "Poliwhirl BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Poliwrath",
+    "fullName": "Poliwrath BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Ponyta",
+    "fullName": "Ponyta BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Porygon",
+    "fullName": "Porygon BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Potion",
+    "fullName": "Potion BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Professor Oak",
+    "fullName": "Professor Oak BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Psychic Energy",
+    "fullName": "Psychic Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Raichu",
+    "fullName": "Raichu BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Raticate",
+    "fullName": "Raticate BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Rattata",
+    "fullName": "Rattata BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Revive",
+    "fullName": "Revive BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Sandshrew",
+    "fullName": "Sandshrew BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Scoop Up",
+    "fullName": "Scoop Up BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Seel",
+    "fullName": "Seel BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Squirtle",
+    "fullName": "Squirtle BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Starmie",
+    "fullName": "Starmie BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Staryu",
+    "fullName": "Staryu BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Super Energy Removal",
+    "fullName": "Super Energy Removal BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Super Potion",
+    "fullName": "Super Potion BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Switch",
+    "fullName": "Switch BS",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "BS"
+  },
+  {
+    "name": "Tangela",
+    "fullName": "Tangela BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Venusaur",
+    "fullName": "Venusaur BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Voltorb",
+    "fullName": "Voltorb BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Vulpix",
+    "fullName": "Vulpix BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Wartortle",
+    "fullName": "Wartortle BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Water Energy",
+    "fullName": "Water Energy BS",
+    "artworkFormat": "jpg",
+    "kind": "ENERGY",
+    "set": "BS"
+  },
+  {
+    "name": "Weedle",
+    "fullName": "Weedle BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Zapdos",
+    "fullName": "Zapdos BS",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "BS"
+  },
+  {
+    "name": "Bellsprout",
+    "fullName": "Bellsprout JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Butterfree",
+    "fullName": "Butterfree JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Clefable",
+    "fullName": "Clefable JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Cubone",
+    "fullName": "Cubone JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Dodrio",
+    "fullName": "Dodrio JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Eevee",
+    "fullName": "Eevee JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Exeggcute",
+    "fullName": "Exeggcute JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Exeggutor",
+    "fullName": "Exeggutor JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Fearow",
+    "fullName": "Fearow JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Flareon",
+    "fullName": "Flareon JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Gloom",
+    "fullName": "Gloom JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Goldeen",
+    "fullName": "Goldeen JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Jigglypuff",
+    "fullName": "Jigglypuff JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Jolteon",
+    "fullName": "Jolteon JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Kangaskhan",
+    "fullName": "Kangaskhan JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Lickitung",
+    "fullName": "Lickitung JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Mankey",
+    "fullName": "Mankey JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Marowak",
+    "fullName": "Marowak JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Meowth",
+    "fullName": "Meowth JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Mr. Mime",
+    "fullName": "Mr. Mime JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Nidoqueen",
+    "fullName": "Nidoqueen JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Nidoran Female",
+    "fullName": "Nidoran F JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Nidorina",
+    "fullName": "Nidorina JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Oddish",
+    "fullName": "Oddish JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Paras",
+    "fullName": "Paras JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Parasect",
+    "fullName": "Parasect JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Persian",
+    "fullName": "Persian JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Pidgeot",
+    "fullName": "Pidgeot JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Pinsir",
+    "fullName": "Pinsir JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Poké Ball",
+    "fullName": "Poke Ball JU",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "JU"
+  },
+  {
+    "name": "Primeape",
+    "fullName": "Primeape JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Rapidash",
+    "fullName": "Rapidash JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Rhydon",
+    "fullName": "Rhydon JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Rhyhorn",
+    "fullName": "Rhyhorn JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Scyther",
+    "fullName": "Scyther JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Seaking",
+    "fullName": "Seaking JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Snorlax",
+    "fullName": "Snorlax JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Spearow",
+    "fullName": "Spearow JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Tauros",
+    "fullName": "Tauros JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Vaporeon",
+    "fullName": "Vaporeon JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Venomoth",
+    "fullName": "Venomoth JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Venonat",
+    "fullName": "Venonat JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Victreebel",
+    "fullName": "Victreebel JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Vileplume",
+    "fullName": "Vileplume JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Weepinbell",
+    "fullName": "Weepinbell JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Wigglytuff",
+    "fullName": "Wigglytuff JU",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "JU"
+  },
+  {
+    "name": "Aerodactyl",
+    "fullName": "Aerodactyl FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Arbok",
+    "fullName": "Arbok FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Articuno",
+    "fullName": "Articuno FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Cloyster",
+    "fullName": "Cloyster FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Dragonite",
+    "fullName": "Dragonite FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Ekans",
+    "fullName": "Ekans FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Energy Search",
+    "fullName": "Energy Search FO",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "FO"
+  },
+  {
+    "name": "Gambler",
+    "fullName": "Gambler FO",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "FO"
+  },
+  {
+    "name": "Gengar",
+    "fullName": "Gengar FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Geodude",
+    "fullName": "Geodude FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Golbat",
+    "fullName": "Golbat FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Golduck",
+    "fullName": "Golduck FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Golem",
+    "fullName": "Golem FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Graveler",
+    "fullName": "Graveler FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Grimer",
+    "fullName": "Grimer FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Hitmonlee",
+    "fullName": "Hitmonlee FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Horsea",
+    "fullName": "Horsea FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Hypno",
+    "fullName": "Hypno FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Kabuto",
+    "fullName": "Kabuto FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Kabutops",
+    "fullName": "Kabutops FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Kingler",
+    "fullName": "Kingler FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Krabby",
+    "fullName": "Krabby FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Lapras",
+    "fullName": "Lapras FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Moltres",
+    "fullName": "Moltres FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Mr. Fuji",
+    "fullName": "Mr. Fuji FO",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "FO"
+  },
+  {
+    "name": "Muk",
+    "fullName": "Muk FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Mysterious Fossil",
+    "fullName": "Mysterious Fossil FO",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "FO"
+  },
+  {
+    "name": "Omanyte",
+    "fullName": "Omanyte FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Omastar",
+    "fullName": "Omastar FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Psyduck",
+    "fullName": "Psyduck FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Recycle",
+    "fullName": "Recycle FO",
+    "artworkFormat": "jpg",
+    "kind": "TRAINER",
+    "set": "FO"
+  },
+  {
+    "name": "Sandslash",
+    "fullName": "Sandslash FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Seadra",
+    "fullName": "Seadra FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Shellder",
+    "fullName": "Shellder FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Slowbro",
+    "fullName": "Slowbro FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Slowpoke",
+    "fullName": "Slowpoke FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Tentacool",
+    "fullName": "Tentacool FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Tentacruel",
+    "fullName": "Tentacruel FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Weezing",
+    "fullName": "Weezing FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Zubat",
+    "fullName": "Zubat FO",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "FO"
+  },
+  {
+    "name": "Ditto",
+    "fullName": "Ditto RG",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "RG"
+  },
+  {
+    "name": "Mew",
+    "fullName": "Mew PR9",
+    "artworkFormat": "jpg",
+    "kind": "POKEMON",
+    "set": "PR9"
+  }
+]

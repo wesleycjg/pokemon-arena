@@ -30,12 +30,19 @@ var champion_index = -1
 var aura: MeshInstance3D
 var reflection: ReflectionProbe
 var environment: Environment
-var sky_material: ProceduralSkyMaterial
+var sky_material: ShaderMaterial
+var court_glows = []
+var turn_seen = -1
+var turn_pulse = 0.0
+var impact_sent = false
 var heights = JSON.parse_string(FileAccess.get_file_as_string("res://species.json"))
+# Listed snake length is not its height when coiled. These are art-directed idle
+# posture heights in metres; canonical species/voice data stays unchanged.
+const POSTURE_HEIGHTS = {"Ekans":0.65,"Arbok":1.5}
 
 func model_scale(pokemon: String, dimensions: Vector3):
 	# One consistent metre scale; a cap keeps giants inside the camera and court.
-	var height = clampf(float(heights.get(pokemon,1.0))*2.8,0.4,4.8)
+	var height = clampf(float(POSTURE_HEIGHTS.get(pokemon,heights.get(pokemon,1.0)))*2.8,0.4,4.8)
 	return minf(height/maxf(dimensions.y,0.01),6.8/maxf(maxf(dimensions.x,dimensions.z),0.01))
 
 func _ready():
@@ -55,8 +62,8 @@ func _ready():
 	env.adjustment_contrast = 1.04
 	env.adjustment_saturation = 0.97
 	var world = WorldEnvironment.new()
-	sky_material = ProceduralSkyMaterial.new()
-	sky_material.sky_curve = 0.2
+	sky_material = ShaderMaterial.new()
+	sky_material.shader = preload("res://kanto_sky.gdshader")
 	var sky = Sky.new()
 	sky.sky_material = sky_material
 	env.sky = sky
@@ -144,6 +151,7 @@ func set_quality(value: String):
 		for material in scenery.wind_materials:
 			if material.shader==preload("res://foliage.gdshader"): material.set_shader_parameter("subsurface",0.045 if advanced else 0.0)
 	if fx and "quality_scale" in fx: fx.quality_scale = quality_config.particles
+	for glow in court_glows: glow.visible = not quality_low
 	for fighter in fighters.values(): ModelSmoothing.apply(fighter.model,ModelSmoothing.level_for(quality,fighter.name))
 
 func mat(color: Color, glow = false):
@@ -189,6 +197,11 @@ func ring(radius: float, width: float, color: Color, at: Vector3):
 
 func build_stadium():
 	cylinder(12, 0.6, Color("183449"), Vector3(0, -0.45, 0))
+	# Layered stone and brushed-metal edge trims give the court a finished profile.
+	cylinder(12.25,0.16,Color("263846"),Vector3(0,-0.78,0))
+	var trim = ring(11.95,0.055,Color("8498a3"),Vector3(0,-0.25,0))
+	trim.material_override.metallic = 0.8
+	trim.material_override.roughness = 0.27
 	var floor_mesh = cylinder(11.4, 0.12, Color("21505b"), Vector3(0, -0.09, 0))
 	var marble = ShaderMaterial.new()
 	marble.shader = load("res://marble.gdshader")
@@ -211,6 +224,8 @@ func build_stadium():
 		pad.material_override = pad_marble
 		court_materials.append(pad_marble)
 		ring(2.5, 0.04, Color("ffa572") if side == 0 else Color("69d2ff"), Vector3(x, 0.1, 0))
+		add_court_glow(Vector3(x,0.14,0),5.7,Color("ffc6a0") if side==0 else Color("8bdcff"))
+	add_court_glow(Vector3(0,0.04,0),24.5,Color("95def0"))
 	podium = cylinder(2.4,0.42,Color("c7a358"),Vector3(0,0.18,0))
 	podium.visible = false
 	aura = ring(2.8, 0.025, Color("ffdf89"), Vector3(-4.3, 0.12, 0))
@@ -220,19 +235,33 @@ func build_stadium():
 	scenery = load("res://kanto_scenery.gd").new()
 	add_child(scenery)
 
+func add_court_glow(at: Vector3, diameter: float, color: Color):
+	var node = MeshInstance3D.new()
+	var mesh = PlaneMesh.new()
+	mesh.size = Vector2.ONE*diameter
+	node.mesh = mesh
+	node.position = at
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material = ShaderMaterial.new()
+	material.shader = preload("res://court_light.gdshader")
+	material.set_shader_parameter("tint",color)
+	node.material_override = material
+	add_child(node)
+	court_glows.append(node)
+
 func set_location(id: String):
 	if id==venue_id: return
 	scenery.build(id)
 	venue_id = str(scenery.location.id)
 	var place = scenery.location
 	var look = preload("res://venue_look.gd").get_look(venue_id)
-	sky_material.sky_top_color = Color(place.sky)
-	sky_material.sky_horizon_color = Color(place.horizon)
-	sky_material.ground_bottom_color = Color(place.ground)
-	sky_material.ground_horizon_color = Color(place.horizon)
+	sky_material.set_shader_parameter("zenith",Color(place.sky))
+	sky_material.set_shader_parameter("horizon",Color(place.horizon))
+	sky_material.set_shader_parameter("ground",Color(place.ground))
+	sky_material.set_shader_parameter("cloud_amount",0.12 if id=="moon" else 0.62)
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_color = Color(look.rim)
-	environment.ambient_light_energy = 0.20
+	environment.ambient_light_energy = 0.28
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(look.fog)
@@ -251,6 +280,7 @@ func set_location(id: String):
 	for line in court_lines:
 		line.material_override.albedo_color = Color(place.accent)
 		line.material_override.emission = Color(place.accent)
+		line.material_override.emission_energy_multiplier = 0.8
 	if reflection: reflection.update_mode = ReflectionProbe.UPDATE_ONCE
 	if fx: set_quality(quality)
 
@@ -298,6 +328,9 @@ func calibrate(fighter: Dictionary):
 	fighter.fit.scale = Vector3.ONE*scale_factor
 	fighter.fit.position = -Vector3(b.get_center().x,b.position.y,b.get_center().z)*scale_factor
 	fighter.height = b.size.y*scale_factor
+	# Match the soft contact shadow to the fitted idle pose, not the rest skeleton.
+	var contact = fighter.node.get_child(1)
+	contact.mesh.size = Vector2(clampf(b.size.x*scale_factor,0.7,3.8),clampf(b.size.z*scale_factor,0.7,3.8))
 
 func model_for(pokemon: String):
 	if model_cache.has(pokemon):
@@ -380,6 +413,8 @@ func prepare_model_materials(node: Node, pokemon: String):
 			if original is StandardMaterial3D:
 				var material = original.duplicate()
 				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				material.roughness = maxf(material.roughness,0.68)
+				material.metallic_specular = 0.28
 				# The inspected Charizard import separates both thin wing membranes.
 				# Do not infer skin/ears/eyes from anonymous materials on other species.
 				if pokemon=="Charizard" and str(node.name)=="part_12":
@@ -427,6 +462,10 @@ func play(fighter: Dictionary, kind: String):
 				return
 
 func sync_game(game):
+	var next_turn = int(game.activePlayer) if game else -1
+	if next_turn!=turn_seen:
+		turn_seen = next_turn
+		turn_pulse = 1.0
 	var players = [{"id":1,"active":{"card":{"name":"Charizard"}}},{"id":2,"active":{"card":{"name":"Blastoise"}}}] if not game else game.players
 	for i in range(players.size()):
 		var p = players[i]
@@ -476,6 +515,7 @@ func begin(value: Dictionary):
 	cue = value
 	cue_time = clock
 	did_swap = false
+	impact_sent = false
 	sync_game(cue.after if cue.kind in ["entrance","result"] else cue.before)
 	var actor = fighters.get(int(cue.get("player", -1)))
 	if actor: play(actor,"idle" if reduced and cue.kind=="attack" else str(cue.kind))
@@ -493,9 +533,13 @@ func begin(value: Dictionary):
 	elif cue.kind == "entrance" and actor:
 		fx.send_out(actor.node.position,reduced)
 	elif cue.kind == "knockout" and actor:
-		fx.burst(actor.node.position+Vector3.UP,Color("a1eaff"),reduced)
+		fx.moment("knockout",actor.node.position,Color("a1eaff"),reduced)
 	elif cue.kind in ["energy","evolve"] and actor and int(cue.get("slot",0))==0:
-		fx.burst(actor.node.position+Vector3.UP,Color("a1eaff") if cue.kind=="evolve" else Color("ffe29b"),reduced)
+		fx.moment(str(cue.kind),actor.node.position,Color("a1eaff") if cue.kind=="evolve" else Color("ffe29b"),reduced)
+	elif cue.kind == "trainer" and actor:
+		fx.moment("trainer",actor.node.position,Color("7de3ea"),reduced)
+	elif cue.kind == "result" and actor:
+		fx.moment("victory",actor.node.position,Color("ffe29b"),reduced)
 
 func finish():
 	cue = {}
@@ -506,6 +550,13 @@ func finish():
 
 func _process(delta):
 	clock += delta
+	turn_pulse = maxf(0.0,turn_pulse-delta*0.65)
+	for i in range(court_glows.size()):
+		var m = court_glows[i].material_override
+		m.set_shader_parameter("motion_time",clock)
+		m.set_shader_parameter("motion",0.0 if reduced else 1.0)
+		m.set_shader_parameter("intensity",0.55 if i==2 else 0.8 if (i==0 and aura.position.x<0) or (i==1 and aura.position.x>0) else 0.25)
+		m.set_shader_parameter("impulse",turn_pulse if not reduced else 0.0)
 	scenery.reduced = reduced
 	scenery.low = quality_low
 	for fighter in fighters.values():
@@ -515,12 +566,16 @@ func _process(delta):
 	var tallest = 2.5
 	for fighter in fighters.values(): tallest = maxf(tallest,fighter.height)
 	var extra = maxf(0,tallest-2.5)
-	camera.position = Vector3(sin(clock*0.05)*0.35 if not reduced else 0.0,8.2+extra*0.7,19+extra*1.5)
-	var target = Vector3(0, 1, 0)
+	camera.position = Vector3(sin(clock*0.05)*0.35 if not reduced else 0.0,5.4+extra*0.3,20.8+extra*1.2)
+	var target = Vector3(0, 1.35, 0)
 	if not cue.is_empty():
 		var p = clampf((clock-cue_time)/(float(cue.duration)/1000.0), 0, 1)
 		var actor = fighters.get(int(cue.get("player", -1)))
 		if cue.kind == "attack":
+			if p>=0.38 and not impact_sent:
+				impact_sent = true
+				if float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false):
+					scenery.react_to_hit(float(cue.get("profile",{}).get("shake",0.04))*0.45)
 			if not reduced:
 				camera.position.z -= sin(p*PI)*0.75
 				if actor and cue.get("profile", {}).get("family", "impact") in ["impact","slash","kick","bite"]:
@@ -541,8 +596,11 @@ func _process(delta):
 		elif cue.kind == "entrance" and actor and not reduced:
 			actor.node.scale = Vector3.ONE*maxf(0.001,smoothstep(0.5,0.8,p))
 		elif cue.kind == "result" and actor and not reduced:
-			camera.position = Vector3(actor.node.position.x*0.5,6,15)
-			target.x = actor.node.position.x*0.55
+			var ease = smoothstep(0,0.75,p)
+			camera.position = camera.position.lerp(Vector3(actor.node.position.x*0.5,6,15),ease)
+			target.x = actor.node.position.x*0.55*ease
+		elif cue.kind == "intro" and not reduced:
+			camera.position += Vector3(0,1.4,3.0)*(1.0-smoothstep(0,1,p))
 		if actor and not reduced and not quality_low and cue.kind in ["attack","evolve"]:
 			var strength = sin(p*PI)
 			var side = actor.node.position.x

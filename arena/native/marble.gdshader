@@ -27,8 +27,8 @@ void fragment(){
  vec3 base=stone_color.rgb*mix(0.72,1.2,cloud);
  ALBEDO=mix(base,vec3(0.56,0.57,0.52),vein*0.22)*(1.0-seam*0.35);
  METALLIC=0.0;
- ROUGHNESS=clamp(0.42+fine*0.12+seam*0.3-vein*0.04,0.3,0.85);
- SPECULAR=0.48;
+ ROUGHNESS=clamp(0.32+fine*0.12+seam*0.38-vein*0.04,0.28,0.85);
+ SPECULAR=0.35;
  AO=1.0-seam*0.3;
- if(detail_enabled) { NORMAL_MAP=texture(detail_normal,p*0.7).rgb; NORMAL_MAP_DEPTH=0.035; }
+ if(detail_enabled) { NORMAL_MAP=texture(detail_normal,p*0.7).rgb; NORMAL_MAP_DEPTH=0.022; }
 }

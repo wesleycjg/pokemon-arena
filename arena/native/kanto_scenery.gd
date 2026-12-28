@@ -1,4 +1,8 @@
 extends Node3D
+var detail_batches = []
+var reactive_props = []
+var impact_strength = 0.0
+var impact_time = 0.0
 
 var locations = JSON.parse_string(FileAccess.get_file_as_string("res://kanto_locations.json"))
 var location = {}
@@ -27,12 +31,16 @@ func build(id: String):
 	wind_materials.clear()
 	leaf_batches.clear()
 	atmosphere_batches.clear()
+	detail_batches.clear()
+	reactive_props.clear()
+	impact_strength = 0.0
 	clock = 0.0
 	location = locations[0]
 	for item in locations:
 		if item.id==id: location=item
 	rng.seed = str(location.id).hash()
 	ground(Color(preload("res://venue_look.gd").get_look(str(location.id)).ground))
+	preload("res://landscape.gd").build(self)
 	match str(location.id):
 		"pallet": pallet()
 		"viridian": forest()
@@ -43,6 +51,7 @@ func build(id: String):
 		"cinnabar": cinnabar()
 		"indigo": indigo()
 	add_atmosphere()
+	preload("res://venue_dressing.gd").build(self)
 
 func material(color: Color, glow=false, kind=0):
 	var key = color.to_html()+str(glow)+str(kind)
@@ -114,6 +123,7 @@ func rock(at: Vector3, size: Vector3, color: Color):
 	n.rotation.z = rng.randf_range(-0.12,0.12)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	n.visibility_range_end = 115.0
+	reactive_props.append({"node":n,"rotation":n.rotation,"weight":clampf(1.4/maxf(size.y,0.5),0.15,0.7)})
 	return n
 
 func tree(at: Vector3, height: float, color: Color):
@@ -135,11 +145,12 @@ func tree(at: Vector3, height: float, color: Color):
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
 	batch.mesh = leaf.commit()
-	batch.instance_count = 150
+	batch.instance_count = 440
 	for i in range(batch.instance_count):
 		var direction = Vector3(rng.randf_range(-1,1),rng.randf_range(-0.8,1),rng.randf_range(-1,1)).normalized()
-		var pos = at+Vector3.UP*height*0.68+direction*height*rng.randf_range(0.05,0.30)
-		var basis = Basis.from_euler(Vector3(rng.randf_range(-PI,PI),rng.randf_range(-PI,PI),rng.randf_range(-PI,PI))).scaled(Vector3.ONE*height*0.23)
+		var crown = Vector3(sin(i*2.1)*0.11,0.66+sin(i*0.7)*0.10,cos(i*1.7)*0.10)*height
+		var pos = at+crown+direction*height*rng.randf_range(0.08,0.29)
+		var basis = Basis.from_euler(Vector3(rng.randf_range(-PI,PI),rng.randf_range(-PI,PI),rng.randf_range(-PI,PI))).scaled(Vector3.ONE*height*0.16)
 		batch.set_instance_transform(i,Transform3D(basis,pos))
 		batch.set_instance_color(i,Color.WHITE.darkened(rng.randf_range(0.0,0.28)))
 	var node = MultiMeshInstance3D.new()
@@ -168,19 +179,22 @@ func house(at: Vector3, size: float, roof_color: Color, lab=false):
 	shape(gable,roof_color,at+Vector3.UP*3.1*size)
 	for side in [-1,1]: box(Vector3(0.15,0.12,3.8)*size,roof_color.darkened(0.25),at+Vector3(side*2.35,2.4,0)*size)
 	box(Vector3(0.85,1.65,0.12)*size,Color("527078"),at+Vector3(0,0.65,1.56)*size)
+	box(Vector3(1.1,0.12,0.25)*size,Color("e9d7b5"),at+Vector3(0,1.54,1.6)*size)
+	box(Vector3(1.5,0.12,0.6)*size,Color("c6bba1"),at+Vector3(0,-0.13,1.75)*size)
+	box(Vector3(0.55,1.4,0.6)*size,Color("aa9484"),at+Vector3(-1.3,3.6,-0.6)*size)
+	box(Vector3(0.7,0.15,0.75)*size,Color("ded6c6"),at+Vector3(-1.3,4.3,-0.6)*size)
 	for x in [-1.3,1.3]:
 		box(Vector3(0.85,0.8,0.12)*size,Color("a7e2eb"),at+Vector3(x,1.5,1.56)*size,true)
 		box(Vector3(1,0.12,0.18)*size,Color("fcf6dc"),at+Vector3(x,1.02,1.59)*size)
+		box(Vector3(0.07,0.8,0.14)*size,Color("f4e6ce"),at+Vector3(x,1.5,1.65)*size)
+		box(Vector3(0.85,0.07,0.14)*size,Color("f4e6ce"),at+Vector3(x,1.5,1.65)*size)
 	if lab:
 		box(Vector3(1.8,0.5,0.13)*size,Color("7794a4"),at+Vector3(0,2.25,1.6)*size)
 		cone(0.09*size,1.7*size,Color("e1e6df"),at+Vector3(1,4.1,0)*size,10,0.09*size)
 
 func clouds():
-	for i in range(7):
-		var center = Vector3(-38+i*13,14+rng.randf_range(0,4),-46-rng.randf_range(0,8))
-		for n in range(3):
-			var cloud = round_shape(Vector3(4,1.1,1.8),Color("f3f1df"),center+Vector3(n*2.4,sin(n*2.0)*0.6,0))
-			motions.append({"node":cloud,"at":cloud.position,"drift":Vector3(1.0,0,0),"phase":i*0.7,"speed":0.12})
+	# Detailed cloud banks now live in the native sky shader, with no sphere props.
+	pass
 
 func motes(color: Color, count=24, snow=false):
 	for i in range(count):
@@ -262,7 +276,6 @@ func crystals(at: Vector3, color: Color, height=4.0):
 
 func pallet():
 	water(Vector3(0,-0.72,-55),Vector2(140,40),Color("398ea8"))
-	for n in range(9): hill(Vector3(-38+n*10,-1.4,-25-rng.randf_range(0,15)),Vector3(9,rng.randf_range(3,6),6),Color("6b9b68").lightened(n%3*0.04))
 	house(Vector3(-9,0,-16),1.15,Color("b9584f"))
 	house(Vector3(8,0,-19),1.6,Color("597d9b"),true)
 	house(Vector3(17,0,-24),0.9,Color("bd6753"))
@@ -316,6 +329,9 @@ func moon():
 
 func cerulean():
 	water(Vector3(0,-0.65,-22),Vector2(130,90),Color("258aa0"))
+	for side in [-1,1]:
+		var bank = hill(Vector3(side*22,-0.65,-17),Vector3(5,0.7,9),Color("b7ab7f"))
+		bank.material_override = material(Color("b7ab7f"),false,3)
 	for n in range(9): rock(Vector3(-29+n*7,1,-27),Vector3(5,rng.randf_range(3,6),4),Color("578b86"))
 	for x in [-10,11]:
 		rock(Vector3(x,2.7,-22),Vector3(4,4.5,3),Color("52847d"))
@@ -372,9 +388,6 @@ func cinnabar():
 	motes(Color("ffd09a"),16)
 
 func indigo():
-	for n in range(10):
-		var at = Vector3(-47+n*11,2,-46-rng.randf_range(0,10))
-		cone(9,rng.randf_range(12,19),Color("6d7899"),at,7)
 	# Open-front League terraces: no pillars between the camera and fighters.
 	for row in range(4):
 		for n in range(28):
@@ -388,6 +401,12 @@ func indigo():
 	box(Vector3(15,7,4),Color("c3c9d5"),Vector3(0,3,-28))
 	box(Vector3(17,0.7,5),Color("72829f"),Vector3(0,7,-28))
 	box(Vector3(4.5,5,0.1),Color("344c73"),Vector3(0,2.8,-25.9))
+	for side in [-1,1]:
+		for n in range(3):
+			var x = side*(4.0+n*1.5)
+			cone(0.24,6.6,Color("c7cdd8"),Vector3(x,3.0,-25.6),16,0.24)
+			box(Vector3(0.7,0.18,0.7),Color("cabd93"),Vector3(x,6.3,-25.6))
+	for n in range(4): box(Vector3(6.0+n*0.8,0.18,0.5),Color("b6bfca"),Vector3(0,0.55-n*0.18,-25.0+n*0.5))
 	for x in [-6,6]:
 		cone(0.42,8,Color("dbe0e4"),Vector3(x,3.5,-25),12,0.42)
 		box(Vector3(1.5,3.5,0.12),Color("9981c5") if x<0 else Color("c56e6b"),Vector3(x,4.2,-24.5))
@@ -396,13 +415,21 @@ func indigo():
 
 func _process(delta):
 	if not reduced: clock += delta
+	impact_time += delta
+	var shake = sin(impact_time*24.0)*exp(-impact_time*7.0)*impact_strength if not reduced else 0.0
+	for item in reactive_props: item.node.rotation = item.rotation+Vector3(0,0,shake*item.weight)
 	for m in water_materials+wind_materials:
 		m.set_shader_parameter("motion",0.0 if reduced else 1.0)
 		m.set_shader_parameter("motion_time",clock)
 	for batch in leaf_batches: batch.visible_instance_count = 100 if low else -1
 	for batch in atmosphere_batches: batch.visible_instance_count = 16 if low else -1
+	for batch in detail_batches: batch.visible_instance_count = 48 if low else -1
 	for i in range(motions.size()):
 		var item = motions[i]
 		item.node.visible = not low or i%2==0
 		var t = clock*item.speed+item.phase
 		item.node.position = item.at+item.drift*Vector3(sin(t),cos(t*0.7),sin(t*0.8)) if not reduced else item.at
+
+func react_to_hit(strength: float):
+	impact_time = 0.0
+	impact_strength = clampf(strength,0.0,0.045) if not reduced else 0.0
