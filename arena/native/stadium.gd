@@ -5,6 +5,7 @@ var fighters = {}
 var model_cache = {}
 var pose_bounds_cache = {}
 var camera: Camera3D
+var camera_motion = preload("res://camera_motion.gd").new()
 var key_light: DirectionalLight3D
 var fill_light: DirectionalLight3D
 var scenery
@@ -60,8 +61,9 @@ func _ready():
 	env.glow_bloom = 0.0
 	env.tonemap_exposure = 1.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 0.97
+	env.adjustment_brightness = 0.90
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 1.02
 	var world = WorldEnvironment.new()
 	sky_material = ShaderMaterial.new()
 	sky_material.shader = preload("res://kanto_sky.gdshader")
@@ -72,9 +74,10 @@ func _ready():
 	add_child(world)
 	camera = Camera3D.new()
 	camera.fov = 42
-	camera.position = Vector3(0, 8.2, 19)
+	camera.position = Vector3(0, 6.4, 24.0)
 	add_child(camera)
-	camera.look_at(Vector3(0, 1, 0))
+	camera.look_at(Vector3(0, 1.35, 0))
+	camera_motion.reset(camera.position,Vector3(0,1.35,0))
 	camera.current = true
 	key_light = DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-53, -30, 0)
@@ -91,7 +94,7 @@ func _ready():
 	add_child(fill)
 	rim_light = DirectionalLight3D.new()
 	rim_light.rotation_degrees = Vector3(-28,170,0)
-	rim_light.light_energy = 0.35
+	rim_light.light_energy = 0.16
 	rim_light.light_color = Color("c5e2ed")
 	add_child(rim_light)
 	scenery_light = DirectionalLight3D.new()
@@ -104,7 +107,7 @@ func _ready():
 	reflection.size = Vector3(45,18,45)
 	reflection.position = Vector3(0,3,0)
 	reflection.box_projection = true
-	reflection.intensity = 0.35
+	reflection.intensity = 0.22
 	add_child(reflection)
 	fx = load("res://effects.gd").new()
 	add_child(fx)
@@ -266,21 +269,23 @@ func set_location(id: String):
 	sky_material.set_shader_parameter("ground",Color(place.ground))
 	sky_material.set_shader_parameter("cloud_amount",0.12 if id=="moon" else 0.62)
 	environment.background_mode = Environment.BG_SKY
+	# Lower broad fill preserves the original texture colours and readable
+	# shading; a restrained rim separates silhouettes without bleaching them.
 	environment.ambient_light_color = Color(look.rim)
-	environment.ambient_light_energy = 0.28
+	environment.ambient_light_energy = 0.15
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(look.fog)
-	environment.fog_density = float(look.density)
+	environment.fog_density = float(look.density)*0.75
 	environment.fog_sky_affect = 0.15
 	key_light.light_color = Color(look.key)
-	key_light.light_energy = 0.72 if venue_id=="moon" else 0.88
+	key_light.light_energy = 0.60 if venue_id=="moon" else 0.70
 	key_light.rotation_degrees = Vector3(-48,-38,0)
 	fill_light.light_color = Color(look.rim)
-	fill_light.light_energy = 0.15
+	fill_light.light_energy = 0.075
 	rim_light.light_color = Color(look.rim)
 	scenery_light.light_color = Color(look.rim) if venue_id=="moon" else Color(look.key)
-	scenery_light.light_energy = 0.22 if venue_id=="moon" else 0.55
+	scenery_light.light_energy = 0.18 if venue_id=="moon" else 0.40
 	for i in range(court_materials.size()):
 		court_materials[i].set_shader_parameter("stone_color",Color(look.floor).darkened(i*0.06))
 	for line in court_lines:
@@ -610,7 +615,10 @@ func _process(delta):
 	var tallest = 2.5
 	for fighter in fighters.values(): tallest = maxf(tallest,fighter.height)
 	var extra = maxf(0,tallest-2.5)
-	camera.position = Vector3(sin(clock*0.05)*0.35 if not reduced else 0.0,5.4+extra*0.3,20.8+extra*1.2)
+	var camera_goal = Vector3(sin(clock*0.05)*0.35,5.4+extra*0.3,20.8+extra*1.2)
+	if fighters.is_empty():
+		camera_goal = Vector3(sin(clock*0.075)*0.9,6.6+sin(clock*0.06)*0.06,24.8+cos(clock*0.075)*0.15)
+	var impact_offset = Vector3.ZERO
 	var target = Vector3(0, 1.35, 0)
 	if not cue.is_empty():
 		var p = cue_progress()
@@ -621,11 +629,11 @@ func _process(delta):
 				if float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false):
 					scenery.react_to_hit(float(cue.get("profile",{}).get("shake",0.04))*0.45)
 			if not reduced:
-				camera.position.z -= sin(p*PI)*0.75
+				camera_goal.z -= sin(p*PI)*0.75
 				if actor and cue.get("profile", {}).get("family", "impact") in ["impact","slash","kick","bite"]:
 					actor.node.position.x += (1 if actor.index == 0 else -1)*sin(clampf(p/0.65,0,1)*PI)*1.5
 				if p > 0.42 and p < 0.75:
-					camera.position.x += sin(p*90)*float(cue.get("profile",{}).get("shake",0.06))*(1.0-smoothstep(0.42,0.75,p))
+					impact_offset.x += sin(p*90)*float(cue.get("profile",{}).get("shake",0.06))*(1.0-smoothstep(0.42,0.75,p))
 				var defender = fighters.get(int(cue.get("target",-1)))
 				if defender and (float(cue.get("damage",0) if cue.get("damage")!=null else 0)>0 or cue.get("knockedOut",false)):
 					var recoil = sin(clampf((p-0.30)/0.32,0.0,1.0)*PI)
@@ -651,15 +659,22 @@ func _process(delta):
 			if not reduced: actor.node.scale = Vector3.ONE*maxf(0.001,lerpf(0.82,1.0,smoothstep(0.52,0.64,p)))
 		elif cue.kind == "result" and actor and not reduced:
 			var ease = smoothstep(0,0.75,p)
-			camera.position = camera.position.lerp(Vector3(actor.node.position.x*0.5,6,15),ease)
+			camera_goal = camera_goal.lerp(Vector3(actor.node.position.x*0.5,6,15),ease)
 			target.x = actor.node.position.x*0.55*ease
 		elif cue.kind == "intro" and not reduced:
-			camera.position += Vector3(0,1.4,3.0)*(1.0-smoothstep(0,1,p))
+			camera_goal += Vector3(0,1.4,3.0)*(1.0-smoothstep(0,1,p))
 		if actor and not reduced and not quality_low and cue.kind in ["attack","evolve"]:
 			var strength = sin(p*PI)
 			var side = actor.node.position.x
 			var direction = 1.0 if cue.kind=="evolve" else lerpf(1.0,-1.0,smoothstep(0.28,0.65,p))
-			camera.position.x += side*0.24*strength*direction
-			camera.position.z -= (1.25 if cue.kind == "evolve" else 0.65)*strength
+			camera_goal.x += side*0.24*strength*direction
+			camera_goal.z -= (1.25 if cue.kind == "evolve" else 0.65)*strength
 			target.x += side*0.14*strength
-	camera.look_at(target)
+	if reduced:
+		# One readable, fixed composition for Express/Reduced Motion, including
+		# empty spots, differently sized replacements and podium transitions.
+		camera_goal = Vector3(0,6.4,24.0)
+		target = Vector3(0,1.35,0)
+	camera_motion.advance(camera_goal,target,delta,reduced)
+	camera.position = camera_motion.position+impact_offset
+	camera.look_at(camera_motion.focus)

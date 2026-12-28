@@ -4,7 +4,8 @@ import {useEffect,useRef} from 'react';
 // not strand the match; the server accepts duplicates without advancing play.
 export function usePresentationAck(receipt:string|null|undefined,connected:boolean,animating:boolean,
   acknowledge:(payload:Record<string,unknown>)=>Promise<boolean>) {
-  const send=useRef(acknowledge);send.current=acknowledge;
+  const send=useRef(acknowledge);
+  useEffect(()=>{send.current=acknowledge;},[acknowledge]);
   useEffect(()=>{
     if(!receipt||!connected||animating)return;
     let stopped=false,timer:ReturnType<typeof setTimeout>;

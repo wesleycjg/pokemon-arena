@@ -1,7 +1,7 @@
 import {quietMotion,hapticGate} from '../battlePreferences';
 import {coachTip} from './coach';
 import {useBattlePreferences} from '../useBattlePreferences';
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Game, Player, Prompt, Room, Slot } from '../types';
@@ -22,6 +22,8 @@ import {opponentCards} from './opponentCards';
 import {ArenaAtmosphere} from './ArenaAtmosphere';
 import {ActivePicker} from './ActivePicker';
 import {PrizePicker} from './PrizePicker';
+import {MulliganChoice} from './MulliganChoice';
+import {MulliganChoices,opponentMulligan,type MulliganAnswer} from './mulligan';
 import {FloatingHint} from './FloatingHint';
 import {OpeningDeal, CardArrival} from './DealEffects';
 import {isActiveChoice} from './acquisitions';
@@ -122,6 +124,9 @@ export function BattleBoard(props: Props) {
   useEffect(() => { latest.current = props; });
   const opening = openingPrompt(game);
   const mulligan = ownMulligan(game);
+  const bonus = opponentMulligan(game);
+  const bonusChoices = useRef(new MulliganChoices());
+  const [bonusState,setBonusState] = useState<{remembered:MulliganAnswer|undefined;accepted:number[]}>({remembered:undefined,accepted:[]});
   const acknowledgedMulligans = useRef(new Set<string>());
   const showDeal = !!opening && !intro.done && connected && !!me.hand?.length;
   const animationBlocked = feedback.blocksChoices || acquisitions.blocked || showDeal;
@@ -167,6 +172,19 @@ export function BattleBoard(props: Props) {
     }, 400);
     return () => clearTimeout(timer);
   }, [mulligan, connected, busy, props.error, handStamp, room.revision,animationBlocked,presentationWaiting]);
+
+  const answerMulligan = useCallback(async (choice: Prompt, answer: MulliganAnswer, remember: boolean) => {
+    if (!bonusChoices.current.begin(choice.id)) return;
+    let accepted=false;
+    try { accepted=await latest.current.act({type:'resolve',promptId:choice.id,result:answer,revision:latest.current.room.revision}); }
+    catch { latest.current.reportError('Could not confirm your bonus-card choice. Please try again.'); }
+    finally { bonusChoices.current.complete(choice.id,accepted,answer,remember); setBonusState(bonusChoices.current.snapshot()); }
+  },[]);
+  useEffect(()=>{
+    const answer=bonusChoices.current.remembered;
+    if (!bonus || answer===undefined || !canInteract || props.error || bonusChoices.current.handled(bonus.id)) return;
+    void answerMulligan(bonus,answer,true);
+  },[bonus,bonusState,canInteract,props.error,answerMulligan]);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
@@ -233,7 +251,7 @@ export function BattleBoard(props: Props) {
   const status = !connected ? 'Reconnecting to your arena…' : mulligan ? 'No Basic Pokémon—reshuffling your opening hand…' : busy ? 'Playing your move…' : opening ?
     (plan[0] === null ? 'Drag a Basic Pokémon into your Active Spot' : 'Add Pokémon to your Bench, then confirm') :
     feedback.blocksChoices ? feedback.cue?.kind === 'knockout' ? `${feedback.cue.target?.name || 'Pokémon'} was Knocked Out…` : 'Resolving the attack…' :
-    prompt ? prompt.message : game.phase === 'FINISHED' ? (game.winner === 'draw' ? 'A draw. Good game!' : `${winningName} wins!`) : presentationWaiting ? 'Waiting for both phones to finish showing the move…' :
+    prompt ? (bonus ? bonusState.remembered===undefined?'Choose whether to draw a bonus card.':'Opponent is reshuffling · using your bonus-card choice…':prompt.message) : game.phase === 'FINISHED' ? (game.winner === 'draw' ? 'A draw. Good game!' : `${winningName} wins!`) : presentationWaiting ? 'Waiting for both phones to finish showing the move…' :
     canAct ? (confident ? 'Your turn. Drag a glowing card to play it.' : 'Your turn. Drag a card or tap to play.') : game.phase === 'SETUP' ? 'Waiting for the other trainer…' : `${rival.name} is making their move`;
   const mySlots = Array.from({length: 6}, (_, i) => displayed(i));
   const selectedCard = sheet?.kind === 'card' ? sheet : null;
@@ -249,14 +267,14 @@ export function BattleBoard(props: Props) {
       `Release to ${drag.card.kind === 'ENERGY' ? 'attach Energy to' : drag.card.evolvesFrom ? 'evolve' : 'place in'} ${hoveredSlot?.card?.name || (hover === 0 ? 'your Active Spot' : `Bench ${hover}`)}`);
 
   const help = dragInstruction || (mulligan ? 'No Basic Pokémon in this draw. Your opening hand is being reshuffled.' : !confident && game.phase === 'PLAYER_TURN' ? 'This arena needs the server update for playable-card highlights.' :
-    opening ? status : prompt && !isActiveChoice(prompt) ? prompt.message : canAct ? preferences.coach?coachTip(game,me.id):'Slide your hand to read each card. Lift a glowing card to play it.' : null);
+    opening ? status : prompt && !isActiveChoice(prompt) ? (bonus ? null : prompt.message) : canAct ? preferences.coach?coachTip(game,me.id):'Slide your hand to read each card. Lift a glowing card to play it.' : null);
   const hint = props.error || (help !== dismissedHint ? help : null);
   const dismissHint = () => {if (props.error) props.clearError(); else setDismissedHint(help);};
   const trainerPlaying = feedback.cue?.kind === 'move' && feedback.cue.action === 'trainer';
   const arrival = !feedback.blocksChoices && !trainerPlaying && !showDeal ? acquisitions.cue : null;
   const activeChoice = isActiveChoice(prompt);
   const shortStatus = !connected ? 'RECONNECTING' : mulligan ? 'RESHUFFLING' : busy ? 'PLAYING…' : opening ? 'SETUP' : finished ? 'MATCH OVER' :
-    animationBlocked ? 'RESOLVING…' : presentationWaiting ? 'FINISHING THE MOVE' : prompt ? 'CHOOSE A CARD' : canAct ? 'YOUR TURN' : 'OPPONENT’S TURN';
+    animationBlocked ? 'RESOLVING…' : presentationWaiting ? 'FINISHING THE MOVE' : prompt ? (bonus?'BONUS CARD':'CHOOSE A CARD') : canAct ? 'YOUR TURN' : 'OPPONENT’S TURN';
 
   const focusCard = selectedCard?.card || (sheet?.kind === 'moves' ? me.active.card : null);
   const inspectedSlot = sheet?.kind === 'moves' ? me.active : selectedCard?.own && selectedCard.slot !== undefined ? mySlots[selectedCard.slot] : undefined;
@@ -360,8 +378,8 @@ export function BattleBoard(props: Props) {
         source={arrival.kind === 'prize' ? prizePoint : deckPoint} caption={arrival.caption} reduceMotion={reduceMotion} complete={() => acquisitions.complete(arrival.id)}/>}
     </View>
 
-    <Modal visible={!!prompt && !opening && (!mulligan || !!props.error) && hiddenPrompt !== prompt.id && !sheet && !animationBlocked && !presentationWaiting && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
-      <View style={styles.scrim}><View style={[styles.promptSheet, activeChoice && styles.activePromptSheet]}><SheetHeader light={!activeChoice} close={() => setHiddenPrompt(prompt?.id ?? null)}/><ScrollView contentContainerStyle={styles.promptContent}>{prompt && (activeChoice ?
+    <Modal visible={!!prompt && !opening && (!bonus || (bonusState.remembered===undefined && !bonusState.accepted.includes(bonus.id)) || !!props.error) && (!mulligan || !!props.error) && hiddenPrompt !== prompt.id && !sheet && !animationBlocked && !presentationWaiting && !finished} transparent animationType="fade" onRequestClose={() => setHiddenPrompt(prompt?.id ?? null)}>
+      <View style={styles.scrim}><View style={[styles.promptSheet, activeChoice && styles.activePromptSheet]}><SheetHeader light={!activeChoice} close={() => setHiddenPrompt(prompt?.id ?? null)}/><ScrollView contentContainerStyle={styles.promptContent}>{prompt && (bonus ? <MulliganChoice key={bonus.id} prompt={bonus} server={server} disabled={!canInteract} choose={(answer,remember)=>void answerMulligan(bonus,answer,remember)}/> : activeChoice ?
         <ActivePicker key={prompt.id} prompt={prompt} player={me} server={server} disabled={!canInteract} choose={target => props.act({type: 'resolve', promptId: prompt.id, result: [target], revision: room.revision})}/> :
         prompt.type === 'Choose prize' ? <PrizePicker key={prompt.id} prompt={prompt} disabled={!canInteract} choose={(values, source) => {
           if (source) setPrizePoint({x: source.x + source.width / 2 - rootOrigin.current.x, y: source.y + source.height / 2 - rootOrigin.current.y});
@@ -409,7 +427,7 @@ export function BattleBoard(props: Props) {
       </View>
     </Modal>
     {!!focusCard && !animationBlocked && !(finished && !resultHidden) && <CardFocus key={`${focusCard.fullName}:${selectedCard?.handIndex ?? selectedCard?.slot ?? 'active'}:${sheet?.kind}`}
-      card={focusCard} slot={focusSlot} initialMode={sheet?.kind === 'moves' ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
+      card={focusCard} slot={focusSlot} initialMode={focusActive ? 'moves' : 'card'} server={server} reduceMotion={reduceMotion}
       close={() => setSheet(null)} canAttack={canAct && focusFresh} available={focusActive?game.legalMoves?.attacks:focusBenchAttacks} attack={focusActive||focusBenchAttacks.length?attack:undefined}
       power={focusSlot&&!opening?async name=>{const accepted=await props.act({type:'power',name,slot:focusActive?0:selectedCard?.slot,revision:focusRevision});if(accepted)setSheet(null);return accepted;}:undefined}
       availablePowers={canAct&&focusFresh?game.legalMoves?.powers?.filter(p=>p.slot===(focusActive?0:selectedCard?.slot)).map(p=>p.name):[]}
