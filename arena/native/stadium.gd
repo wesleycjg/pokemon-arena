@@ -413,6 +413,7 @@ func prepare_model_animations(node: Node):
 				skeleton.set_bone_rest(bone,rest)
 	var player = animation(node)
 	if not player: return
+	preload("res://animation_tracks.gd").complete_rest_tracks(node,player)
 	# Hidden helper parts (notably Pikachu's attack extras) use zero scale in
 	# the source clips as well as the rest pose. Keep them visually hidden but
 	# invertible, so animation blending never decomposes a singular transform.

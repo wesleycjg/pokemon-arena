@@ -86,6 +86,7 @@ func run(main, destination: String):
 	var gallery = "--gallery" in OS.get_cmdline_user_args()
 	var showcase = argument("--showcase")
 	var transfers = "--transfers" in OS.get_cmdline_user_args()
+	var entry_idle = "--entry-idle" in OS.get_cmdline_user_args()
 	var camera_tour = "--camera-tour" in OS.get_cmdline_user_args()
 	var loop_frames = 840 if camera_tour else LOOP_FRAMES
 	var architecture = "--architecture-study" in OS.get_cmdline_user_args()
@@ -132,7 +133,7 @@ func run(main, destination: String):
 					player.play(name,0.0)
 					player.seek(0.0,true)
 					main.hud.venue_caption = "ANIMATION STUDY · "+wanted.to_upper()
-		if begin_attack and not transfers and not camera_tour and clip.is_empty() and not study and not gallery and showcase.is_empty():
+		if begin_attack and not transfers and not camera_tour and not (entry_idle and beat<240) and clip.is_empty() and not study and not gallery and showcase.is_empty():
 			var fire_turn = phase==1 if benchmark else beat==60
 			var move = argument("--first-move","Explosive Vortex") if fire_turn else argument("--second-move","Twin Cannons")
 			var player = 1 if fire_turn else 2
@@ -148,6 +149,10 @@ func run(main, destination: String):
 		if end_attack and not transfers and not camera_tour and clip.is_empty() and not study and showcase.is_empty():
 			stage.finish()
 			main.hud.cue = {}
+		if entry_idle:
+			if beat==0:
+				stage.begin({"kind":"entrance","title":"Entrance transition study","player":2,"slot":0,"duration":1800,"before":main.room.game,"after":main.room.game})
+			if beat==108: stage.finish()
 		if transfers:
 			var transfer_phase = 1 if seconds<1.8 else 2 if seconds<4.3 else 3 if seconds<5.9 else 0
 			if transfer_phase!=last_phase:
