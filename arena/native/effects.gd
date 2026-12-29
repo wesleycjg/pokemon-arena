@@ -18,6 +18,7 @@ var transfer = ""
 var transfer_seconds = 1.8
 var signature_effect: Node3D
 var contact_seconds = 0.0
+var slap_hand: Node3D
 
 func container() -> Node3D:
 	if not is_instance_valid(effect_root):
@@ -42,6 +43,7 @@ func clear():
 	contact_seconds = 0.0
 	transfer = ""
 	signature_effect = null
+	slap_hand = null
 
 func material(color: Color, sprite = ""):
 	var m = StandardMaterial3D.new()
@@ -301,6 +303,8 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 		effect_root.visible = true
 		light.light_energy = 0.0
 		signature_effect = cached.get("signature")
+		slap_hand = cached.get("slap_hand")
+		if is_instance_valid(slap_hand): slap_hand.advance(0.0)
 		if is_instance_valid(signature_effect): signature_effect.advance(0.0)
 		for p in pieces:
 			p.node.visible = false
@@ -334,6 +338,10 @@ func begin(_move: String, origin: Vector3, target: Vector3, profile: Dictionary,
 	light.shadow_enabled = false
 	container().add_child(light)
 	if is_contact:
+		if _move=="Gentle Slap":
+			slap_hand=preload("res://slap_hand.gd").new()
+			container().add_child(slap_hand)
+			slap_hand.build(origin,target,float(duration)/1000.0)
 		contact_burst(target,color,family,float(duration)/1000.0)
 		cache_attack(cache_key)
 		return
@@ -501,7 +509,7 @@ func cache_attack(cache_key: String):
 		cached_attacks[oldest].root.queue_free()
 		cached_attacks.erase(oldest)
 	active_cache_key = cache_key
-	cached_attacks[cache_key] = {"root":effect_root,"pieces":pieces,"light":light,"family":current_family,"signature":signature_effect}
+	cached_attacks[cache_key] = {"root":effect_root,"pieces":pieces,"light":light,"family":current_family,"signature":signature_effect,"slap_hand":slap_hand}
 
 func element_layers(family: String, color: Color, origin: Vector3, target: Vector3):
 	# Accent layers are bounded and finish inside the existing attack cue.
@@ -538,6 +546,7 @@ func element_layers(family: String, color: Color, origin: Vector3, target: Vecto
 
 func _process(delta):
 	elapsed += delta
+	if is_instance_valid(slap_hand): slap_hand.advance(elapsed)
 	if is_instance_valid(signature_effect):
 		signature_effect.advance(elapsed)
 		return
