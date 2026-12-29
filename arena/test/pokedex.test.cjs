@@ -11,7 +11,7 @@ test('Pokédex counts all 151 species once, independently of copies, ex, rare an
  inventory['not a real card']=10;inventory['Bulbasaur MEW']=0;
  const p=collectionProgress(inventory);assert.deepEqual(p.species,[4,6]);assert.equal(p.prints,cards.length+trainers.length);assert.equal(p.pokemonPrints,cards.length);assert.equal(p.shinyPrints,cards.filter(c=>c.shiny).length);
  assert.equal(p.rarePrints,[...cards,...trainers].filter(c=>/Rare/.test(c.rarity||'')).length);
- const all=collectionProgress(Object.fromEntries(library.cards.map(c=>[c.fullName,1])));assert.deepEqual(all.species,Array.from({length:151},(_,i)=>i+1));assert.equal(all.prints,318);assert.equal(all.pokemonPrints,288);assert.deepEqual(collectionProgress({}).species,[]);
+ const all=collectionProgress(Object.fromEntries(library.cards.map(c=>[c.fullName,1])));assert.deepEqual(all.species,Array.from({length:151},(_,i)=>i+1));assert.equal(all.prints,library.cards.length);assert.equal(all.pokemonPrints,library.cards.filter(c=>c.kind==='POKEMON').length);assert.deepEqual(collectionProgress({}).species,[]);
 });
 test('wishlist migration is additive and restart preserves requests, badges and every existing household table',t=>{
  const dir=mkdtempSync(path.join(tmpdir(),'arena-pokedex-')),file=path.join(dir,'test.sqlite');let store=new CollectionStore({file});

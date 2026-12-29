@@ -2,7 +2,7 @@ const {randomUUID}=require('node:crypto');
 const {LIBRARY,C}=require('./engine.cjs');
 const TARGET=10000;
 const cards=new Map(LIBRARY.map(c=>[c.fullName,c]));
-const eligible=c=>!!c&&c.superType===C.SuperType.POKEMON&&c.stage===C.Stage.BASIC;
+const eligible=c=>!!c&&c.superType===C.SuperType.POKEMON;
 function rewardFor(card){
  const official=LIBRARY.filter(c=>eligible(c)&&c.shiny&&!c.arenaShiny&&c.dex===card.dex);
  return official.find(c=>c.name===card.name)||official[0]||cards.get(`${card.originalCard||card.fullName} ARENA SHINY`);
@@ -47,7 +47,7 @@ function create(store,id,input){exact(input,['femaleId','maleId','optedIn','requ
  return command(store,id,input,'create',()=>{
   if(store.db.prepare('SELECT 1 FROM breeding_eggs WHERE profile_id=? AND hatched_at IS NULL').get(id))throw Error('Hatch your current egg before creating another.');
   syncCopies(store,id);const owned=parents(store,id),female=owned.find(p=>p.id===input.femaleId&&p.gender==='female'),male=owned.find(p=>p.id===input.maleId&&p.gender==='male');
-  if(!female||!male||female.id===male.id||female.dex!==male.dex)throw Error('Choose your own female and male Basic cards of the same Pokémon species.');
+  if(!female||!male||female.id===male.id||female.dex!==male.dex)throw Error('Choose your own female and male cards of the same Pokémon species.');
   if(!female.rewardCard)throw Error('This Pokémon’s hatch reward is not available.');
   const eggId=randomUUID();store.db.prepare('INSERT INTO breeding_eggs(id,profile_id,female_id,male_id,species_id,element,reward_card,target,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(eggId,id,female.id,male.id,female.dex,female.element,female.rewardCard,TARGET,store.now());
   return eggView(store.db.prepare('SELECT * FROM breeding_eggs WHERE id=?').get(eggId));

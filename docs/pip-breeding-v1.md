@@ -4,9 +4,9 @@ Status: Arena receiver and PiP sender implemented and verified with isolated pro
 
 ## Game rules
 
-- Pair two owned Basic Pokémon copies of the same Pokédex species: one female, one male. Gender is a permanent Arena attribute assigned independently per copy, including species normally without gender. Evolutions, Energy, fossils and loan cards are ineligible.
+- Pair two owned Pokémon copies (Basic, Stage 1 or Stage 2) of the same Pokédex species: one female, one male. Gender is a permanent Arena attribute assigned independently per copy, including species normally without gender. Evolved Pokémon are eligible; Energy, Trainer fossil cards and loan cards are not. Pairs must share the same species, not merely the same evolution chain.
 - Parents remain owned and usable in decks. Each trainer may have one unhatched egg. Every new egg starts at zero and requires 10,000 **new** authorised steps. Progress never expires.
-- The reward is fixed at egg creation: an existing shiny Basic print of that species where available; otherwise an explicitly labelled Arena Shiny edition of the female parent's print. The latter uses the existing scan with an Arena foil treatment and the original moves. It is not an official newly released print.
+- The reward is fixed at egg creation: an existing shiny print of that species where available; otherwise an explicitly labelled Arena Shiny edition of the female parent's print. The latter uses the existing scan with an Arena foil treatment and the original moves. It is not an official newly released print.
 - All shiny Pokémon prints receive +10 maximum HP, including previously owned official shiny cards. A normal evolution on a shiny Pokémon keeps this bonus. Multiple shiny stages give +10 total, never +20/+30. Damage counters remain unchanged on evolution; a replacement Pokémon does not inherit another Pokémon's bonus.
 - The authenticated trainer claims the ready egg. A SQLite transaction grants exactly one inventory card and records an immutable hatch receipt. Retries, including different request IDs for the same egg, cannot grant more cards. No points, packs, badges or parent copies are consumed. Custom Arena editions are excluded from booster pools. Normal ownership, card-name limits and deck rules still apply.
 

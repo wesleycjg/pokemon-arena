@@ -16,15 +16,15 @@ test('additive gender metadata preserves household data and pack randomness; exi
  assert.equal(pools.shiny.length,32);assert.ok(Object.values(pools).every(pool=>pool.every(c=>!c.arenaShiny)));
  const rng=()=>0,a=new CollectionStore({random:rng}),b=new CollectionStore({random:rng});t.after(()=>{a.close();b.close();});assert.deepEqual(a.pull('gold'),b.pull('gold'));a.summary('wesley');assert.deepEqual(a.pull('bronze'),b.pull('bronze'));
 });
-test('every Basic print has a Basic shiny reward; fallback editions retain original moves and a single +10 HP',()=>{
- for(const card of LIBRARY.filter(B.eligible)){const reward=B.rewardFor(card);assert.ok(B.eligible(reward)&&reward.shiny,card.fullName);assert.equal(reward.dex,card.dex);}
+test('every Pokémon print at every stage has a same-species shiny reward; fallback editions retain original moves and a single +10 HP',()=>{
+ for(const card of LIBRARY.filter(B.eligible)){const reward=B.rewardFor(card);assert.ok(B.eligible(reward)&&reward.shiny,card.fullName);assert.equal(reward.dex,card.dex);assert.equal(reward.stage,card.stage);}
  for(const card of LIBRARY.filter(c=>c.arenaShiny)){const base=LIBRARY.find(c=>c.fullName===card.originalCard);assert.deepEqual(card.attacks,base.attacks);assert.deepEqual(card.powers,base.powers);assert.equal(card.hp,base.hp+10);assert.equal(card.name,base.name);assert.equal(card.stage,base.stage);assert.equal(card.artworkBase,base.fullName);}
  assert.equal(B.rewardFor(LIBRARY.find(c=>c.fullName==='Charmander MEW')).fullName,'Charmander PAF 109');
  assert.equal(B.rewardFor(LIBRARY.find(c=>c.fullName==='Squirtle MEW')).fullName,'Squirtle MEW ARENA SHINY');
  assert.throws(()=>validateDeck(['Squirtle MEW','Squirtle MEW ARENA SHINY','Squirtle MEW 170','Squirtle MEW','Squirtle MEW ARENA SHINY',...Array(55).fill('Basic Water Energy SVE')]),/four/);
  validateDeck(['Squirtle MEW ARENA SHINY',...Array(59).fill('Basic Water Energy SVE')]);
 });
-test('matching owned sexes only, no loans/evolutions/fossils; one active egg and retry-safe commands',t=>{
+test('matching owned sexes only, no loans/unowned copies/Trainer fossils; one active egg and retry-safe commands',t=>{
  const {store:s}=setup(t),id='breeding-test-a',p=pair(s,id),before=existingData(s);
  assert.throws(()=>B.create(s,id,{...p,optedIn:false}),/Opt in/);assert.throws(()=>B.create(s,id,{...p,maleId:p.femaleId}),/female and male/);
  assert.throws(()=>B.create(s,id,{...p,maleId:pair(s,'breeding-test-b','Squirtle').maleId}),/own/);
@@ -99,4 +99,29 @@ test('live provider requires private scoped credentials and the trusted HTTPS pa
  assert.equal(s.summary('isolated-nursery-live').breeding.activitySync,'pip');assert.equal(s.summary('isolated-nursery-other').breeding.activitySync,'disabled');
  const input={version:1,receiptId:randomUUID(),eggId:other.id,consentVersion:1,revision:1,totalSteps:10000};assert.equal((await request(headers,input)).status,409);assert.equal(s.summary('isolated-nursery-other').breeding.egg.steps,0);
  assert.equal((await request(headers,{...input,eggId:egg.id})).status,200);assert.equal(s.summary('isolated-nursery-live').breeding.egg.status,'ready');
+});
+
+test('Stage 1 and Stage 2 pairs hatch their own species exactly once without consuming parents or changing rewards',t=>{
+ const {store:s}=setup(t),id='breeding-test-a';
+ for(const [species,card] of [['Wartortle','Wartortle MEW'],['Blastoise','Blastoise ex MEW']]){
+  add(s,id,card,2);const command=pair(s,id,species),before=existingData(s);
+  const egg=B.create(s,id,command);assert.equal(egg.species,species);assert.equal(egg.target,10000);
+  assert.throws(()=>B.hatch(s,id,{eggId:egg.id,requestId:randomUUID()}),/10,000/);
+  credit(s,egg,10000);const receipt=B.hatch(s,id,{eggId:egg.id,requestId:randomUUID()});
+  assert.equal(LIBRARY.find(c=>c.fullName===receipt.card).species,species);
+  assert.deepEqual(B.hatch(s,id,{eggId:egg.id,requestId:randomUUID()}),receipt);
+  assert.equal(s.inventory(id)[card],before.inventory.find(x=>x.profile_id===id&&x.card===card).count);
+  assert.equal(s.inventory(id)[receipt.card],1);
+  const after=existingData(s);for(const table of Object.keys(before).filter(k=>k!=='inventory'))assert.deepEqual(after[table],before[table],table);
+ }
+});
+test('all-stage expansion preserves existing Basic copy identities and active eggs; evolution chains cannot cross-pair',t=>{
+ const {store:s}=setup(t),id='breeding-test-a',egg=B.create(s,id,pair(s,id));credit(s,egg,4000);
+ const before=B.summary(s,id),rows=s.db.prepare('SELECT * FROM breeding_copies WHERE profile_id=?').all(id);
+ add(s,id,'Wartortle MEW',2);const expanded=B.summary(s,id);
+ assert.deepEqual(expanded.egg,before.egg);for(const p of before.parents)assert.deepEqual(expanded.parents.find(x=>x.id===p.id),p);
+ assert.equal(s.db.prepare('SELECT count(*) n FROM breeding_copies WHERE profile_id=?').get(id).n,rows.length+2);
+ credit(s,egg,10000,2);B.hatch(s,id,{eggId:egg.id,requestId:randomUUID()});
+ const charmander=pair(s,id),charmeleon=pair(s,id,'Charmeleon');assert.throws(()=>B.create(s,id,{...charmander,maleId:charmeleon.maleId}),/same Pokémon species/);
+ const all=B.summary(s,id).parents;assert.ok(all.some(p=>p.species==='Charmeleon'));assert.ok(all.some(p=>p.species==='Charizard'));
 });
