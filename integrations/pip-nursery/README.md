@@ -15,9 +15,15 @@ PiP's private Kanto config accepts an optional `nurseryTokenFile`, pointing to a
 
 ## Counting and consent
 
-An egg needs its own Arena opt-in and the existing PiP personal Steps opt-in. The sender reads only Steps from the existing selected Health integration on that person's paired device. Toggling PiP sharing, moving its source, changing egg consent, or starting a new egg requires a fresh baseline. The first phone snapshot after discovery establishes that baseline; later daily increases count toward 10,000. It does **not** award the entire historical daily total on connection.
+An egg needs its own Arena opt-in and the existing PiP personal Steps opt-in. The sender reads only Steps from the selected Health integration on that person's paired device.
 
-Each egg keeps per-day high-water marks. Decreases never remove progress or make a later correction count twice. Subsequent days and eligible late corrections can advance the egg. Missing/stale data retain progress. Wrong-source or unreadable data require a new floor. Lost acknowledgements retry an identical persisted receipt. The same activity can independently advance the expedition; its ledger is not consumed by the egg. Reaching 10,000 does not grant a card automatically: the existing authenticated, retry-safe hatch command still grants exactly one shiny card.
+**Daily-total policy (29 December 2026):** first daily enrollment uses the current household day's already-synced Health total, including steps earlier that day. It no longer discards the first snapshot as a starting baseline. No earlier dates are backfilled on connection. Egg progress is cumulative across days, not a counter that resets at midnight. The household timezone is Europe/London, matching the existing Health reader.
+
+A versioned, trainer-scoped Nursery ledger keeps the highest consumed total for each day, independently of the expedition ledger. Further syncs add only increases. Decreases never remove saved progress or make a later correction count twice. The entire observation is reserved even when an egg reaches 10,000, so retries and another egg cannot reuse that day's credited steps or cap overflow. Existing hatched cards are unaffected; hatching still requires the authenticated one-time claim.
+
+For existing baseline-counted eggs, migration consults the durable delivery journal and subtracts each egg's cumulative increase already reserved today. It does not mistake the egg's lifetime total for today's contribution. The missing part of today's real Health total is then sent through the normal authenticated receipt flow exactly once. Prior-day progress is retained. Legacy eggs that already capped today have an unknown overflow, so that remainder is conservatively reserved on migration rather than reused. No historical Health totals are fabricated.
+
+Pausing sharing, changing egg consent or replacing/unavailability of the Health source still requires a fresh resume floor to exclude unauthorised intervals. Stale/offline snapshots retain progress and retry queued receipts; they never mean zero. The first fresh daily total can be used without requiring an extra phone sync when no pause/source change needs reconciliation.
 
 ## Verification
 
@@ -27,7 +33,7 @@ In an isolated PiP checkout with the adapter and patch applied:
 PIP_ARENA_TEST_DIR=/path/to/pokemon/arena node --import tsx --test tests/integration/nursery.test.ts tests/integration/kanto.test.ts
 ```
 
-Verified on 28 December 2026:
+Original baseline-policy verification on 28 December 2026:
 
 - Six Nursery integration scenarios and all nine existing PiP expedition scenarios passed against real isolated Arena HTTP receivers and embedded PostgreSQL.
 - Tests cover shared step increases, separate trainer consent and privacy, an egg without any expedition, daily rollover and corrections, pause/resume, unavailable/other-device Health, fresh baselines, concurrent workers, lost acknowledgements, database reopening, invalid acknowledgements, single hatch reward and a new egg after hatch.
@@ -36,6 +42,10 @@ Verified on 28 December 2026:
 
 Deployment uses the existing Arena image with a provider configuration overlay; PiP's candidate image replaces only the three reviewed integration files in the running image. Backups and exact household-table comparisons protect existing data. Browser/native code, phone binaries, collections, points, packs, parents and hatch rules are unchanged.
 
-Physical follow-up: open PiP on the paired iPhone to supply a fresh baseline, then walk and sync again. Confirm the subsequent increase appears in both the expedition and Nursery (allow the existing 30-second sender and 15-second Arena profile refresh). Physical HealthKit capture cannot be verified using synthetic test data.
+Physical follow-up: sync Apple Health in PiP, then refresh Arena’s egg progress. Allow the existing 30-second sender and 15-second Arena profile refresh. Physical HealthKit capture cannot be verified using synthetic test data; the daily-total correction also verifies the existing real synced aggregate.
 
-Live activation: `20261228T-nursery-sync` on the Linux host, 28 December 2026. The HTTPS provider rejects anonymous requests, the PiP sender and Arena are healthy, and the worker discovered the existing opted-in egg. It is awaiting the first fresh phone snapshot; no live step data was invented or backfilled. All 27 Arena household tables matched their pre-restart snapshot.
+Original live activation: `20261228T-nursery-sync` on the Linux host, 28 December 2026. The HTTPS provider rejects anonymous requests, the PiP sender and Arena are healthy, and the worker discovered the existing opted-in egg. It is awaiting the first fresh phone snapshot; no live step data was invented or backfilled. All 27 Arena household tables matched their pre-restart snapshot.
+
+## Daily-total correction verification
+
+The policy update adds a regression for a synthetic 8,200-step day with only 2,300 previously credited: migration yields 8,200 once. A second trainer's egg with 92 steps from a prior day and 4,600 today retains 4,692. Tests also cover old capped eggs, earlier-date exclusion, multiple devices/workers, corrections, lost acknowledgements, persistent reopening, next eggs, separate trainer consent and normal expedition accounting. See [deployment evidence](../../docs/nursery-daily-totals-20261229.md) for deployment evidence. The original 28 December baseline policy above is superseded by this daily-total policy.

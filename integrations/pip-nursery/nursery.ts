@@ -9,7 +9,7 @@ const enrollment=z.object({eggId:z.string().min(1),trainerId:z.string().min(1),t
 export type EggEnrollment=z.infer<typeof enrollment>;
 export type EggProgress={version:1;receiptId:string;eggId:string;consentVersion:number;revision:number;totalSteps:number};
 type Egg={enrollment:EggEnrollment;desired:number;outbox:EggProgress|null;retryAt:number;attempts:number;leaseUntil:number;issue:string|null;from:string;baselineAt:string|null;used:Record<string,number>;lastSync:string|null};
-export type NurseryState={generation:number;eggs:Record<string,Egg>;issue:string|null};
+export type NurseryState={generation:number;eggs:Record<string,Egg>;issue:string|null;dailyVersion?:2;dailyFrom?:string;dailyUsed?:Record<string,number>};
 type Account={device_serial:string|null;state:{enabled:boolean;dailyMode?:boolean;revision:number;nursery?:NurseryState}};
 type Health={day:string;selected:boolean;fresh:boolean;serial:string|null;syncedAt:string|null;rows:{date:string;total:number}[]};
 type Helpers={locked<T>(db:Database,owner:string,fn:(s:Sql,a:Account)=>Promise<T>):Promise<T>;dailyHealth(s:Sql,owner:string,now:Date):Promise<Health>};
@@ -28,6 +28,24 @@ async function queue(s:Sql,owner:string,j:Egg){
  j.outbox={version:1,receiptId:randomUUID(),eggId:j.enrollment.eggId,consentVersion:j.enrollment.consentVersion,revision,totalSteps:j.desired};
  await s.query('INSERT INTO kanto_deliveries(receipt_id,owner_id,journey_id,revision,payload) VALUES($1,$2,$3,$4,$5::jsonb)',[j.outbox.receiptId,owner,key,revision,JSON.stringify(j.outbox)]);j.attempts=0;j.retryAt=0;
 }
+// Upgrade once using durable receipts, not a guessed subtraction from an egg's
+// lifetime total. Count each egg's cumulative increase once, even after retries.
+async function startDaily(s:Sql,owner:string,state:NurseryState,h:Health){
+ const rows=(await s.query(`SELECT journey_id,
+  coalesce(max((payload->>'totalSteps')::bigint),0) AS maximum,
+  coalesce(max((payload->>'totalSteps')::bigint) FILTER (WHERE created_at < ($2::date::timestamp AT TIME ZONE 'Europe/London')),0) AS prior,
+  coalesce(max((payload->>'totalSteps')::bigint) FILTER (WHERE created_at >= ($2::date::timestamp AT TIME ZONE 'Europe/London')),0) AS today
+  FROM kanto_deliveries WHERE owner_id=$1 AND journey_id LIKE 'egg:%' GROUP BY journey_id`,[owner,h.day])).rows;
+ let reserved=rows.reduce((sum,r)=>sum+Math.max(0,Number(r.today)-Number(r.prior)),0);
+ for(const j of Object.values(state.eggs)){
+  const known=rows.find(r=>r.journey_id==='egg:'+j.enrollment.eggId);
+  reserved+=Math.max(0,j.desired-Number(known?.maximum||0));
+ }
+ // Old capped eggs did not retain overflow receipts. Never reuse that unknown
+ // remainder on migration; subsequent days use the exact shared high-water mark.
+ if(rows.some(r=>Number(r.today)>=10000))reserved=Math.max(reserved,h.rows.find(r=>r.date===h.day)?.total||0);
+ state.dailyUsed={[h.day]:reserved};state.dailyFrom=h.day;state.dailyVersion=2;
+}
 export class NurseryService{
  private transport:NurseryTransport;
  constructor(private db:Database,private config:KantoConfig,private helpers:Helpers,private clock:()=>Date,transport?:NurseryTransport){this.transport=transport||nurseryTransport(config);}
@@ -42,7 +60,7 @@ export class NurseryService{
     const rows=all.filter(e=>e.trainerId===trainer),seen=new Set(rows.map(e=>e.eggId));
     for(const [id,j] of Object.entries(state.eggs))if(!seen.has(id)){j.enrollment.optedIn=0;await discard(s,j);baseline(j,now);}
     for(const e of rows){let j=state.eggs[e.eggId];
-     if(!j){j={enrollment:e,desired:e.totalSteps,outbox:null,retryAt:0,attempts:0,leaseUntil:0,issue:null,from:'',baselineAt:now.toISOString(),used:{},lastSync:null};state.eggs[e.eggId]=j;}
+     if(!j){j={enrollment:e,desired:e.totalSteps,outbox:null,retryAt:0,attempts:0,leaseUntil:0,issue:null,from:'',baselineAt:null,used:{},lastSync:null};state.eggs[e.eggId]=j;}
      else{const old=j.enrollment;if(e.consentVersion<old.consentVersion||(e.consentVersion===old.consentVersion&&e.revision<old.revision))continue;
       if(e.startedAt!==old.startedAt||e.totalSteps<old.totalSteps){j.issue='conflict';continue;}
       j.enrollment=e;
@@ -53,13 +71,23 @@ export class NurseryService{
      const h=await this.helpers.dailyHealth(s,owner,now);
      if(!h.selected||h.serial!==a.device_serial||(h.fresh&&!h.rows.length)){baseline(j,now);j.issue='Health unavailable';continue;}
      if(h.fresh){
+      const today=h.rows.find(r=>r.date===h.day);if(!today)continue;
+      if(state.dailyVersion!==2)await startDaily(s,owner,state,h);
+      state.dailyUsed??={};
       if(j.baselineAt){
-       // Fresh observation, not historical day totals. Every egg and resumed
-       // consent starts its own floor; expedition dailyUsed is never consumed.
+       // Pauses/source changes still exclude unauthorised intervals. A first
+       // enrollment has no floor: it can use today's existing Health total.
        if(!h.syncedAt||h.syncedAt<j.baselineAt)continue;
-       const today=h.rows.find(r=>r.date===h.day);if(!today)continue;
-       j.from=h.day;j.used={[h.day]:today.total};j.baselineAt=null;j.issue=null;
-      }else for(const row of h.rows){if(row.date<j.from)continue;const used=j.used[row.date]||0;j.desired=Math.min(j.enrollment.target,j.desired+Math.max(0,row.total-used));j.used[row.date]=Math.max(used,row.total);}
+       j.from=h.day;state.dailyUsed[h.day]=Math.max(state.dailyUsed[h.day]||0,today.total);j.baselineAt=null;j.issue=null;
+      }
+      if(!j.from)j.from=h.day;
+      for(const row of h.rows){
+       if(row.date<j.from||row.date<(state.dailyFrom||h.day))continue;
+       const used=state.dailyUsed[row.date]||0;
+       j.desired=Math.min(j.enrollment.target,j.desired+Math.max(0,row.total-used));
+       // Reserve the entire observation, including cap overflow, across eggs.
+       state.dailyUsed[row.date]=Math.max(used,row.total);j.used[row.date]=state.dailyUsed[row.date];
+      }
      }
      // A stale/offline snapshot never means zero; queued authorised receipts
      // still retry without requiring the phone to stay open.
