@@ -1,0 +1,90 @@
+[
+  {
+    "id": "brock",
+    "filename": "brock-leader-lgpe.png",
+    "source": "https://pokemonletsgo.pokemon.com/assets/img/kanto-region/pewter-city-char-brock_2x.png",
+    "page": "https://pokemonletsgo.pokemon.com/en-us/kanto-region/",
+    "sha256": "45c9479eb2bd4fd8d69958ffab71bbffb487441128ab3b6f8b85efb19c0f0e02",
+    "bytes": 72062,
+    "width": 400,
+    "height": 1020,
+    "transparent": true
+  },
+  {
+    "id": "misty",
+    "filename": "misty-leader-lgpe.png",
+    "source": "https://pokemonletsgo.pokemon.com/assets/img/kanto-region/cerulean-city-char-misty_2x.png",
+    "page": "https://pokemonletsgo.pokemon.com/en-us/kanto-region/",
+    "sha256": "572397817fc57a185f9d25974b7812b3d5e815e0e702b1501cb85bd49b22d654",
+    "bytes": 88922,
+    "width": 648,
+    "height": 942,
+    "transparent": true
+  },
+  {
+    "id": "surge",
+    "filename": "surge-leader-lgpe.png",
+    "source": "https://pokemonletsgo.pokemon.com/assets/img/kanto-region/vermillion-city-char-surge_2x.png",
+    "page": "https://pokemonletsgo.pokemon.com/en-us/kanto-region/",
+    "sha256": "3fc19bd9f33aa295e22b286c52004cb7ca9fdd83c0f3ccca2afcaa30ef2204e2",
+    "bytes": 475007,
+    "width": 728,
+    "height": 1022,
+    "transparent": true
+  },
+  {
+    "id": "erika",
+    "filename": "erika-leader-lgpe.png",
+    "source": "https://pokemonletsgo.pokemon.com/assets/img/kanto-region/celadon-city-char-erika_2x.png",
+    "page": "https://pokemonletsgo.pokemon.com/en-us/kanto-region/",
+    "sha256": "8b32d95a84ab41252f2123837e939f6edd3e49f3398c24da855ca2f4c19b8ff6",
+    "bytes": 480590,
+    "width": 510,
+    "height": 1065,
+    "transparent": true
+  },
+  {
+    "id": "koga",
+    "filename": "koga-leader-lgpe.png",
+    "source": "https://www.pokepedia.fr/images/e/e7/Koga-LGPE.png",
+    "page": "https://www.pokepedia.fr/Fichier:Koga-LGPE.png",
+    "sha256": "7e4ee3829c199772eeb9c7965b62359b702e39d178855aa940b52e3470a6cf2c",
+    "bytes": 440295,
+    "width": 927,
+    "height": 1070,
+    "transparent": true
+  },
+  {
+    "id": "sabrina",
+    "filename": "sabrina-leader-lgpe.png",
+    "source": "https://www.pokepedia.fr/images/d/d8/Morgane-LGPE.png",
+    "page": "https://www.pokepedia.fr/Fichier:Morgane-LGPE.png",
+    "sha256": "6c14b57b73e69a524090af5ae21039d1f3c2bb2960f950762176918e007fa4ca",
+    "bytes": 374526,
+    "width": 752,
+    "height": 1042,
+    "transparent": true
+  },
+  {
+    "id": "blaine",
+    "filename": "blaine-leader-lgpe.png",
+    "source": "https://www.pokepedia.fr/images/7/72/Auguste-LGPE.png",
+    "page": "https://www.pokepedia.fr/Fichier:Auguste-LGPE.png",
+    "sha256": "1704c24c15459c428ca996769bad04a685e0099e0e71b3d01c600ba7e95c3fd6",
+    "bytes": 629124,
+    "width": 838,
+    "height": 1280,
+    "transparent": true
+  },
+  {
+    "id": "giovanni",
+    "filename": "giovanni-leader-lgpe.png",
+    "source": "https://www.pokepedia.fr/images/a/a7/Giovanni-LGPE.png",
+    "page": "https://www.pokepedia.fr/Fichier:Giovanni-LGPE.png",
+    "sha256": "60d0d9dd1f4679018cf2f06710e550979f04eea39175334a713c809ed15565e6",
+    "bytes": 2543356,
+    "width": 709,
+    "height": 895,
+    "transparent": true
+  }
+]

@@ -1,0 +1,36 @@
+--- a/server/kanto.ts
++++ b/server/kanto.ts
+@@ -0,0 +1 @@
++import {NurseryService,type NurseryState} from './nursery.js';
+@@ -16 +17 @@
+-type State={enabled:boolean;revision:number;journeys:Record<string,Journey>;lastChecked?:string;connectionIssue?:string|null;dailyMode?:boolean;dailyStarted?:boolean;dailyUsed?:Record<string,number>};
++type State={nursery?:NurseryState;enabled:boolean;revision:number;journeys:Record<string,Journey>;lastChecked?:string;connectionIssue?:string|null;dailyMode?:boolean;dailyStarted?:boolean;dailyUsed?:Record<string,number>};
+@@ -29 +30 @@
+-async function locked<T>(db:Database,owner:string,fn:(s:Sql,a:Account)=>Promise<T>):Promise<T>{return db.asUser(owner,async s=>{
++export async function locked<T>(db:Database,owner:string,fn:(s:Sql,a:Account)=>Promise<T>):Promise<T>{return db.asUser(owner,async s=>{
+@@ -41 +42 @@
+-async function dailyHealth(s:Sql,owner:string,now:Date){
++export async function dailyHealth(s:Sql,owner:string,now:Date){
+@@ -55 +56 @@
+- readonly active:boolean;private transport?:ArenaTransport;
++ readonly active:boolean;private transport?:ArenaTransport;private nursery?:NurseryService;
+@@ -57,0 +59 @@
++  if(this.active&&config?.nurseryToken)this.nursery=new NurseryService(db,config,{locked,dailyHealth},clock);
+@@ -139 +141 @@
+-  await this.refresh();await locked(this.db,owner,async(s,a)=>{if(serial&&a.device_serial===serial)await this.applyDaily(s,owner,a);});
++  await this.nursery?.tick();await this.refresh();await locked(this.db,owner,async(s,a)=>{if(serial&&a.device_serial===serial)await this.applyDaily(s,owner,a);});
+@@ -159 +161 @@
+- async tick(){if(!this.active)return;await this.refresh();
++ async tick(){if(!this.active)return;await this.nursery?.tick();await this.refresh();
+--- a/server/kanto-config.ts
++++ b/server/kanto-config.ts
+@@ -3,2 +3,2 @@
+-export interface KantoConfig {enabled:boolean;kind:'live'|'synthetic';url:string;token:string;people:Record<string,string>}
+-const schema=z.object({url:z.string().url(),tokenFile:z.string().min(1),people:z.record(z.string().min(1),z.string().min(1))}).strict();
++export interface KantoConfig {enabled:boolean;kind:'live'|'synthetic';url:string;token:string;people:Record<string,string>;nurseryToken?:string}
++const schema=z.object({url:z.string().url(),tokenFile:z.string().min(1),nurseryTokenFile:z.string().min(1).optional(),people:z.record(z.string().min(1),z.string().min(1))}).strict();
+@@ -9 +9 @@
+- const c:KantoConfig={enabled:true,kind:'live',url:v.url,token:(await privateFile(v.tokenFile)).trim(),people:v.people};validateKantoConfig(c);return c;
++ const c:KantoConfig={enabled:true,kind:'live',url:v.url,token:(await privateFile(v.tokenFile)).trim(),people:v.people,...(v.nurseryTokenFile?{nurseryToken:(await privateFile(v.nurseryTokenFile)).trim()}:{})};validateKantoConfig(c);return c;
+@@ -12,0 +13 @@
++ if(c.nurseryToken&&(!/^[a-f0-9]{64}$/.test(c.nurseryToken)||c.nurseryToken===c.token))throw Error('Nursery requires a separate private credential.');

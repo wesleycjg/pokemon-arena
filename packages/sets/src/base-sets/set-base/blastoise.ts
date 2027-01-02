@@ -3,8 +3,10 @@ import {
   AttachEnergyPrompt,
   AttackEffect,
   CardType,
+  CardTarget,
   CheckAttackCostEffect,
   CheckProvidedEnergyEffect,
+  CheckPokemonTypeEffect,
   Effect,
   EnergyCard,
   EnergyType,
@@ -86,6 +88,13 @@ export class Blastoise extends PokemonCard {
         throw new GameError(GameMessage.CANNOT_USE_POWER);
       }
 
+      const blockedTo: CardTarget[] = [];
+      player.forEachPokemon(PlayerType.BOTTOM_PLAYER, (slot, card, target) => {
+        const types = new CheckPokemonTypeEffect(slot);
+        store.reduceEffect(state, types);
+        if (!types.cardTypes.includes(CardType.WATER)) blockedTo.push(target);
+      });
+
       return store.prompt(
         state,
         new AttachEnergyPrompt(
@@ -99,7 +108,7 @@ export class Blastoise extends PokemonCard {
             energyType: EnergyType.BASIC,
             name: 'Water Energy',
           },
-          { allowCancel: true }
+          { allowCancel: true, blockedTo }
         ),
         transfers => {
           transfers = transfers || [];

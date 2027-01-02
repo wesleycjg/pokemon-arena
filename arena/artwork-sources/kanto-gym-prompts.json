@@ -1,0 +1,58 @@
+[
+  {
+    "gym": "cascade",
+    "city": "cerulean",
+    "name": "Misty",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A luminous indoor aquatic gym in Cerulean City. Turquoise pools wrap around a broad, dry pale-marble battle court, with two dry circular standing areas. Distant stepped waterfalls, glass skylights, flowing curved architecture, pearl-white tile and azure mosaic detail; sunbeams and soft water caustics baked into the still image. Inviting clear blue and seafoam palette. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-22a975e8-1c70-49c6-8a61-e4a02d9df6a7.png"
+  },
+  {
+    "gym": "rainbow",
+    "city": "celadon",
+    "name": "Erika",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A Grass-type conservatory gym in Celadon City, combining a serene Japanese garden with an elegant high glass greenhouse. Broad dry polished jade-grey marble battle court, pale-gold luminous markings; lush ferns, bamboo, flowering shrubs and red maple accents around the perimeter, distant timber screens, soft leaf-filtered sunshine. Calm sophisticated emerald, ivory and rose colours; foreground empty. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-d77aa91c-8243-41a6-965e-884c6fb763af.png"
+  },
+  {
+    "gym": "thunder",
+    "city": "vermilion",
+    "name": "Lt. Surge",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. An Electric-type industrial gym in Vermilion City. A broad polished graphite-metal and stone court, golden-yellow luminous battle markings, steel trusses, electrical coils and insulated cables confined to the far wall, large distant turbine housings, amber work lights, cool teal accents. Clean premium high-tech power-station interior with structured depth; no clutter or hazards on the battle floor. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-bcf5bd9c-89ca-4007-8ad4-cb860513da42.png"
+  },
+  {
+    "gym": "soul",
+    "city": "fuchsia",
+    "name": "Koga",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A Poison-type ninja dojo gym in Fuchsia City. A broad dark polished stone battle court with thin muted violet luminous rings. Traditional timber roof beams and distant shoji screens, purple hanging banners without lettering, green-lit ornamental glass vessels along the back walls, a walled moss garden visible through openings. Cool plum and jade shadows, warm paper lanterns, quiet disciplined atmosphere; no mist covering the floor. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-be013574-886f-4912-ac03-e35d49eaee98.png"
+  },
+  {
+    "gym": "marsh",
+    "city": "saffron",
+    "name": "Sabrina",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A Psychic-type gym in Saffron City. A polished midnight-violet marble battle court with clean magenta and lavender luminous geometric markings, tall far-away mirror-like panels, symmetrical floating architectural slabs at the rear, small psychic portal doorways set into the far wall and crystalline gold accents. Dreamlike but solid premium 3D architecture, starless dark indigo ceiling and elegant indirect lighting. Clear flat empty foreground. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-6c414a44-5622-4583-a72a-c30beebc4426.png"
+  },
+  {
+    "gym": "volcano",
+    "city": "cinnabar",
+    "name": "Blaine",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A Fire-type research gym on Cinnabar Island inside a dramatic volcanic cavern. Broad intact dry obsidian-marble battle floor with warm gold battle rings, red-orange lava channels safely far behind the court, basalt columns and distant geological research equipment, steel bridges high at the rear, amber reflected light and cool slate shadows. Luxurious polished game environment, no flames on the empty fighting areas, no foreground pillars. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-8091a09b-c900-4605-9673-1f22cdb5ffec.png"
+  },
+  {
+    "gym": "earth",
+    "city": "viridian",
+    "name": "Giovanni",
+    "kind": "background",
+    "prompt": "Use case: stylized-concept. Asset type: finished 16:9 static battle background for Pokémon Arena on a television. Reference image is art direction only: match its polished pre-rendered 3D materials, depth, floor perspective and lighting quality; create a DIFFERENT gym. A Ground-type gym in Viridian City: imposing elegant subterranean stone hall, broad polished dark olive-black marble battle floor, thin amber-gold battle rings, monumental distant carved stone panels and terraced sandstone walls, sparse geometric planters, soft green accents and dramatic warm ceiling light. Controlled, powerful, refined atmosphere; soil and layered rock motifs in the architecture, clean empty foreground with no obstacles. Camera low across the court, strong depth, two empty battle circle centers at 23% and 77% of image width with their centers 63% down the image on the same ground line. Wide clear floor and quiet upper corners for game overlays. No Pokémon, no trainers, no people, no interface, no letters, no logos, no watermarks. One coherent landscape scene, not a collage.",
+    "path": "/Users/wesley/.codex/generated_images/01a29f7c-615e-7082-b134-09043cdde66c/exec-92f045e3-1983-4573-8e1e-18a4aad473e7.png"
+  }
+]

@@ -1,0 +1,31 @@
+name: pokemon-arena
+services:
+  arena:
+    image: pokemon-arena:${ARENA_RELEASE:-preview}
+    build:
+      context: .
+      dockerfile: arena/Dockerfile
+    container_name: pokemon-arena-api
+    ports:
+      - "${ARENA_BIND_IP:?Set the home-network address}:3011:3000"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      PORT: "3000"
+      ARENA_ORIGIN: "${ARENA_PUBLIC_ORIGIN:-http://${ARENA_BIND_IP}:3011}"
+      ARENA_DATA: /data
+      ARENA_REQUIRE_EXISTING_DATA: "1"
+      ARENA_PIP_FEED: /pip/completions.json
+      ARENA_DISPLAY_TOKEN_FILE: /run/secrets/arena-display
+    volumes:
+      - ${ARENA_SHARED:?Set the persistent data directory}/data:/data
+      - ${ARENA_SHARED}/art:/app/arena/public/art
+      - ${ARENA_SHARED}/models:/app/arena/public/models:ro
+      - ${ARENA_SHARED}/media:/app/arena/public/media:ro
+      - ${ARENA_SHARED}/pip:/pip:ro
+      - ${ARENA_SHARED}/display-token:/run/secrets/arena-display:ro

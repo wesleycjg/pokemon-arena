@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#112d29">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Pokémon Arena · Battle Club</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/socket.io/socket.io.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><span class="ball-mark"></span> BATTLE CLUB <span class="edition">POKÉMON ARENA</span></a><span id="connection" role="status">Connecting…</span></header>
+  <main id="app"><p class="loading">Opening the arena…</p></main>
+  <div id="toast" role="alert" hidden></div>
+  <footer>WESLEY & TARYN’S BATTLE CLUB <span>CLASSIC CARDS. COUCH RIVALRIES.</span></footer>
+</body>
+</html>

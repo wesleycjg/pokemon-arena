@@ -1,0 +1,6 @@
+export type Highlight={id:number;kind:string;turn:number;player:number;target?:number;amount?:number;card?:string;name?:string};
+export type MatchEnding={kind:string;title:string;text:string;turn:number;conditions:{kind:string;player:number}[]};
+export const endingText=(ending?:MatchEnding|null)=>ending?.text||'The ending reason was not recorded for this match.';
+export type FinishingBlow={player:number;card:string;attack:string;target?:string;turn:number};
+export type MatchReport={finisher?:FinishingBlow;version:number;matchId:string;practice:boolean;winner:number|'draw'|null;turns:number;ending?:MatchEnding;finishedAt?:string;playerId?:number;players:{id:number;name:string;damage:number;biggestHit:number;knockouts:number;prizes:number;attacks:number;passes:number;evolutions:number;recommendation:string}[];highlights:Highlight[];truncated:boolean};
+export function highlightText(e:Highlight,report:MatchReport){const name=report.players.find(p=>p.id===e.player)?.name||'Trainer';return e.kind==='damage'?`${name}: ${e.name||'Attack'} · ${e.amount} damage`:e.kind==='knockout'?`${e.name} was knocked out`:e.kind==='prize'?`${name} took ${e.amount} Prize ${e.amount===1?'card':'cards'}`:`${name} evolved ${e.name}`;}

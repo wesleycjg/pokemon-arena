@@ -1,0 +1,4 @@
+export type BattlePreferences={coach:boolean;haptics:boolean;motion:'cinematic'|'express'|'reduced'};
+export function readBattlePreferences(value:unknown):BattlePreferences{const p=value&&typeof value==='object'?value as Record<string,unknown>:{};return {coach:p.coach===true,haptics:p.haptics===true,motion:p.motion==='express'||p.motion==='reduced'?p.motion:'cinematic'};}
+export function quietMotion(p:BattlePreferences,systemReduced:boolean){return systemReduced||p.motion!=='cinematic';}
+export function hapticGate(){let last=-Infinity;const seen=new Set<string>();return {reset(){last=-Infinity;seen.clear();},accept(id:string,enabled:boolean,connected:boolean,now:number){if(!enabled||!connected||seen.has(id))return false;seen.add(id);if(seen.size>200)seen.delete(seen.values().next().value!);if(now-last<1200)return false;last=now;return true;}};}

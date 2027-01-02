@@ -1,0 +1,11 @@
+{
+  "cli": { "version": ">=28.5.0", "appVersionSource": "remote" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "autoIncrement": true,
+      "ios": { "simulator": false }
+    }
+  }
+}

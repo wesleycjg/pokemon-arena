@@ -188,8 +188,8 @@ function checkWinner(
   const points: [number, number] = [0, 0];
   for (let i = 0; i < state.players.length; i++) {
     const player = state.players[i];
-    // Player has no active Pokemon, opponent wins.
-    if (player.active.pokemons.cards.length === 0) {
+    // An empty Active Spot is not a loss while a replacement is on the Bench.
+    if (player.active.pokemons.cards.length === 0 && player.bench.every(b => b.pokemons.cards.length === 0)) {
       store.log(state, GameLog.LOG_PLAYER_NO_ACTIVE_POKEMON, { name: player.name });
       points[i === 0 ? 1 : 0]++;
     }
@@ -297,10 +297,7 @@ function* executeCheckState(next: Function, store: StoreLike, state: State,
     }
   }
 
-  const prompts: (ChoosePrizePrompt | ChoosePokemonPrompt)[] = [
-    ...choosePrizeCards(state, prizesToTake),
-    ...chooseActivePokemons(state)
-  ];
+  const prompts = choosePrizeCards(state, prizesToTake);
 
   const completed: [boolean, boolean] = [false, false];
   for (let i = 0; i < state.players.length; i++) {
@@ -309,7 +306,22 @@ function* executeCheckState(next: Function, store: StoreLike, state: State,
     state = handlePrompts(store, state, playerPrompts, () => {
       completed[i] = true;
       if (completed.every(c => c)) {
-        checkWinner(store, state, onComplete);
+        // Resolve both players' prizes before checking simultaneous win
+        // conditions. Only a continuing match needs replacement Pokémon.
+        checkWinner(store, state, () => {
+          if (state.phase === GamePhase.FINISHED) {
+            if (onComplete) { onComplete(); }
+            return;
+          }
+          const replacements = chooseActivePokemons(state);
+          const promoted: [boolean, boolean] = [false, false];
+          for (let j = 0; j < state.players.length; j++) {
+            handlePrompts(store, state, replacements.filter(p => p.playerId === state.players[j].id), () => {
+              promoted[j] = true;
+              if (promoted.every(Boolean) && onComplete) { onComplete(); }
+            });
+          }
+        });
       }
     });
   }
